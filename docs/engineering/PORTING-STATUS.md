@@ -382,3 +382,16 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] CI #54 (run `51195442280`, job `158124883256`, commit `4d1e4e153cbce1d55650ed2a51d5458abe9fa81c`) is running. Wait for the full compile, DTB checks, and artifact upload before marking this call-site change build-verified.
 - [ ] Still pending: inspect the pinned BakaSU handler implementation for flag semantics and audit 32-bit compat syscall routing. Presence of a call site is not proof of correct runtime behavior.
 - [ ] Still pending: inspect the contents and per-file hashes of CI #53's artifact; verify Android boot-image/DTBO/vbmeta packaging and on-device boot/display/touch separately.
+
+
+## CI #53 artifact inspection (2026-12-22)
+
+- [x] Downloaded and inspected artifact `17605565924`; ZIP contains `Image.gz` (15,762,567 bytes), EBBG DTB (105,528 bytes), Tianma DTB (105,552 bytes), `System.map` (8,818,696 bytes), and `synthink-manifest/BUILD-MANIFEST.txt` (726 bytes).
+- [x] Recomputed SHA-256 from extracted ZIP members and matched the manifest:
+  - `Image.gz`: `a481f623df9d7a4d7477da79cbbbfbabda88b82c28fbc5a6a781b704449367ab`
+  - EBBG DTB: `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`
+  - Tianma DTB: `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`
+  - `.config` manifest hash: `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`
+- [ ] Artifact ZIP does not actually contain `.config`, although the manifest records its hash. Correct the workflow to publish `.config` as an artifact member (or explicitly remove the claim that it is included); preserve the manifest hash so configuration provenance remains auditable.
+- [ ] CI #54 remains the validation gate for the subsequent `faccessat2` source change; its result is not inferred from CI #53.
+
