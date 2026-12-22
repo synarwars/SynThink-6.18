@@ -506,3 +506,15 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Confirmed the current tree contains the expected handler references for setresuid, read, execveat/post-execveat, stat/newfstatat/fstat64, faccessat/faccessat2, and reboot.
 - [ ] The dedicated custom checker currently gives detailed assertions for the faccessat/faccessat2 path; broader assertions for every manual-hook family are still pending.
 - [ ] Review compat-specific stat and exec syscall entry paths separately before claiming complete compat hook coverage.
+
+
+## CI #62 final result and syscall-audit trigger hardening (2026-12-22)
+
+- [x] CI #62 (run `51196825043`, commit `3f47417c3897ee8e7690fe3d1a681b44e7a7c9ad`) completed successfully. The dedicated BakaSU access-hook audit passed, LLVM 23.1.8 compiled and linked the ARM64 kernel, both Beryllium DTBs passed identity/panel assertions, and the artifact upload completed.
+- [x] Artifact #62 metadata: ID `17605574309`, 17,439,178 bytes, archive SHA-256 `4758387e819067047b93ab7be8041cd24ec32ba50c70c6f4d5d3a025992c139f`. Per-file manifest/hash recomputation remains pending.
+- [x] Identified a CI coverage gap: the audit reads `arch/arm64/kernel/sys32.c` and both `arch/arm64/tools/syscall_{32,64}.tbl`, but edits to those files did not trigger the workflow.
+- [x] Added all three syscall-routing source paths to the workflow push filter (commit `141f39108ccc5d7c0dd5e46c826946b81d385b8a`). This ensures future compat-table changes rerun the audit and full build.
+- [ ] CI triggered by commit `141f3910` must pass; this workflow-only change has not yet been validated by its own run.
+- [ ] Download artifact #62 and recompute the hashes of `Image.gz`, both DTBs, and `.config` against `BUILD-MANIFEST.txt`.
+- [ ] Expand semantic/compat review beyond static syscall-table routing: runtime BakaSU behavior for native and AArch32 callers, plus compat stat/exec paths, is not yet device-verified.
+- [ ] Android boot-image/DTBO/vbmeta packaging and POCO F1 boot/display/touch/suspend validation remain incomplete. No current CI artifact is claimed to be flashable.
