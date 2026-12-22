@@ -220,3 +220,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Port the verified FT8719 vendor command payloads to 6.18 with the correct DSI packet types and exact delays. The reference encodes DCS short writes and generic long writes differently; do not flatten them into a sequence of DCS writes. This remains a high-priority display initialization gap, not yet proven to cause the boot stall.
 - [ ] Compare complete EBBG/Tianma mode flags, panel reset/power timing and bootloader handoff against the actual 4.9 boot DTB/DTBO. The available 4.9 runtime mode string does not provide enough data to safely rewrite timing.
 - [ ] On-device cold boot, panel illumination, touch, DT2W, suspend/resume and stability remain unverified. Run #45 success proves compilation/artifact creation only.
+
+
+## FT8719 vendor initialization port (2026-12-22)
+
+- [x] Ported the Beryllium EBBG FT8719 vendor on-command sequence from the SynThinkV1-5.4 panel DTS into `drivers/gpu/drm/panel/panel-ebbg-ft8719.c` (commit `8ec994b9d91e102aa1275ef167a0ee0cfa393069`).
+- [x] Kept the command classes distinct: page selectors and vendor DCS controls use DCS writes; vendor unlock/page payloads and CA/D6/D7 parameter blocks use `mipi_dsi_generic_write_multi()`. The original 90 ms sleep-out delay and display-on ordering are retained.
+- [x] Preserved all CABC/CE payload bytes and page-selection order from the reference command table, including the standard-page restore before the final DCS controls.
+- [ ] Validate compilation and the complete Beryllium `Image.gz dtbs` output in CI for commit `8ec994b9d91e102aa1275ef167a0ee0cfa393069`.
+- [ ] Confirm at runtime that the DSI host accepts the generic-long packet sequence and that the EBBG panel displays correctly. Source translation and CI success alone do not prove panel operation.
+- [ ] Review the legacy table's command-state metadata and the 6.18 host's LPM/HS behavior against the actual Qualcomm DSI host implementation before declaring the sequence electrically equivalent.
