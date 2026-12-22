@@ -298,3 +298,10 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Root `compatible` strings differ: legacy MP v2.1 uses `qcom,sdm845-mtp`, `qcom,sdm845`, `qcom,mtp`; current Tianma uses `xiaomi,beryllium`, `qcom,sdm845`, and current EBBG uses `xiaomi,beryllium-ebbg`, `qcom,sdm845`. Determine whether the ROM's bootloader/DTBO selection depends on the legacy compatible list before changing it. Do not blindly replace panel-specific compatibles.
 - [ ] Binary comparison remains blocked by missing verified copies of the known-good 4.9 boot image and active DTBO in the current working context. Prior user-provided boot image must not be requested again; continue searching existing conversation/library artifacts before concluding it cannot be accessed.
 - [ ] The source tree builds two standalone DTBs (EBBG and Tianma), but there is not yet a verified Android boot image header/ramdisk/DTBO packaging path. Do not label the current CI artifact as flashable.
+
+
+## Compiled DTB validation and build provenance (2026-12-22)
+
+- [x] Updated `.github/workflows/llvm-toolchain.yml` in commit `d80ef8670a84ecc92cabd050f62c64396e833fb9` to install `device-tree-compiler`, inspect the compiled EBBG/Tianma DTBs with `fdtget`, assert the legacy-matching board-id and msm-id values, assert each selected panel compatible, and publish SHA-256/build provenance in `BUILD-MANIFEST.txt`.
+- [ ] CI run #47 (`51192055365`) is queued for commit `d80ef8670a84ecc92cabd050f62c64396e833fb9`; DTB assertions and manifest generation are pending execution. Do not mark these checks passed until run #47 completes successfully and its logs/artifact are inspected.
+- [ ] These CI checks validate compiled DTB contents and reproducibility metadata only. They do not establish the active DTBO chosen by the bootloader or produce a flashable Android boot image.
