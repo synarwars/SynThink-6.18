@@ -305,3 +305,10 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Updated `.github/workflows/llvm-toolchain.yml` in commit `d80ef8670a84ecc92cabd050f62c64396e833fb9` to install `device-tree-compiler`, inspect the compiled EBBG/Tianma DTBs with `fdtget`, assert the legacy-matching board-id and msm-id values, assert each selected panel compatible, and publish SHA-256/build provenance in `BUILD-MANIFEST.txt`.
 - [ ] CI run #47 (`51192055365`) is queued for commit `d80ef8670a84ecc92cabd050f62c64396e833fb9`; DTB assertions and manifest generation are pending execution. Do not mark these checks passed until run #47 completes successfully and its logs/artifact are inspected.
 - [ ] These CI checks validate compiled DTB contents and reproducibility metadata only. They do not establish the active DTBO chosen by the bootloader or produce a flashable Android boot image.
+
+
+## CI DTB assertion correction (2026-12-22)
+
+- [x] Corrected the panel-compatible assertion in workflow commit `0eb100b38a8394ec6bc11c6fe6166d329fac70d7`: the panel is nested below the DSI host, so the check now searches the compiled DTB string table for each expected panel compatible instead of assuming an incorrect root-level `/display-panel` path.
+- [ ] CI run #47 (`51192055365`) was started from the preceding workflow revision and remained at checkout when last polled; its result must not be treated as validation of the corrected assertion.
+- [ ] CI run #48 for commit `0eb100b38a8394ec6bc11c6fe6166d329fac70d7` is queued; await its complete result and inspect the DTB validation step and build manifest.
