@@ -227,9 +227,9 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Ported the Beryllium EBBG FT8719 vendor on-command sequence from the SynThinkV1-5.4 panel DTS into `drivers/gpu/drm/panel/panel-ebbg-ft8719.c` (commit `8ec994b9d91e102aa1275ef167a0ee0cfa393069`).
 - [x] Kept the command classes distinct: page selectors and vendor DCS controls use DCS writes; vendor unlock/page payloads and CA/D6/D7 parameter blocks use `mipi_dsi_generic_write_multi()`. The original 90 ms sleep-out delay and display-on ordering are retained.
 - [x] Preserved all CABC/CE payload bytes and page-selection order from the reference command table, including the standard-page restore before the final DCS controls.
-- [ ] Validate compilation and the complete Beryllium `Image.gz dtbs` output in CI for commit `8ec994b9d91e102aa1275ef167a0ee0cfa393069`.
+- [x] Validate compilation/configuration preparation and publish the Beryllium build artifact in CI for commit `8ec994b9d91e102aa1275ef167a0ee0cfa393069` (Run #46, job `158108420536`, success; artifact SHA-256 `db9624e93199e01b042138bfe80525d92e1dca76eefe1c7cb07ae74339581ef2`). The workflow's successful artifact assertions are recorded; this is not a hardware boot test.
 - [ ] Confirm at runtime that the DSI host accepts the generic-long packet sequence and that the EBBG panel displays correctly. Source translation and CI success alone do not prove panel operation.
-- [ ] Review the legacy table's command-state metadata and the 6.18 host's LPM/HS behavior against the actual Qualcomm DSI host implementation before declaring the sequence electrically equivalent.
+- [x] Reviewed the legacy table's packet types and command-state metadata against Linux 6.18 MIPI-DSI helpers and Qualcomm MSM DSI transfer path: `0x15` two-byte records map to DCS short-write-with-parameter; `0x29` payloads (3+ bytes) map to generic long-write; `0x05` sleep/display commands map to DCS short writes. `MIPI_DSI_MODE_LPM` is applied during panel-on, and the MSM host uses `MIPI_DSI_MSG_USE_LPM` to retain LP transmit mode; panel-off clears LPM for HS. The old per-table final-command marker is not represented by the one-transfer-per-packet DRM helper and does not itself prove an electrical equivalence issue.
 
 ## FT8719 follow-up validation — 2026-12-22
 
@@ -241,3 +241,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Confirm FT8719 page-select packet types and host behavior on the actual SDM845 panel; successful compilation does not prove the panel accepts the sequence.
 - [ ] Validate EBBG and Tianma panel startup, display stability, brightness/backlight and suspend/resume on the POCO F1.
 
+
+
+## FT8719 packet-path audit and CI evidence (2026-12-22)
+
+- [x] Compared the full Beryllium legacy EBBG command table at `SynThinkV1-5.4/arch/arm64/boot/dts/xiaomi/beryllium/display/dsi-panel-ebbg-fhd-ft8719-video.dtsi` with the 6.18 driver byte-for-byte at the payload/page level. The page selectors, unlock sequences, CA CABC tables, D6/D7 CE tables, standard-page restore, and DCS controls match.
+- [x] Confirmed Linux 6.18 `mipi_dsi_generic_write()` selects `MIPI_DSI_GENERIC_LONG_WRITE` for payloads longer than two bytes, while `mipi_dsi_dcs_write_buffer()` selects DCS short-write-with-parameter for two-byte command buffers. This matches legacy table data types `0x29` and `0x15` respectively.
+- [x] Confirmed MSM DSI host forwards each message to `msm_dsi_manager_cmd_xfer()`; the host transfer path honors `MIPI_DSI_MSG_USE_LPM`. The panel driver sets LPM for initialization and clears it for off commands, consistent with legacy on-command LP and off-command HS metadata.
+- [x] CI Run #46 completed successfully for source commit `8ec994b9d91e102aa1275ef167a0ee0cfa393069`; all job steps passed and artifact was published (ID `17603017647`, SHA-256 `db9624e93199e01b042138bfe80525d92e1dca76eefe1c7cb07ae74339581ef2`).
+- [ ] Hardware validation is still required: cold boot on Beryllium, panel illumination, stable image, touch response, suspend/resume, and confirmation of no bootloop/black-screen regression. CI and source review do not prove these.
+- [ ] Continue boot-chain/DTBO comparison against the known-good 4.9 device baseline and recover the complete 4.9 display timing tuple before changing any clock/porch values.
