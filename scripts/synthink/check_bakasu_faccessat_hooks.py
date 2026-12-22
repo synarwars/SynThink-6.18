@@ -109,6 +109,21 @@ def main() -> int:
                 f"{table} does not route {name} to sys_{name}",
             )
 
+    # Linux 6.18's generic SYSCALL_DEFINE2(access) helper is not exposed
+    # by either target ABI. Fail if a future table adds an unhooked access
+    # entry, so the faccessat/faccessat2 coverage assumption stays explicit.
+    for table in ("arch/arm64/tools/syscall_32.tbl", "arch/arm64/tools/syscall_64.tbl"):
+        lines = Path(table).read_text(encoding="utf-8").splitlines()
+        access_entries = [
+            line.split() for line in lines
+            if line.strip() and not line.lstrip().startswith("#")
+            and len(line.split()) >= 4 and line.split()[2] == "access"
+        ]
+        require(
+            not access_entries,
+            f"{table} exposes access; add and validate a BakaSU access hook",
+        )
+
     compat_table = Path("arch/arm64/kernel/sys32.c").read_text(encoding="utf-8")
     require(
         "__arm64_##sym" in compat_table and "[nr] = __arm64_##sym" in compat_table,
