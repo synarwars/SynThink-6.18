@@ -24,6 +24,7 @@ This file is the active progress ledger. Update it as implementation and validat
 - [x] Beryllium config fragment exists at `arch/arm64/configs/synthink_beryllium.config` with built-in KSU, Manual Hook, KALLSYMS_ALL and the Linux 6.18-compatible manual setresuid/sys_read hook choices.
 - [x] Manual Hook source sites are present in `fs/stat.c`, `fs/exec.c`, `fs/open.c`, `fs/read_write.c`, `kernel/reboot.c`, and `kernel/sys.c`. BakaSU automatic input-handler hook is selected; no manual input.c patch is intended.
 - [x] Upstream display drivers exist for both POCO F1 panels: `panel-ebbg-ft8719.c` and `panel-novatek-nt36672a.c`.
+- [x] Device config fragment requests built-in `DRM`, backlight class, MSM DRM, both panels, and both touch drivers. Final retention still awaits CI.
 - [x] Upstream touch drivers support both DT compatibles: `edt-ft5x06.c` supports `focaltech,ft8719`; `novatek-nvt-ts.c` supports `novatek,nt36672a-ts`.
 - [x] SUSFS is not enabled or backported; Tracepoint Hook is not selected.
 - [x] Manager APK remains a separate userspace artifact, not part of the kernel image.
@@ -32,7 +33,7 @@ This file is the active progress ledger. Update it as implementation and validat
 
 - [x] Run #19 exposed an unterminated `CONFIG_KSU_MANUAL_HOOK` preprocessor block in `kernel/reboot.c`. Removed the unintended outer conditional around normal reboot syscall declarations/body; retained the guarded BakaSU hook call.
 - [x] Run #19 exposed an invalid `fd` reference in the `newfstatat` syscall hook in `fs/stat.c`. Removed that invalid return-hook call; the fd-based `newfstat` and `fstat64` return hooks remain.
-- [ ] Re-run full BakaSU-enabled kernel build after both source fixes and the new device-driver config. Latest run: #23, commit `617f0a8d2ae02e45fdad892ea1c8fe5860df9d58`, https://github.com/synarwars/SynThink-6.18/actions/runs/51016287153
+- [ ] Re-run full BakaSU-enabled kernel build after both source fixes and device-driver config dependency corrections. Latest run: #25, commit `4a6c096cfac51842ca67ea7b27ee9d400f9d15e6`, https://github.com/synarwars/SynThink-6.18/actions/runs/51016704093
 - [ ] Confirm the BakaSU `manual_hook_check.mk` completes without missing/incompatible hook errors.
 - [ ] Confirm final merged `.config` contains required KSU, display, panel and touchscreen settings, and does not enable SUSFS or Tracepoint Hook.
 - [ ] Confirm `Image.gz` and both beryllium DTBs are generated and non-empty.
@@ -59,7 +60,8 @@ This file is the active progress ledger. Update it as implementation and validat
   - `f1b10bd3548a6590ea228b61888b0ae068a2507c` — reboot preprocessor scope.
   - `ae47f7aecfb0f9bf247ad9d546725d37222b7d5f` — invalid newfstatat fd hook.
 - Run #21 was superseded by later configuration/CI updates before its final result could be used as validation.
-- Run #23 is the active validation attempt for the corrected source plus built-in beryllium display/touch driver selections; its result is not yet known.
+- Run #23 failed during config validation: `CONFIG_DRM_MSM=y` was requested while its parent `CONFIG_DRM` remained `m`, so Kconfig could not retain the built-in selection. The fragment now promotes `CONFIG_DRM=y` and `CONFIG_BACKLIGHT_CLASS_DEVICE=y`; the workflow asserts both prerequisites.
+- Run #25 is queued for the corrected dependency set. Its result is not yet known.
 
 ## Evidence rule
 
