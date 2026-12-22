@@ -10,6 +10,7 @@ on:
       - "KernelSU/**"
       - "drivers/Kconfig"
       - "drivers/Makefile"
+      - "drivers/gpu/drm/panel/**"
       - "drivers/input/input.c"
       - "fs/stat.c"
       - "fs/exec.c"
