@@ -40,7 +40,7 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - [ ] Next CI run must confirm SELinux survives `olddefconfig`, then validate `security/selinux/selinux.o` generates `out/security/selinux/flask.h` and BakaSU preinit can include it.
 - [ ] Full BakaSU-enabled ARM64 `Image.gz` and both EBBG/Tianma DTBs must compile successfully.
 - [ ] Verify `manual_hook_check.mk` executes and reports no missing/incompatible hook sites.
-- [x] Static source scan confirms the pinned BakaSU checker’s required hook tokens exist in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, `fs/read_write.c`, `kernel/reboot.c`, and `kernel/sys.c`; this is token-presence evidence only, not proof that hook semantics or signatures are correct.\n- [ ] Complete semantic/signature review of all Manual Hook call sites and run the actual BakaSU `manual_hook_check.mk` during Kbuild.
+- [x] Static source scan confirms the pinned BakaSU checker’s required hook tokens exist in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, `fs/read_write.c`, `kernel/reboot.c`, and `kernel/sys.c`; this is token-presence evidence only, not proof that hook semantics or signatures are correct.\n- [ ] Finish semantic review of remaining hook edge cases (including `faccessat2`) and run the actual BakaSU `manual_hook_check.mk` during Kbuild.
 - [ ] Validate final merged configuration against the target ROM/device requirements.
 
 ## Device validation and packaging — pending
@@ -65,7 +65,8 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - Run #30 (commit `db91587e5ccef4bc6afe92d0cd0f15566f269356`) passed the compiler probe and all beryllium config assertions, then failed during compilation at `drivers/kernelsu/preinit/preinit.o`: `security/selinux/include/security.h` could not resolve generated `flask.h`. It did not produce a verified `Image.gz` or device DTBs.
 - Run #31 (commit `29932ba10a791bc12fe6fb3368d97871153d4cd1`) passed LLVM installation, AArch64 compiler probe, and all beryllium configuration assertions, then failed because `security/selinux/flask.h` is not a direct Kbuild target (`No rule to make target`). No kernel or DTB output was verified.
 - Commit `d448dc2133a1b91b32878b14bd664a90690cf211` changed the workflow to build `security/selinux/selinux.o` and expose `out/security/selinux` through `KCFLAGS`.
-- Run #34 passed toolchain installation and device/BakaSU/DRM/panel/touch assertions, but `olddefconfig` dropped `CONFIG_SECURITY_SELINUX=y` because `CONFIG_SECURITY_NETWORK` was unset. The required network security hook option is now enabled in the device fragment; Run #35 is pending.
+- Run #34 passed toolchain installation and device/BakaSU/DRM/panel/touch assertions, but `olddefconfig` dropped `CONFIG_SECURITY_SELINUX=y` because `CONFIG_SECURITY_NETWORK` was unset. The required network security hook option is now enabled in the device fragment (commit `241c864a5bf86c0785cd930fb5e63a7328435bb8`); Run #35 is in progress.
+- A pinned-source semantic review verified the Manual Hook function prototypes and key call placement for sys_read, setresuid, execveat/post_execveat, faccessat, stat return hooks, and reboot. `faccessat2` remains an explicit review item; no speculative patch was made.
 
 ## Evidence rule
 
