@@ -102,7 +102,16 @@ static int ebbg_ft8719_prepare(struct drm_panel *panel)
 	if (ret < 0) {
 		/* Keep reset asserted and release every rail after a failed init. */
 		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
-		regulator_bulk_disable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
+		{
+			int disable_ret;
+
+			disable_ret = regulator_bulk_disable(ARRAY_SIZE(ctx->supplies),
+							     ctx->supplies);
+			if (disable_ret)
+				dev_err(ctx->panel.dev,
+					"failed to disable panel supplies after init error: %d\n",
+					disable_ret);
+		}
 		return ret;
 	}
 
