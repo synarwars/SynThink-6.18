@@ -189,8 +189,12 @@ jobs:
           grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' out/.config
           echo "=== Build SELinux first and expose its generated headers to BakaSU ==="
           grep -qx "CONFIG_SECURITY_SELINUX=y" out/.config
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" security/selinux/selinux.o
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" security/selinux/genheaders
+          test -x out/security/selinux/genheaders
+          mkdir -p out/security/selinux
+          out/security/selinux/genheaders out/security/selinux/flask.h out/security/selinux/av_permissions.h
           test -s out/security/selinux/flask.h
+          test -s out/security/selinux/av_permissions.h
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz dtbs
           test -s out/arch/arm64/boot/Image.gz
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
