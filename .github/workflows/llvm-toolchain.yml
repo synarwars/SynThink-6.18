@@ -274,9 +274,9 @@ jobs:
             echo "llvm=$LLVM_VERSION"
             echo "target=POCO F1 / beryllium / SDM845"
             echo "kernel=Linux 6.18"
-            echo "dtb_ebbg=$EBBG_DTB"
-            echo "dtb_tianma=$TIANMA_DTB"
-            sha256sum out/arch/arm64/boot/Image.gz "$EBBG_DTB" "$TIANMA_DTB" out/.config out/System.map
+            echo "dtb_ebbg=arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb"
+            echo "dtb_tianma=arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb"
+            (cd out && sha256sum arch/arm64/boot/Image.gz arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb .config System.map)
           } > out/synthink-manifest/BUILD-MANIFEST.txt
           ccache --show-stats
           echo "LLVM $LLVM_VERSION passed BakaSU-enabled beryllium Image.gz + DTB build."
