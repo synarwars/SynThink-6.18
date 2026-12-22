@@ -45,11 +45,11 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - [x] Run #37 BakaSU Manual Hook checker passed: setresuid, sys_read, execveat, faccessat, stat return hooks, and reboot hooks were all found; BakaSU compatibility probes completed.
 - [x] Run #37 produced `out/arch/arm64/boot/Image.gz`, `sdm845-xiaomi-beryllium-ebbg.dtb`, and `sdm845-xiaomi-beryllium-tianma.dtb`; workflow `test -s` assertions passed.
 - [x] Reviewed both touchscreen Device Tree compatible strings against Linux 6.18 driver match tables: `focaltech,ft8719` is supported by `edt-ft5x06`, and `novatek,nt36672a-ts` is supported by `novatek-nvt-ts`.
-- [ ] Full BakaSU-enabled ARM64 `Image.gz` and both EBBG/Tianma DTBs must compile successfully.
-- [ ] Verify `manual_hook_check.mk` executes and reports no missing/incompatible hook sites.
+- [x] Full BakaSU-enabled ARM64 `Image.gz` and both EBBG/Tianma DTBs compile successfully in Run #37 and again in Run #38.
+- [x] `manual_hook_check.mk` executes during Kbuild and reports no missing/incompatible required hook sites in Run #37.
 - [x] Static source scan confirms the pinned BakaSU checker’s required hook tokens exist in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, `fs/read_write.c`, `kernel/reboot.c`, and `kernel/sys.c`; this is token-presence evidence only, not proof that hook semantics or signatures are correct.
-- [ ] Finish semantic review of remaining hook edge cases (including `faccessat2`) and run the actual BakaSU `manual_hook_check.mk` during Kbuild.
-- [ ] Validate final merged configuration against the target ROM/device requirements.
+- [ ] Finish semantic review of remaining hook edge cases (including `faccessat2`); checker success does not replace semantic review.
+- [x] CI validates the merged Beryllium config assertions (BakaSU built-in Manual Hook, DRM MSM built-in, both panels, NVT/FTS touch, SELinux); [ ] compare remaining boot/runtime requirements against the target ROM.
 
 ## Device validation and packaging — pending
 
@@ -79,7 +79,8 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - Run #36 (commit `c381a6551a1838214efddd70ddb736979b5b584f`) passed LLVM/toolchain and all final configuration assertions, then failed with `No rule to make target 'security/selinux/genheaders'`. It did not generate SELinux headers or compile kernel objects/DTBs.
 - Commit `4585bec111f161d87e9d800e4a4df8b738214b57` replaces the invalid Kbuild target with direct host compilation of `security/selinux/genheaders.c` using the SELinux include directory, then executes the generator for both headers.
 - Run #37 (workflow `51177598747`, commit `4585bec111f161d87e9d800e4a4df8b738214b57`) completed successfully. Logs confirm `HOSTCC security/selinux/genheaders`, generation of both SELinux headers, BakaSU v1.0.0 pinned to `fa2d5e6d` using Manual Hook, and successful checks for all required manual hooks. The build produced `Image.gz` plus both EBBG and Tianma Beryllium DTBs; all three non-empty artifact assertions passed.
-- Commit `e3eb5f25fee3b90fe1136adfbe7c26d0e2280461` adds a post-build upload step for `Image.gz`, both panel DTBs, `.config`, and `System.map` (14-day retention). Run #38 must verify artifact upload.
+- Commit `e3eb5f25fee3b90fe1136adfbe7c26d0e2280461` adds a post-build upload step for `Image.gz`, both panel DTBs, `.config`, and `System.map` (14-day retention).
+- Run #38 (workflow `51184414943`, job `158087014472`, commit `e3eb5f25fee3b90fe1136adfbe7c26d0e2280461`) completed successfully. Logs confirm `Image.gz` creation, four artifact files selected, upload finalized successfully (artifact ID `17600942586`, 17,371,722 bytes; SHA-256 `d8bce462f1917583cb2519a86e646a185545e3a99219bf636f48e7c5dab40cc8`). Artifact URL: `https://github.com/synarwars/SynThink-6.18/actions/runs/51184414943/artifacts/17600942586`.
 - A pinned-source semantic review verified the Manual Hook function prototypes and key call placement for sys_read, setresuid, execveat/post_execveat, faccessat, stat return hooks, and reboot. `faccessat2` remains an explicit review item; no speculative patch was made.
 
 ## Evidence rule
