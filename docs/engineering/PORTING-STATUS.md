@@ -625,8 +625,20 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 
 - [x] Run #67 (workflow run `51199383721`, commit `5758271dc795837ddd2640775cf06a424433c7e7`) completed successfully.
 - [x] Downloaded artifact `17607053618` (17,443,306 bytes) and confirmed the manifest now names artifact-root-relative paths for `Image.gz`, both DTBs, `.config`, and `System.map`.
-- [x] Independently recomputed all five SHA-256 hashes from the downloaded ZIP; all five match the manifest. The archive contains exactly the expected five payload files plus the manifest.
+- [x] Independently recomputed all five SHA-256 hashes from the downloaded ZIP; all five match the manifest. `Image.gz` = `be6871161493744b7c37fdeaff393eb6d1acb147513069459abed167aeaedc87`; EBBG DTB = `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`; Tianma DTB = `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`; `.config` = `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`; `System.map` = `e6013ef915adc85b09c204ddacf6526be2aeff3502fb6e5bf10b5f25e4d1e212`. The archive contains exactly the expected five payload files plus the manifest.
 - [x] Added an in-workflow pre-upload validation step (commit `70c9da2512e0b0501d2bccebcba2d9a0ca385a86`) that checks each of the five manifest paths exists under `out/`, recalculates its SHA-256, and fails the job if any path/hash differs or the count is not five.
 - [ ] Validate this new pre-upload manifest self-check in CI #68 and independently inspect the next uploaded artifact.
 - [ ] Build a bootable Android boot image only after the known-good boot header, command line, DTB/DTBO and AVB layout have been compared; current artifact remains kernel payload + standalone DTBs, not flashable.
 - [ ] Continue source-level BakaSU semantic review and Android 13 compatibility validation; no on-device root/boot result is claimed.
+
+
+## ARM64 BakaSU access syscall ABI audit (2026-12-22)
+
+- [x] Inspected the actual ARM64 syscall tables. Native AArch64 exposes `faccessat` (48) and `faccessat2` (439); AArch32 compat exposes `faccessat` (334) and `faccessat2` (439).
+- [x] Neither target syscall table exposes an `access` syscall entry. The generic `SYSCALL_DEFINE2(access)` implementation in `fs/open.c` is not wired into either target ABI table, so it is not an unhooked syscall path for this device. Keep the BakaSU hook on `faccessat`/`faccessat2`; do not add a redundant generic helper hook.
+- [ ] Add/retain a regression assertion for this ABI-table property in the BakaSU audit and validate it in CI. Native and AArch32 runtime tests remain pending until the device boots.
+
+## CI #68 manifest self-check — pending (2026-12-22)
+
+- [ ] Run #68 (workflow run `51201163912`, commit `70c9da2512e0b0501d2bccebcba2d9a0ca385a86`) is still running at the time of this update. It adds a pre-upload check that validates the five manifest paths and recomputes their hashes under `out/`.
+- [ ] Confirm CI #68 passes, then independently download and verify its artifact.
