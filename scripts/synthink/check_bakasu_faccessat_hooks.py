@@ -11,7 +11,7 @@ import sys
 
 
 def syscall_body(source: str, macro: str) -> str:
-    match = re.search(r"\\b" + re.escape(macro) + r"\\s*\\(", source)
+    match = re.search(r"\b" + re.escape(macro) + r"\s*\(", source)
     if not match:
         raise ValueError(f"missing {macro}")
     brace = source.find("{", match.end())
@@ -36,11 +36,11 @@ def require(condition: bool, message: str) -> None:
 def main() -> int:
     source = Path("fs/open.c").read_text(encoding="utf-8")
     declaration = re.search(
-        r"extern\\s+int\\s+ksu_handle_faccessat\\s*\\("
-        r"\\s*int\\s*\\*\\s*dfd\\s*,"
-        r"\\s*const\\s+char\\s+__user\\s*\\*\\s*\\*\\s*filename_user\\s*,"
-        r"\\s*int\\s*\\*\\s*mode\\s*,"
-        r"\\s*int\\s*\\*\\s*flags\\s*\\)\\s*;",
+        r"extern\s+int\s+ksu_handle_faccessat\s*\("
+        r"\s*int\s*\*\s*dfd\s*,"
+        r"\s*const\s+char\s+__user\s*\*\s*\*\s*filename_user\s*,"
+        r"\s*int\s*\*\s*mode\s*,"
+        r"\s*int\s*\*\s*flags\s*\)\s*;",
         source,
         re.S,
     )
@@ -48,17 +48,17 @@ def main() -> int:
 
     faccessat = syscall_body(source, "SYSCALL_DEFINE3(faccessat")
     require(
-        re.search(r"ksu_handle_faccessat\\s*\\(\\s*&dfd\\s*,\\s*&filename\\s*,\\s*&mode\\s*,\\s*NULL\\s*\\)", faccessat) is not None,
+        re.search(r"ksu_handle_faccessat\s*\(\s*&dfd\s*,\s*&filename\s*,\s*&mode\s*,\s*NULL\s*\)", faccessat) is not None,
         "faccessat syscall does not invoke BakaSU handler with NULL flags",
     )
 
     faccessat2 = syscall_body(source, "SYSCALL_DEFINE4(faccessat2")
     require(
-        re.search(r"ksu_handle_faccessat\\s*\\(\\s*&dfd\\s*,\\s*&filename\\s*,\\s*&mode\\s*,\\s*&flags\\s*\\)", faccessat2) is not None,
+        re.search(r"ksu_handle_faccessat\s*\(\s*&dfd\s*,\s*&filename\s*,\s*&mode\s*,\s*&flags\s*\)", faccessat2) is not None,
         "faccessat2 syscall does not invoke BakaSU handler with its flags pointer",
     )
     require(
-        re.search(r"do_faccessat\\s*\\(\\s*dfd\\s*,\\s*filename\\s*,\\s*mode\\s*,\\s*flags\\s*\\)", faccessat2) is not None,
+        re.search(r"do_faccessat\s*\(\s*dfd\s*,\s*filename\s*,\s*mode\s*,\s*flags\s*\)", faccessat2) is not None,
         "faccessat2 does not pass the possibly adjusted flags to do_faccessat",
     )
 
