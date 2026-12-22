@@ -417,3 +417,17 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Still pending: CI #54 was cancelled by the newer workflow push; no successful build of the standalone `4d1e4e15` hook commit exists. CI #55 validates the later source state only if that commit is an ancestor (confirm ancestry before attributing validation).
 - [ ] Still pending: Android boot image + DTBO integration, bootloader selection/AVB compatibility, and on-device boot/display/touch validation.
 
+
+
+## CI #55 artifact verification and faccessat2 hardening (2026-12-22)
+
+- [x] CI #55 (run `51195695715`, commit `bc4f76e5c4157a2ab366c1e54c312ccd9de21b7e`) completed successfully: compiler purge, LLVM 23.1.8 installation, AArch64 probe, kernel configuration, Image.gz + both DTBs build, DTB identity/panel assertions, and artifact upload all passed.
+- [x] Downloaded artifact `17605766000` and confirmed it now contains `.config` (317,514 bytes), `Image.gz` (15,762,890 bytes), both Beryllium DTBs, `System.map`, and `BUILD-MANIFEST.txt`.
+- [x] Independently recomputed SHA-256 for Image.gz, EBBG DTB, Tianma DTB, and `.config`; all four hashes match the manifest exactly. Artifact archive digest: `sha256:9e4aa8df81ad72c0887920c194c2341caa42d20bbbe4d9f597bb9fb558d6e853`.
+- [x] Audited pinned BakaSU commit `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`: its manual `ksu_handle_faccessat` implementation accepts the fourth flags pointer as an intentionally unused argument. The 6.18 `faccessat2` call therefore passes `&flags` without changing BakaSU's handler semantics; the syscall continues into `do_faccessat(..., flags)`.
+- [x] Added `scripts/synthink/check_bakasu_faccessat_hooks.py` to assert the handler declaration and the exact call-site wiring for both `faccessat` (NULL flags) and `faccessat2` (pointer to syscall flags, forwarded to `do_faccessat`).
+- [x] Added this audit to `.github/workflows/llvm-toolchain.yml` and added `scripts/synthink/**` to its push path filter. Commits: `07c799ed`, `5144a5b6`, `54e0ff5f`, `d6c2adcd`.
+- [ ] CI #56 (run `51196602851`, commit `d6c2adcdf9de887c3b1dfb08d13245b474df374f`) is running; wait for the new static hook audit and full build to pass.
+- [ ] CI #54 was cancelled by the subsequent push and is not evidence for the faccessat2 change. CI #56 is the validation gate.
+- [ ] Still pending: full audit of 32-bit compat syscall dispatch and end-to-end BakaSU Manager/daemon runtime; Android boot-image packaging and on-device boot/display/touch remain unverified.
+
