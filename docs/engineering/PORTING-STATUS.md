@@ -35,7 +35,8 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - [x] Run #31 confirmed all toolchain and beryllium config assertions still pass, but disproved the guessed direct target `security/selinux/flask.h` (`No rule to make target`).
 - [x] Run #32 again passed LLVM installation, AArch64 compiler probe, and all device/BakaSU configuration assertions, but the SELinux-directory target exited before the header check; no kernel objects or DTBs were verified.
 - [x] Run #33 passed LLVM installation, AArch64 compiler probe, and all device/BakaSU configuration assertions through the DRM/panel/touch checks; it stopped at the explicit SELinux assertion because `CONFIG_SECURITY_SELINUX` was not enabled in the device config fragment.
-- [ ] Enable SELinux in `synthink_beryllium.config`, then validate the concrete `security/selinux/selinux.o` dependency path generates `out/security/selinux/flask.h` and that BakaSU preinit can include it.
+- [x] Added `CONFIG_SECURITY_SELINUX=y` to `synthink_beryllium.config` (commit `deed48be54673552b966dd1bfe70b929c6bf4f2b`).
+- [ ] Run #34 must confirm SELinux survives `olddefconfig`, then validate `security/selinux/selinux.o` generates `out/security/selinux/flask.h` and BakaSU preinit can include it.
 - [ ] Full BakaSU-enabled ARM64 `Image.gz` and both EBBG/Tianma DTBs must compile successfully.
 - [ ] Verify `manual_hook_check.mk` executes and reports no missing/incompatible hook sites.
 - [x] Static source scan confirms the pinned BakaSU checker’s required hook tokens exist in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, `fs/read_write.c`, `kernel/reboot.c`, and `kernel/sys.c`; this is token-presence evidence only, not proof that hook semantics or signatures are correct.\n- [ ] Complete semantic/signature review of all Manual Hook call sites and run the actual BakaSU `manual_hook_check.mk` during Kbuild.
