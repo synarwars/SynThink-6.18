@@ -312,3 +312,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Corrected the panel-compatible assertion in workflow commit `0eb100b38a8394ec6bc11c6fe6166d329fac70d7`: the panel is nested below the DSI host, so the check now searches the compiled DTB string table for each expected panel compatible instead of assuming an incorrect root-level `/display-panel` path.
 - [ ] CI run #47 (`51192055365`) was started from the preceding workflow revision and remained at checkout when last polled; its result must not be treated as validation of the corrected assertion.
 - [ ] CI run #48 for commit `0eb100b38a8394ec6bc11c6fe6166d329fac70d7` is queued; await its complete result and inspect the DTB validation step and build manifest.
+
+
+## DTB panel assertion follow-up (2026-12-22)
+
+- [x] Run #48 (`51192120490`, commit `0eb100b38a8394ec6bc11c6fe6166d329fac70d7`) completed LLVM 23.1.8 setup and successfully built `Image.gz` plus both Beryllium DTBs.
+- [x] Run #48 passed compiled board-id checks (`69 0`), msm-id checks (`321 131073`), and root-compatible checks for both DTBs.
+- [x] Run #48 failed only in the panel-compatible assertion after those checks. The `strings | grep -Fxq` check did not reliably validate the nested panel compatible property; this was a CI assertion failure, not a compiler or kernel compile failure.
+- [x] Replaced the assertion with a structured decompile-and-match check using `dtc -I dtb -O dts`, checking the complete EBBG compatible and ordered Tianma compatible list. Workflow fix commit: `49dca0e1a12c7f504fc78bd127b7b0b94ae3b0ce`.
+- [ ] Await the new workflow run and inspect the panel assertion step and published manifest before marking compiled DTB validation complete.
+- [ ] Hardware boot, panel startup, touch, suspend/resume, active DTBO selection, and Android boot-image packaging remain unverified.
