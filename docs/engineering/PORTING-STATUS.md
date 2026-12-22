@@ -431,3 +431,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] CI #54 was cancelled by the subsequent push and is not evidence for the faccessat2 change. CI #56 is the validation gate.
 - [ ] Still pending: full audit of 32-bit compat syscall dispatch and end-to-end BakaSU Manager/daemon runtime; Android boot-image packaging and on-device boot/display/touch remain unverified.
 
+
+
+## BakaSU pinned handler semantics — faccessat flags (2026-12-22)
+
+- [x] Inspected `kernel/feature/sucompat.h` and `kernel/feature/sucompat.c` at pinned BakaSU commit `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`.
+- [x] Confirmed the manual-hook API declares the fourth parameter as `int *__unused_flags`; the implementation intentionally does not read or modify it. Passing `NULL` from `faccessat` and `&flags` from `faccessat2` is therefore compatible with the pinned handler contract; no flags-forwarding change is required for BakaSU's su-path rewrite.
+- [x] Confirmed the handler only rewrites the filename for an allowed UID when su-compat is enabled and `ksud` exists; it does not replace the kernel's normal permission/flag validation. The original syscall continues through `do_faccessat(..., flags)`.
+- [ ] Still pending: independently verify AArch32 compat syscall table routing for `faccessat2` on arm64 and whether a compat wrapper exists in this exact Linux 6.18 tree. Do not claim compat coverage from the native hook alone.
+- [ ] Still pending: add focused static/CI assertions for the two native manual-hook call sites and run runtime checks on device when a bootable image is available.
+
