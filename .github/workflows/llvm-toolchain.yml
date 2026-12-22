@@ -276,7 +276,7 @@ jobs:
             echo "kernel=Linux 6.18"
             echo "dtb_ebbg=$EBBG_DTB"
             echo "dtb_tianma=$TIANMA_DTB"
-            sha256sum out/arch/arm64/boot/Image.gz "$EBBG_DTB" "$TIANMA_DTB" out/.config
+            sha256sum out/arch/arm64/boot/Image.gz "$EBBG_DTB" "$TIANMA_DTB" out/.config out/System.map
           } > out/synthink-manifest/BUILD-MANIFEST.txt
           ccache --show-stats
           echo "LLVM $LLVM_VERSION passed BakaSU-enabled beryllium Image.gz + DTB build."
