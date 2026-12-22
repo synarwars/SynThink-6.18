@@ -693,3 +693,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Updated the BakaSU regression checker to require the AArch32 `access -> sys_access` table route and the hook in the access syscall body. Checker commits `9c1809f459fbd105f89934dad00838f58a75db24` and `9aeff0dff0d55bd7c451709a4793ccd18b65461d` (regex matcher correction).
 - [ ] Run CI against the corrected access hook and checker; verify static audit and full Image.gz/DTB build.
 - [ ] Re-review the pinned BakaSU handler semantics for legacy access, including whether its argument rewriting is correctly honored by the syscall's AT_FDCWD path; no device runtime claim is made.
+
+
+## CI #75 and BakaSU legacy access() guard follow-up (2026-12-22)
+
+- [x] CI #75 (run `51202179566`, commit `524e287d93bbcbe41a2c6e7e8833d1c1430005b3`) completed successfully; all 10 workflow steps passed, including the BakaSU source audit, LLVM 23.1.8 toolchain, ARM64 config preparation, and kernel/DTB artifact publication.
+- [x] Re-read the current `fs/open.c` after CI: `dfd = AT_FDCWD` is declared unconditionally before `#ifdef CONFIG_KSU_MANUAL_HOOK`, and the adjusted `dfd`, filename, and mode are forwarded to `do_faccessat()`. This preserves the non-BakaSU build path.
+- [x] Tightened `scripts/synthink/check_bakasu_faccessat_hooks.py` to enforce that exact declaration placement; checker commit `e02de4244424d0878ca26fec901c080ff3a203b6`.
+- [x] Updated `docs/engineering/BAKASU-INTEGRATION.md` so the hook table includes legacy AArch32 `access()` coverage; docs commit `331d2940881314ba90447b128b7478ffc49e22b2`.
+- [ ] CI must validate the stricter config-independent `dfd` assertion. The earlier ABI audit statement that neither ABI exposes `access()` is superseded by the AArch32 correction section above; do not use that earlier statement as current truth.
+- [ ] Remaining: compare hook semantics against the pinned BakaSU implementation, complete compat stat/exec routing review, Android boot-image/DTBO packaging, and on-device boot/display/touch/BakaSU validation.
