@@ -144,6 +144,8 @@ def main() -> int:
 
 
 
+    exec_source = Path("fs/exec.c").read_text(encoding="utf-8")
+
     # AArch32 path-based stat variants use compat wrappers or the legacy
     # stat64 entry points; all must apply the same BakaSU path rewrite.
     for name in ("newstat", "newlstat", "newfstatat"):
