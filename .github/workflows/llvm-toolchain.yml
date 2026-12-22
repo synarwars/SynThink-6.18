@@ -81,10 +81,82 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          if apt-cache policy libxml2-16 | grep -q 'Candidate: (none)'; then
-            XML_RUNTIME=libxml2
-          else
+          if apt-cache show libxml2-16 2>/dev/null | grep -q '^Package: libxml2-16
+          echo "LLVM runtime XML package: $XML_RUNTIME"
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates ccache curl flex \
+            libelf-dev libssl-dev "$XML_RUNTIME" libzstd1 liblzma5 zlib1g \
+            dwarves python3 rsync xz-utils
+
+      - name: Install official PGO-optimized LLVM toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$LLVM_URL" --output "/tmp/$LLVM_ARCHIVE"
+          test -s "/tmp/$LLVM_ARCHIVE"
+          xz -t "/tmp/$LLVM_ARCHIVE"
+          tar -tJf "/tmp/$LLVM_ARCHIVE" > /tmp/llvm-archive-list.txt
+          ROOT_DIR="$(sed -n '1s,/.*,,p' /tmp/llvm-archive-list.txt)"
+          test -n "$ROOT_DIR"
+          sudo rm -rf "$LLVM_HOME"
+          sudo mkdir -p "$LLVM_HOME"
+          sudo tar -xJf "/tmp/$LLVM_ARCHIVE" --strip-components=1 -C "$LLVM_HOME"
+          for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip; do
+            test -x "$LLVM_HOME/bin/$tool"
+          done
+          echo "$LLVM_HOME/bin" >> "$GITHUB_PATH"
+          echo "LLVM_HOME=$LLVM_HOME" >> "$GITHUB_ENV"
+          echo "Installed official kernel.org LLVM $LLVM_VERSION."
+
+      - name: Verify only the new compiler is active and supports AArch64
+        shell: bash
+        run: |
+          set -euo pipefail
+          hash -r
+          test "$(command -v clang)" = "$LLVM_HOME/bin/clang"
+          test "$(command -v clang++)" = "$LLVM_HOME/bin/clang++"
+          test "$(command -v ld.lld)" = "$LLVM_HOME/bin/ld.lld"
+          test "$(command -v llvm-ar)" = "$LLVM_HOME/bin/llvm-ar"
+          clang --version | tee /tmp/clang-version.txt
+          grep -F "$LLVM_VERSION" /tmp/clang-version.txt
+          ld.lld --version | tee /tmp/lld-version.txt
+          grep -F "$LLVM_VERSION" /tmp/lld-version.txt
+          llvm-ar --version
+          clang --print-targets | grep -i aarch64
+          printf 'Active clang: %s\n' "$(command -v clang)"
+          printf 'Active linker: %s\n' "$(command -v ld.lld)"
+          printf 'Active LLVM version: %s\n' "$LLVM_VERSION"
+
+          printf 'int synthink_probe(void) { return 618; }\n' > /tmp/synthink-probe.c
+          clang --target=aarch64-linux-gnu -O2 -c /tmp/synthink-probe.c -o /tmp/synthink-probe.o
+          file /tmp/synthink-probe.o
+
+      - name: Restore compiler cache
+        uses: actions/cache@v5
+        with:
+          path: /home/runner/.cache/ccache
+          key: ccache-linux-6.18-llvm-23.1.8-${{ runner.os }}-${{ hashFiles('arch/arm64/configs/**') }}
+          restore-keys: |
+            ccache-linux-6.18-llvm-23.1.8-${{ runner.os }}-
+
+      - name: Validate ARM64 kernel configuration and preparation with ccache
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$CCACHE_DIR"
+          ccache --max-size=5G
+          ccache --zero-stats
+          make -j"$(nproc)" ARCH=arm64 LLVM="$LLVM_HOME/bin/" \
+            CC="ccache $LLVM_HOME/bin/clang" defconfig
+          make -j"$(nproc)" ARCH=arm64 LLVM="$LLVM_HOME/bin/" \
+            CC="ccache $LLVM_HOME/bin/clang" prepare
+          ccache --show-stats
+          echo "LLVM $LLVM_VERSION passed AArch64 defconfig and prepare."
+; then
             XML_RUNTIME=libxml2-16
+          else
+            XML_RUNTIME=libxml2
           fi
           echo "LLVM runtime XML package: $XML_RUNTIME"
           sudo apt-get install -y --no-install-recommends \
