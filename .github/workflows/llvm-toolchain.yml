@@ -37,39 +37,46 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: Inspect and completely remove distro-provided legacy Clang and LLVM
+      - name: Audit and completely remove preinstalled Clang and LLVM
         shell: bash
         run: |
           set -euo pipefail
-          echo "=== Clang/LLVM binaries before cleanup ==="
+          echo "=== Preinstalled Clang/LLVM inventory ==="
           type -a clang clang++ ld.lld llvm-ar 2>/dev/null || true
           clang --version 2>/dev/null || true
+          dpkg-query -W -f='${binary:Package} ${Version}\n' 2>/dev/null | grep -Ei 'clang|llvm|lld' || true
 
           mapfile -t OLD_LLVM_PACKAGES < <(
-            dpkg-query -W -f='${binary:Package}\n' 2>/dev/null |
-            grep -E '^(clang|llvm|lld|libclang|libllvm|liblldb)' || true
+            dpkg-query -W -f='${db:Status-Abbrev} ${binary:Package}\n' 2>/dev/null |
+            awk '$1 ~ /^ii/ {print $2}' |
+            grep -E '^(clang(-[0-9]+)?|clang-tools(-[0-9]+)?|clang-tidy(-[0-9]+)?|clang-format(-[0-9]+)?|lld(-[0-9]+)?|llvm(-[0-9]+)?(-.*)?|libclang[^:]*|libllvm[0-9]+.*|liblldb[^:]*)' || true
           )
-          if ((${#OLD_LLVM_PACKAGES[@]} > 0)); then
+          if (("${#OLD_LLVM_PACKAGES[@]}" > 0)); then
             printf 'Purging legacy packages:\n%s\n' "${OLD_LLVM_PACKAGES[@]}"
             sudo apt-get purge -y "${OLD_LLVM_PACKAGES[@]}"
-            sudo apt-get autoremove -y
+            sudo apt-get autoremove --purge -y
           else
-            echo "No distro Clang/LLVM packages installed."
+            echo "No distro Clang/LLVM packages were installed."
           fi
 
+          sudo rm -rf /usr/lib/llvm-* /usr/lib/clang
+          sudo rm -f /usr/bin/clang* /usr/bin/ld.lld* /usr/bin/llvm-*
+          sudo rm -f /usr/local/bin/clang* /usr/local/bin/ld.lld* /usr/local/bin/llvm-*
           hash -r
-          echo "=== Verify legacy compiler removal ==="
-          type -a clang clang++ ld.lld llvm-ar 2>/dev/null || true
-          if command -v clang >/dev/null 2>&1 || command -v ld.lld >/dev/null 2>&1; then
-            echo "Legacy Clang/LLD binary remains in PATH." >&2
+
+          if dpkg-query -W -f='${db:Status-Abbrev} ${binary:Package}\n' 2>/dev/null |
+             awk '$1 ~ /^ii/ {print $2}' |
+             grep -Eq '^(clang(-[0-9]+)?|clang-tools(-[0-9]+)?|clang-tidy(-[0-9]+)?|clang-format(-[0-9]+)?|lld(-[0-9]+)?|llvm(-[0-9]+)?(-.*)?|libclang[^:]*|libllvm[0-9]+.*|liblldb[^:]*)'; then
+            echo "ERROR: legacy Clang/LLVM Debian packages remain installed."
             exit 1
           fi
-          if dpkg-query -W -f='${binary:Package}\n' 2>/dev/null |
-             grep -Eq '^(clang|llvm|lld|libclang|libllvm|liblldb)'; then
-            echo "Legacy Clang/LLVM package remains installed." >&2
-            exit 1
-          fi
-          echo "Verified: no distro Clang/LLVM package or compiler remains."
+          for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "ERROR: legacy $tool remains on PATH at $(command -v "$tool")"
+              exit 1
+            fi
+          done
+          echo "Verified: no old Clang/LLVM packages or compiler binaries remain."
 
       - name: Install kernel build dependencies
         shell: bash
@@ -78,10 +85,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential ca-certificates ccache curl flex \
-            libelf-dev libssl-dev libxml2-16 libzstd1 liblzma5 zlib1g \
+            libelf-dev libssl-dev libxml2 libzstd1 liblzma5 zlib1g \
             dwarves python3 rsync xz-utils
 
-      - name: Install pinned PGO-optimized LLVM toolchain
+      - name: Install pinned PGO LLVM toolchain
         shell: bash
         run: |
           set -euo pipefail
@@ -95,15 +102,14 @@ jobs:
           sudo rm -rf "$LLVM_HOME"
           sudo mkdir -p "$LLVM_HOME"
           sudo tar -xJf "/tmp/$LLVM_ARCHIVE" --strip-components=1 -C "$LLVM_HOME"
-          test -x "$LLVM_HOME/bin/clang"
-          test -x "$LLVM_HOME/bin/clang++"
-          test -x "$LLVM_HOME/bin/ld.lld"
-          test -x "$LLVM_HOME/bin/llvm-ar"
+          for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip; do
+            test -x "$LLVM_HOME/bin/$tool"
+          done
           echo "$LLVM_HOME/bin" >> "$GITHUB_PATH"
           echo "LLVM_HOME=$LLVM_HOME" >> "$GITHUB_ENV"
-          echo "Installed official kernel.org LLVM $LLVM_VERSION."
+          echo "Installed official kernel.org PGO LLVM $LLVM_VERSION."
 
-      - name: Prove new compiler is active and supports AArch64
+      - name: Prove only the new compiler is active and supports AArch64
         shell: bash
         run: |
           set -euo pipefail
@@ -112,8 +118,10 @@ jobs:
           test "$(command -v clang++)" = "$LLVM_HOME/bin/clang++"
           test "$(command -v ld.lld)" = "$LLVM_HOME/bin/ld.lld"
           test "$(command -v llvm-ar)" = "$LLVM_HOME/bin/llvm-ar"
-          clang --version
-          ld.lld --version
+          clang --version | tee /tmp/clang-version.txt
+          grep -F "$LLVM_VERSION" /tmp/clang-version.txt
+          ld.lld --version | tee /tmp/lld-version.txt
+          grep -F "$LLVM_VERSION" /tmp/lld-version.txt
           llvm-ar --version
           clang --print-targets | grep -i aarch64
           echo "Active clang: $(command -v clang)"
