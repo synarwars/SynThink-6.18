@@ -607,3 +607,15 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Downloaded artifact `17605872530` and independently recomputed the five payload hashes; `Image.gz`, both Beryllium DTBs, `.config`, and `System.map` all match `BUILD-MANIFEST.txt` (details recorded in the preceding CI #66 entry).
 - [x] The workflow change that adds `System.map` to the manifest hash list is therefore validated by a successful build and matching artifact contents.
 - [ ] CI success and matching hashes do not validate Android boot-image/DTBO packaging or physical boot/display/touch behavior.
+
+
+## Artifact verification and manifest path correction (2026-12-22)
+
+- [x] Run #66 (workflow run `51198264049`, workflow commit `2df8a941b5acac676de6f8bdd99b5b47f36b5933`) completed successfully. All workflow steps passed, including the full ARM64 `Image.gz dtbs` build and artifact upload.
+- [x] Downloaded and inspected artifact `17605872530` (`SynThink-6.18-beryllium-2df8a941b5acac676de6f8bdd99b5b47f36b5933`, 17,441,752 bytes). It contains `Image.gz`, EBBG DTB, Tianma DTB, `.config`, `System.map`, and `synthink-manifest/BUILD-MANIFEST.txt`.
+- [x] Independently recomputed SHA-256 for all five build outputs against the manifest; all five matched. This verifies artifact integrity, not device bootability.
+- [x] Found a manifest usability mismatch: upload-artifact stores the selected files at artifact-root-relative paths, while manifest hash entries used workspace paths prefixed with `out/`. Corrected workflow to emit artifact-relative paths and calculate hashes from inside `out/` (commit `5758271dc795837ddd2640775cf06a424433c7e7`).
+- [ ] Validate the manifest-path correction in the next CI run and re-download/recheck the new artifact.
+- [ ] Continue boot-chain investigation: compare known-good Android 13 boot image header/page size/cmdline/DTB placement and separate DTBO contents before producing any flashable boot image.
+- [ ] Resolve the known-good Tianma mode discrepancy (runtime-reported 147160 kHz versus current source mode 161331 kHz) against the legacy panel driver/DTB before changing panel timing.
+- [ ] Continue BakaSU semantic review beyond static hook-presence checks; verify compat syscall behavior, hook argument mutation/return handling, and runtime behavior after first boot.
