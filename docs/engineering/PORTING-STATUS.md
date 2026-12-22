@@ -90,6 +90,15 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - [x] Confirmed both panel DTS files select exactly one panel via `&display_panel`, set it `status = "okay"`, and set the matching touch node `status = "okay"`: EBBG/FT8719 and Tianma/NT36672A. Both use touch IRQ GPIO 31, reset GPIO 32, 1.8 V I/O supply and LAB VCC supply; both define 1080x2246 dimensions.
 - [ ] Source-level matching and successful DTB compilation do not validate the panel's DSI timings, reset sequence, regulator sequencing, touch I2C address on physical hardware, or actual panel/touch operation. Device validation remains pending.
 
+## Follow-up display-driver audit (2026-12-22)
+
+- [x] Confirmed the Beryllium `qcom,msm-id = <QCOM_ID_SDM845 0x20001>` matches the upstream Linux v6.18 SDM845 DTS convention exactly; no speculative change made. The user-supplied runtime decimal values still require raw-property decoding from the known-good DTB before treating them as a mismatch.
+- [x] Confirmed EBBG panel compatible `ebbg,ft8719` has a matching MIPI-DSI panel driver and the enabled `CONFIG_DRM_PANEL_EBBG_FT8719=y`; Tianma `tianma,fhd-video` has a matching NT36672A panel driver and `CONFIG_DRM_PANEL_NOVATEK_NT36672A=y`. Both drivers are built into the intended device config.
+- [x] Confirmed both panel drivers request the `vddio`, `vddpos`, and `vddneg` supplies that the shared DTS panel node provides. Touch drivers' regulator names (`vcc`, `iovcc`) also match their touch-node supply properties.
+- [ ] **Display timing discrepancy to resolve before device boot validation:** the user-reported known-good 4.9 Tianma mode is `1080x2246x60x147160`, while the current Linux 6.18 Tianma panel driver declares a 161331 kHz mode with different horizontal/vertical porches. Do not assume either timing is correct without comparing the known-good 4.9 panel driver / boot DTB and panel vendor sequence. This is now a high-priority source audit item; successful DTB compilation alone does not catch it.
+- [ ] Verify EBBG timing against a known-good EBBG reference separately; do not reuse Tianma timings for EBBG.
+- [ ] Physical validation remains pending for panel initialization, backlight, touch IRQ/I2C, suspend/resume and wake gesture.
+
 ## Evidence rule
 
 A source file, config fragment, successful Kconfig merge, or generic compiler probe is not proof of a complete device kernel. Track source integration, final configuration, full compilation, packaging, and on-device validation separately.
