@@ -669,6 +669,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] On-device boot, display, touch, suspend/resume, and BakaSU runtime validation remain untested. The CI artifact is a kernel image plus standalone DTBs, not a boot.img or recovery-flashable ZIP.
 
 
+## BakaSU AArch32 access() Manual Hook correction (2026-12-22)
+
+- [x] CI #69 exposed an incorrect earlier audit conclusion: `arch/arm64/tools/syscall_32.tbl` contains `33 common access sys_access`. Native AArch64 has no standalone `access` entry, but AArch32 compat does.
+- [x] Added `ksu_handle_faccessat(&dfd, &filename, &mode, NULL)` to `SYSCALL_DEFINE2(access)`, initializing `dfd = AT_FDCWD` for all configurations and forwarding the possibly rewritten arguments to `do_faccessat()`.
+- [x] Extended the checker to require the access hook and verify that the adjusted dirfd, filename and mode are forwarded. The table assertion now explicitly requires the AArch32 legacy entry.
+- [ ] Validate the corrected hook and checker in CI. Runtime AArch32 compat and BakaSU behavior remain untested until device boot.
+
 ## BakaSU execveat post-hook control-flow review (2026-12-22)
 
 - [x] Re-read the actual `do_execveat_common()` implementation in the current tree after CI #68. The pre-hook runs after the `IS_ERR(filename)` guard and before argument counting / binary preparation, allowing BakaSU to adjust fd, filename, argv, envp and flags before execution.
