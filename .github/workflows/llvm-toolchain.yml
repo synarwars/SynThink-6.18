@@ -260,6 +260,7 @@ jobs:
         with:
           name: SynThink-6.18-beryllium-${{ github.sha }}
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 14
           path: |
             out/arch/arm64/boot/Image.gz
