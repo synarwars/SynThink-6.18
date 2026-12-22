@@ -527,3 +527,18 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Kept the syscall-table assertions for native and AArch32 faccessat/faccessat2 routing.
 - [ ] The expanded checker has not yet been executed by CI. CI #63 must pass before this wider static audit is considered validated.
 - [ ] This is source-level coverage only; it does not establish runtime behavior for compat syscalls, BakaSU daemon/Manager, or the device.
+
+
+## CI #62 artifact hash verification and latest audit state (2026-12-22)
+
+- [x] Downloaded CI #62 artifact `17605574309` and verified archive SHA-256: `4758387e819067047b93ab7be8041cd24ec32ba50c70c6f4d5d3a025992c139f`.
+- [x] Extracted archive contains `.config` (317,514 bytes), `Image.gz` (15,759,539 bytes), both Beryllium DTBs, `System.map`, and `BUILD-MANIFEST.txt`.
+- [x] Recomputed manifest hashes from extracted files; all four match:
+  - `Image.gz`: `2f5d8db4f9761fe469cb9cb836c2311d825966ef8089600f741e18405d042eb7`
+  - EBBG DTB: `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`
+  - Tianma DTB: `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`
+  - `.config`: `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`
+- [x] Workflow path filter now includes `arch/arm64/kernel/sys32.c` and both arm64 syscall tables (commit `141f39108ccc5d7c0dd5e46c826946b81d385b8a`).
+- [ ] CI #63 (run `51197556238`) and CI #64 (run `51197596435`) were cancelled by newer pushes; neither validates the workflow-only change or expanded audit.
+- [ ] CI #65 (run `51197626428`, commit `ba16a84243bad85161ebb383f67c889f895cba93`) is currently in progress. Its expanded BakaSU hook checker and full build remain the current validation gate.
+- [ ] Device runtime checks, boot-image/DTBO packaging, and panel/touch validation remain pending.
