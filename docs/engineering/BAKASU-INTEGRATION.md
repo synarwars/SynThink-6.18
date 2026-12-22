@@ -62,7 +62,9 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [x] The AArch32 compatibility table also exposes `read` (3), `execve` (11), `setresuid16` (164), `setresuid32` (208), `fstatat64` (327), `faccessat` (334), `execveat` (387), and `faccessat2` (439). The compat syscall table in `arch/arm64/kernel/sys32.c` builds entries through the shared `__arm64_##sym` wrapper macro; per-entry compatibility overrides still need separate verification where the table declares one.
 - [x] Added the BakaSU Manual Hook to the generic `SYSCALL_DEFINE2(access)` path because AArch32 exposes it. `dfd` is initialized to `AT_FDCWD` irrespective of `CONFIG_KSU_MANUAL_HOOK`, and the potentially adjusted arguments are passed to `do_faccessat()`.
 - [x] Static checker now verifies the access hook, argument forwarding, and the AArch32 syscall-table entry. CI #75 passed this check.
-- [ ] Audit the exact compat wrapper/override semantics for AArch32 `execveat`, `fstatat64`, and `setresuid16`; shared source hook presence alone is not proof that every compat wrapper reaches the expected hook.
+- [x] Source-level compat path audit: AArch32 `execve` and `execveat` compatibility helpers both converge on `do_execveat_common()` (where pre/post hooks run); `fstatat64` maps to the hooked `SYSCALL_DEFINE4(fstatat64)`; `setresuid16` calls `__sys_setresuid()` (where the BakaSU hook runs), while `setresuid32` maps to `sys_setresuid`.
+- [x] Extended the static checker to verify compat `execve`/`execveat` convergence and both AArch32 setresuid table routes. CI validation is pending.
+- [ ] Runtime AArch32 compat behavior remains untested until device boot.
 - [ ] Native/compat runtime behavior remains untested until a bootable image is packaged and tested on device.
 
 ## CI #68 confirmation (2026-12-22)
