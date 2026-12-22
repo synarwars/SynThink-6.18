@@ -351,3 +351,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Fixed the helper to print the discovered node path without a trailing newline (commit 65a1cf8cccbfc83e2acc6b9f7e3a04693e35209d).
 - [ ] Validate the no-newline path fix in the next CI run; require both panel compatible assertions and artifact upload to pass.
 - [ ] Device boot/package and physical panel/touch validation remain pending.
+
+
+## CI #53 and BakaSU access-hook follow-up (2026-12-22)
+
+- [x] CI #53 (run `51194719847`, commit `65a1cf8cccbfc83e2acc6b9f7e3a04693e35209d`) completed successfully after correcting the recursive DTB panel-node helper to print a path without a trailing newline.
+- [x] CI #53 job completed all steps, including LLVM toolchain setup, final Beryllium configuration preparation, kernel/DTB build, and artifact publication.
+- [x] CI #53 published artifact `17605565924` (17,372,143 bytes; archive SHA-256 `6bf0ba0a73c27c81d1cf362b7d9637202401c9f41e3bb79e0e45a4f28115eaf5`). Artifact includes the kernel build outputs and `BUILD-MANIFEST.txt` selected by the workflow. This is compile/artifact evidence only, not a bootable Android boot image or on-device validation.
+- [x] Re-audited current Linux 6.18 `fs/open.c`: `faccessat` invokes the pinned Manual Hook handler before `do_faccessat()`; `faccessat2` currently invokes `do_faccessat()` directly and has no explicit BakaSU Manual Hook call.
+- [ ] Do not blindly add the legacy `ksu_handle_faccessat` to `faccessat2`: verify the pinned BakaSU handler's flag semantics and compatibility with Linux 6.18 first. Decide whether a safe shared wrapper or a dedicated hook is required, then add a checker assertion and compile validation.
+- [ ] Download and inspect CI #53 artifact contents/manifest and retain exact hashes for each output; current verified evidence is the GitHub artifact metadata and successful upload step.
+- [ ] Boot-chain inspection and real-device boot/display/touch validation remain open. CI #53 does not establish that the device will pass the POCO logo or reach Android.
