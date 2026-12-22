@@ -213,22 +213,24 @@ jobs:
           grep -Fq 'xiaomi,beryllium-ebbg' /tmp/beryllium-ebbg-compatible.txt
           grep -Fq 'xiaomi,beryllium' /tmp/beryllium-tianma-compatible.txt
           find_compatible_node() {
-            local dtb="$1" wanted="$2" node child value
+            local dtb="$1" wanted="$2" node="${3:-/}" child value
             local -a children=()
-            while IFS= read -r node; do
-              value="$(fdtget -t s "$dtb" "$node" compatible 2>/dev/null || true)"
-              if [[ "$value" == "$wanted" ]]; then
-                printf '%s\n' "$node"
+            value="$(fdtget -t s "$dtb" "$node" compatible 2>/dev/null || true)"
+            if [[ "$value" == "$wanted" ]]; then
+              printf '%s\\n' "$node"
+              return 0
+            fi
+            mapfile -t children < <(fdtget -l "$dtb" "$node" 2>/dev/null || true)
+            for child in "${children[@]}"; do
+              if [[ "$node" == "/" ]]; then
+                child="/$child"
+              else
+                child="$node/$child"
+              fi
+              if find_compatible_node "$dtb" "$wanted" "$child"; then
                 return 0
               fi
-              mapfile -t children < <(fdtget -l "$dtb" "$node" 2>/dev/null || true)
-              for child in "${children[@]}"; do
-                [[ "$node" == "/" ]] && child="/$child" || child="$node/$child"
-                if find_compatible_node "$dtb" "$wanted" "$child"; then
-                  return 0
-                fi
-              done
-            done < <(printf '/\n')
+            done
             return 1
           }
           EBBG_PANEL_NODE="$(find_compatible_node "$EBBG_DTB" "ebbg,ft8719")"
