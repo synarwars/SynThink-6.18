@@ -685,7 +685,76 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Extended the checker to require the access hook and verify that the adjusted dirfd, filename and mode are forwarded. The table assertion now explicitly requires the AArch32 legacy entry.
 - [ ] Validate the corrected hook and checker in CI. Runtime AArch32 compat and BakaSU behavior remain untested until device boot.
 
+## AArch32 compat Manual Hook path review (2026-12-22)
+
+- [x] AArch32 `execve` and `execveat` compat helpers both call `do_execveat_common()`; the existing pre/post BakaSU hooks therefore cover those compat entry paths at source level.
+- [x] AArch32 `fstatat64` maps to `sys_fstatat64`, whose `SYSCALL_DEFINE4(fstatat64)` body invokes `ksu_handle_stat`.
+- [x] AArch32 `setresuid16` converts the 16-bit IDs then calls `__sys_setresuid()`; `setresuid32` routes to `sys_setresuid`, which also calls the hooked helper.
+- [x] Extended `scripts/synthink/check_bakasu_faccessat_hooks.py` to assert the compat exec convergence and both setresuid table routes. Checker commit: `1823a6f1acdc33c12bd49b2fdc68258a3d1858c7`.
+- [ ] Run CI against the expanded checker; runtime compat behavior is still untested.
+
 ## BakaSU execveat post-hook control-flow review (2026-12-22)
+
+- [x] Re-read the actual `do_execveat_common()` implementation in the current tree after CI #68. The pre-hook runs after the `IS_ERR(filename)` guard and before argument counting / binary preparation, allowing BakaSU to adjust fd, filename, argv, envp and flags before execution.
+- [x] Confirmed the post-hook is reached through the shared `out_ret` path after `bprm_execve()` and after the ordinary pre-execution failure paths that set `retval` (including allocation and argument-copy failures). It receives the final `retval` pointer.
+- [x] Confirmed the early `IS_ERR(filename)` return occurs before either Manual Hook; this path has no valid `struct filename *` to pass to the hook and is intentionally not treated as a missing post-hook call.
+- [ ] Continue semantic review against the exact pinned BakaSU implementation for hook return-value conventions, pointer lifetime/ownership after filename or argument rewriting, and compat-specific exec/stat routing. Static source placement is not runtime proof.
+- [ ] No source change was made in this review; do not claim the remaining semantic/compat review is complete.
+
+
+## AArch32 legacy access syscall correction (2026-12-22)
+
+- [x] CI #69 (workflow run `51201907414`, commit `4af7516128d8bd1efb84399bc719f3ba99e76397`) exposed a real audit error: `arch/arm64/tools/syscall_32.tbl` contains syscall 33 `access` routed to `sys_access`. The earlier statement that neither target ABI exposes `access` was incorrect for AArch32 compat.
+- [x] Confirmed `arch/arm64/kernel/sys32.c` maps common compat entries to shared `__arm64_sys_*` wrappers. Therefore the compat `access` entry reaches the generic `SYSCALL_DEFINE2(access)` body in `fs/open.c`.
+- [x] Added the BakaSU Manual Hook to the legacy `access` syscall, initializing `dfd = AT_FDCWD`, passing `filename` and `mode` by reference with NULL flags, and forwarding the possibly adjusted `dfd` to `do_faccessat()`. Source commit `407bb492edd51b61a616dca2f691666599575be5`; argument-forwarding correction `4de3ca218117e7945a5f35693f56bb7a2236bc27`.
+- [x] Updated the BakaSU regression checker to require the AArch32 `access -> sys_access` table route and the hook in the access syscall body. Checker commits `9c1809f459fbd105f89934dad00838f58a75db24` and `9aeff0dff0d55bd7c451709a4793ccd18b65461d` (regex matcher correction).
+- [ ] Run CI against the corrected access hook and checker; verify static audit and full Image.gz/DTB build.
+- [ ] Re-review the pinned BakaSU handler semantics for legacy access, including whether its argument rewriting is correctly honored by the syscall's AT_FDCWD path; no device runtime claim is made.
+
+
+## CI #75 and BakaSU legacy access() guard follow-up (2026-12-22)
+
+- [x] CI #75 (run `51202179566`, commit `524e287d93bbcbe41a2c6e7e8833d1c1430005b3`) completed successfully; all 10 workflow steps passed, including the BakaSU source audit, LLVM 23.1.8 toolchain, ARM64 config preparation, and kernel/DTB artifact publication.
+- [x] Re-read the current `fs/open.c` after CI: `dfd = AT_FDCWD` is declared unconditionally before `#ifdef CONFIG_KSU_MANUAL_HOOK`, and the adjusted `dfd`, filename, and mode are forwarded to `do_faccessat()`. This preserves the non-BakaSU build path.
+- [x] Tightened `scripts/synthink/check_bakasu_faccessat_hooks.py` to enforce that exact declaration placement; checker commit `e02de4244424d0878ca26fec901c080ff3a203b6`.
+- [x] Updated `docs/engineering/BAKASU-INTEGRATION.md` so the hook table includes legacy AArch32 `access()` coverage; docs commit `331d2940881314ba90447b128b7478ffc49e22b2`.
+- [ ] CI must validate the stricter config-independent `dfd` assertion. The earlier ABI audit statement that neither ABI exposes `access()` is superseded by the AArch32 correction section above; do not use that earlier statement as current truth.
+- [ ] Remaining: compare hook semantics against the pinned BakaSU implementation, complete compat stat/exec routing review, Android boot-image/DTBO packaging, and on-device boot/display/touch/BakaSU validation.
+
+
+- [x] CI #69 exposed an incorrect earlier audit conclusion: `arch/arm64/tools/syscall_32.tbl` contains `33 common access sys_access`. Native AArch64 has no standalone `access` entry, but AArch32 compat does.
+- [x] Added `ksu_handle_faccessat(&dfd, &filename, &mode, NULL)` to `SYSCALL_DEFINE2(access)`, initializing `dfd = AT_FDCWD` for all configurations and forwarding the possibly rewritten arguments to `do_faccessat()`.
+- [x] Extended the checker to require the access hook and verify that the adjusted dirfd, filename and mode are forwarded. The table assertion now explicitly requires the AArch32 legacy entry.
+- [ ] Validate the corrected hook and checker in CI. Runtime AArch32 compat and BakaSU behavior remain untested until device boot.
+
+## BakaSU execveat post-hook control-flow review (2026-12-22)
+
+- [x] Re-read the actual `do_execveat_common()` implementation in the current tree after CI #68. The pre-hook runs after the `IS_ERR(filename)` guard and before argument counting / binary preparation, allowing BakaSU to adjust fd, filename, argv, envp and flags before execution.
+- [x] Confirmed the post-hook is reached through the shared `out_ret` path after `bprm_execve()` and after the ordinary pre-execution failure paths that set `retval` (including allocation and argument-copy failures). It receives the final `retval` pointer.
+- [x] Confirmed the early `IS_ERR(filename)` return occurs before either Manual Hook; this path has no valid `struct filename *` to pass to the hook and is intentionally not treated as a missing post-hook call.
+- [ ] Continue semantic review against the exact pinned BakaSU implementation for hook return-value conventions, pointer lifetime/ownership after filename or argument rewriting, and compat-specific exec/stat routing. Static source placement is not runtime proof.
+- [ ] No source change was made in this review; do not claim the remaining semantic/compat review is complete.
+
+
+## AArch32 legacy access syscall correction (2026-12-22)
+
+- [x] CI #69 (workflow run `51201907414`, commit `4af7516128d8bd1efb84399bc719f3ba99e76397`) exposed a real audit error: `arch/arm64/tools/syscall_32.tbl` contains syscall 33 `access` routed to `sys_access`. The earlier statement that neither target ABI exposes `access` was incorrect for AArch32 compat.
+- [x] Confirmed `arch/arm64/kernel/sys32.c` maps common compat entries to shared `__arm64_sys_*` wrappers. Therefore the compat `access` entry reaches the generic `SYSCALL_DEFINE2(access)` body in `fs/open.c`.
+- [x] Added the BakaSU Manual Hook to the legacy `access` syscall, initializing `dfd = AT_FDCWD`, passing `filename` and `mode` by reference with NULL flags, and forwarding the possibly adjusted `dfd` to `do_faccessat()`. Source commit `407bb492edd51b61a616dca2f691666599575be5`; argument-forwarding correction `4de3ca218117e7945a5f35693f56bb7a2236bc27`.
+- [x] Updated the BakaSU regression checker to require the AArch32 `access -> sys_access` table route and the hook in the access syscall body. Checker commits `9c1809f459fbd105f89934dad00838f58a75db24` and `9aeff0dff0d55bd7c451709a4793ccd18b65461d` (regex matcher correction).
+- [ ] Run CI against the corrected access hook and checker; verify static audit and full Image.gz/DTB build.
+- [ ] Re-review the pinned BakaSU handler semantics for legacy access, including whether its argument rewriting is correctly honored by the syscall's AT_FDCWD path; no device runtime claim is made.
+
+
+## CI #75 and BakaSU legacy access() guard follow-up (2026-12-22)
+
+- [x] CI #75 (run `51202179566`, commit `524e287d93bbcbe41a2c6e7e8833d1c1430005b3`) completed successfully; all 10 workflow steps passed, including the BakaSU source audit, LLVM 23.1.8 toolchain, ARM64 config preparation, and kernel/DTB artifact publication.
+- [x] Re-read the current `fs/open.c` after CI: `dfd = AT_FDCWD` is declared unconditionally before `#ifdef CONFIG_KSU_MANUAL_HOOK`, and the adjusted `dfd`, filename, and mode are forwarded to `do_faccessat()`. This preserves the non-BakaSU build path.
+- [x] Tightened `scripts/synthink/check_bakasu_faccessat_hooks.py` to enforce that exact declaration placement; checker commit `e02de4244424d0878ca26fec901c080ff3a203b6`.
+- [x] Updated `docs/engineering/BAKASU-INTEGRATION.md` so the hook table includes legacy AArch32 `access()` coverage; docs commit `331d2940881314ba90447b128b7478ffc49e22b2`.
+- [ ] CI must validate the stricter config-independent `dfd` assertion. The earlier ABI audit statement that neither ABI exposes `access()` is superseded by the AArch32 correction section above; do not use that earlier statement as current truth.
+- [ ] Remaining: compare hook semantics against the pinned BakaSU implementation, complete compat stat/exec routing review, Android boot-image/DTBO packaging, and on-device boot/display/touch/BakaSU validation.
+
 
 - [x] Re-read the actual `do_execveat_common()` implementation in the current tree after CI #68. The pre-hook runs after the `IS_ERR(filename)` guard and before argument counting / binary preparation, allowing BakaSU to adjust fd, filename, argv, envp and flags before execution.
 - [x] Confirmed the post-hook is reached through the shared `out_ret` path after `bprm_execve()` and after the ordinary pre-execution failure paths that set `retval` (including allocation and argument-copy failures). It receives the final `retval` pointer.
