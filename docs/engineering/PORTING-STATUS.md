@@ -154,3 +154,11 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] The 5.4 Tianma DTS explicitly declares 60 Hz and 1080x2246, but the inspected timing node does not provide an explicit pixel-clock property. Therefore it does not, by itself, establish that 147160 kHz is the correct replacement for the 6.18 driver's calculated 161331 kHz mode clock.
 - [ ] Resolve the remaining clock discrepancy using the exact known-good 4.9 source/DTB or a raw mode/timing dump that exposes the pixel clock and totals. Do not alter the 6.18 clock based only on the `147160` runtime string.
 - [x] The EBBG 5.4 DTS reference separately specifies H porch/sync/back-porch 28/4/16, V 120/4/12 and reset sequence `<1 4>, <0 1>, <1 15>`; 6.18 EBBG mode porches match those values. Reset polarity/timing equivalence still needs driver-level review before claiming identical behavior.
+
+
+## Panel reset-sequence comparison with SynThinkV1-5.4 DTS (2026-12-22)
+
+- [x] EBBG FT8719 reset polarity/ordering is consistent across the legacy DTS and 6.18 driver when accounting for `GPIO_ACTIVE_LOW`: legacy physical sequence high/low/high (4/1/15 ms); 6.18 logical GPIO sequence 0/1/0 with 4–5/1–2/15–16 ms. Current common DTS panel reset is GPIO 6, active-low. This is a source-level equivalence check, not hardware proof.
+- [x] Tianma NT36672A legacy 5.4 DTS reset sequence is `<0 10>, <1 10>`; current 6.18 driver uses active-low logical values 1 then 0 with 200 ms delays each (physical low then high). Ordering/polarity align after active-low translation, but the delay is substantially longer than the legacy 10/10 ms sequence. The 6.18 driver comment explicitly says the longer delay was needed to avoid intermittent white screens on AOSP and marks reducing it as a FIXME.
+- [ ] Do not shorten Tianma reset delays yet. First compare the exact known-good 4.9 source and/or boot behavior; the longer AOSP delay may be intentional. Check whether the 400 ms total reset wait affects boot timing separately from the POCO-logo display failure.
+- [ ] Remaining high-priority unknowns: Tianma pixel-clock discrepancy, exact 4.9 panel driver/DTB behavior, DSI host lane/PHY setup and physical panel initialization.
