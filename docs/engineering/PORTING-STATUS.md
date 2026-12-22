@@ -33,7 +33,7 @@ This file is the active progress ledger. Update it as implementation and validat
 
 - [x] Run #19 exposed an unterminated `CONFIG_KSU_MANUAL_HOOK` preprocessor block in `kernel/reboot.c`. Removed the unintended outer conditional around normal reboot syscall declarations/body; retained the guarded BakaSU hook call.
 - [x] Run #19 exposed an invalid `fd` reference in the `newfstatat` syscall hook in `fs/stat.c`. Removed that invalid return-hook call; the fd-based `newfstat` and `fstat64` return hooks remain.
-- [ ] Re-run full BakaSU-enabled kernel build after both source fixes and device-driver config dependency corrections. Latest run: #25, commit `4a6c096cfac51842ca67ea7b27ee9d400f9d15e6`, https://github.com/synarwars/SynThink-6.18/actions/runs/51016704093
+- [ ] Re-run full BakaSU-enabled kernel build after both source fixes and device-driver config dependency corrections. Run #25 is currently in progress (not yet a pass): commit `4a6c096cfac51842ca67ea7b27ee9d400f9d15e6`, https://github.com/synarwars/SynThink-6.18/actions/runs/51016704093. At last check, the job was still in the initial runner/compiler cleanup step; kernel compilation had not started.
 - [ ] Confirm the BakaSU `manual_hook_check.mk` completes without missing/incompatible hook errors.
 - [ ] Confirm final merged `.config` contains required KSU, display, panel and touchscreen settings, and does not enable SUSFS or Tracepoint Hook.
 - [ ] Confirm `Image.gz` and both beryllium DTBs are generated and non-empty.
@@ -61,7 +61,17 @@ This file is the active progress ledger. Update it as implementation and validat
   - `ae47f7aecfb0f9bf247ad9d546725d37222b7d5f` — invalid newfstatat fd hook.
 - Run #21 was superseded by later configuration/CI updates before its final result could be used as validation.
 - Run #23 failed during config validation: `CONFIG_DRM_MSM=y` was requested while its parent `CONFIG_DRM` remained `m`, so Kconfig could not retain the built-in selection. The fragment now promotes `CONFIG_DRM=y` and `CONFIG_BACKLIGHT_CLASS_DEVICE=y`; the workflow asserts both prerequisites.
-- Run #25 is queued for the corrected dependency set. Its result is not yet known.
+- Run #25 is in progress for the corrected dependency set. Its result is not yet known.
+
+## Latest repository audit — 2026-12-22
+
+- [x] Verified the `KernelSU` gitlink points to the exact BakaSU commit `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`.
+- [x] Verified `drivers/kernelsu` is a Git symlink (mode `120000`) whose target is `../KernelSU/kernel`.
+- [x] Verified `drivers/Kconfig` sources `drivers/kernelsu/Kconfig` and `drivers/Makefile` includes `kernelsu/` when `CONFIG_KSU` is set.
+- [x] Verified all required manual hook identifiers exist in their Linux 6.18 source files: stat/newfstat/fstat64 in `fs/stat.c`; execveat/post_execveat in `fs/exec.c`; faccessat in `fs/open.c`; sys_read in `fs/read_write.c`; sys_reboot in `kernel/reboot.c`; setresuid in `kernel/sys.c`.
+- [x] Verified the pinned BakaSU source contains `kernel/tools/manual_hook_check.mk`; its Kbuild includes this checker when `CONFIG_KSU_MANUAL_HOOK` is selected. The checker is therefore expected to reject missing or incompatible hook markers during the kernel build.
+- [x] Verified the workflow initializes submodules recursively, checks the pinned BakaSU revision and symlink, merges the beryllium config, asserts the required final config values, and requests `Image.gz dtbs`.
+- [ ] Run #25 has not yet completed; no build success or generated artifact is claimed from it.
 
 ## Evidence rule
 
