@@ -109,20 +109,24 @@ def main() -> int:
                 f"{table} does not route {name} to sys_{name}",
             )
 
-    # Linux 6.18's generic SYSCALL_DEFINE2(access) helper is not exposed
-    # by either target ABI. Fail if a future table adds an unhooked access
-    # entry, so the faccessat/faccessat2 coverage assumption stays explicit.
-    for table in ("arch/arm64/tools/syscall_32.tbl", "arch/arm64/tools/syscall_64.tbl"):
-        lines = Path(table).read_text(encoding="utf-8").splitlines()
-        access_entries = [
-            line.split() for line in lines
-            if line.strip() and not line.lstrip().startswith("#")
-            and len(line.split()) >= 4 and line.split()[2] == "access"
-        ]
-        require(
-            not access_entries,
-            f"{table} exposes access; add and validate a BakaSU access hook",
-        )
+    # AArch32 exposes the legacy access syscall and sys32.c maps its
+    # common entry to the shared __arm64_sys_access wrapper. Keep that
+    # entry hooked as well as faccessat/faccessat2.
+    compat_access = Path("arch/arm64/tools/syscall_32.tbl").read_text(encoding="utf-8").splitlines()
+    access_entries = [
+        line.split() for line in compat_access
+        if line.strip() and not line.lstrip().startswith("#")
+        and len(line.split()) >= 4 and line.split()[2] == "access"
+    ]
+    require(
+        any(entry[3] == "sys_access" for entry in access_entries),
+        "AArch32 access syscall is missing or no longer routes to sys_access",
+    )
+    access_body = syscall_body(source, "access", 2)
+    require(
+        re.search(r"ksu_handle_faccessat\\s*\\(\\s*&dfd\\s*,\\s*&filename\\s*,\\s*&mode\\s*,\\s*NULL\\s*\\)", access_body) is not None,
+        "access syscall does not invoke BakaSU handler with AT_FDCWD and NULL flags",
+    )
 
     compat_table = Path("arch/arm64/kernel/sys32.c").read_text(encoding="utf-8")
     require(
@@ -165,7 +169,7 @@ def main() -> int:
     reboot_body = syscall_body(reboot_source, "reboot", 4)
     require_call(reboot_body, r"ksu_handle_sys_reboot\s*\(\s*magic1\s*,\s*magic2\s*,\s*cmd\s*,\s*&arg\s*\)", "reboot")
 
-    print("BakaSU audit passed: all Manual Hook call sites plus faccessat/faccessat2, flags, and AArch32 shared syscall routing.")
+    print("BakaSU audit passed: all Manual Hook call sites plus access/faccessat/faccessat2 and AArch32 shared syscall routing.")
     return 0
 
 
