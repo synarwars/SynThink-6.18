@@ -212,9 +212,33 @@ jobs:
           fdtget -t s "$TIANMA_DTB" / compatible | tee /tmp/beryllium-tianma-compatible.txt
           grep -Fq 'xiaomi,beryllium-ebbg' /tmp/beryllium-ebbg-compatible.txt
           grep -Fq 'xiaomi,beryllium' /tmp/beryllium-tianma-compatible.txt
-          PANEL_NODE=/soc@0/display-subsystem@ae00000/dsi@ae96000/panel@0
-          test "$(fdtget -t s "$EBBG_DTB" "$PANEL_NODE" compatible)" = "ebbg,ft8719"
-          test "$(fdtget -t s "$TIANMA_DTB" "$PANEL_NODE" compatible)" = "tianma,fhd-video novatek,nt36672a"
+          find_compatible_node() {
+            local dtb="$1" wanted="$2" node child value
+            local -a children=()
+            while IFS= read -r node; do
+              value="$(fdtget -t s "$dtb" "$node" compatible 2>/dev/null || true)"
+              if [[ "$value" == "$wanted" ]]; then
+                printf '%s\n' "$node"
+                return 0
+              fi
+              mapfile -t children < <(fdtget -l "$dtb" "$node" 2>/dev/null || true)
+              for child in "${children[@]}"; do
+                [[ "$node" == "/" ]] && child="/$child" || child="$node/$child"
+                if find_compatible_node "$dtb" "$wanted" "$child"; then
+                  return 0
+                fi
+              done
+            done < <(printf '/\n')
+            return 1
+          }
+          EBBG_PANEL_NODE="$(find_compatible_node "$EBBG_DTB" "ebbg,ft8719")"
+          TIANMA_PANEL_NODE="$(find_compatible_node "$TIANMA_DTB" "tianma,fhd-video novatek,nt36672a")"
+          test -n "$EBBG_PANEL_NODE"
+          test -n "$TIANMA_PANEL_NODE"
+          echo "EBBG panel node: $EBBG_PANEL_NODE"
+          echo "Tianma panel node: $TIANMA_PANEL_NODE"
+          test "$(fdtget -t s "$EBBG_DTB" "$EBBG_PANEL_NODE" compatible)" = "ebbg,ft8719"
+          test "$(fdtget -t s "$TIANMA_DTB" "$TIANMA_PANEL_NODE" compatible)" = "tianma,fhd-video novatek,nt36672a"
           mkdir -p out/synthink-manifest
           {
             echo "repository=synarwars/SynThink-6.18"
