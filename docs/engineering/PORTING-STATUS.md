@@ -457,3 +457,15 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Re-run the hook audit and full build on the current source; do not treat the parser fix as validated until a green CI run.
 - [ ] Still pending: inspect pinned BakaSU handler semantics for `flags`, confirm compat syscall paths, and validate runtime behavior. The call-site check alone does not establish complete manual-hook coverage.
 - [ ] Still pending: create a bootable Android boot image/DTBO package and test boot, display, touch, and BakaSU on hardware. Current CI artifact is not flashable as-is.
+
+
+## AArch32 faccessat syscall routing audit (2026-12-22)
+
+- [x] Inspected `arch/arm64/tools/syscall_32.tbl`: `faccessat` (334) maps to `sys_faccessat`; `faccessat2` (439) maps to `sys_faccessat2`.
+- [x] Inspected `arch/arm64/tools/syscall_64.tbl`: native `faccessat` (48) and `faccessat2` (439) map to their corresponding `sys_*` wrappers.
+- [x] Inspected `arch/arm64/kernel/sys32.c`: the AArch32 common syscall table maps entries through `__arm64_##sym`, so both common entries reach the shared arm64 syscall wrappers and therefore the manual-hook call sites in `fs/open.c`. This is source-level routing evidence, not runtime validation on device.
+- [x] Added the syscall-table routing assertions to `scripts/synthink/check_bakasu_faccessat_hooks.py` (commit `3f47417c38`).
+- [ ] CI #62 (run `51196825043`, commit `3f47417c38`) is queued; wait for the static audit and full kernel build to complete.
+- [ ] CI #56 failed because the first checker revision called a two-argument parser with three arguments. The parser was corrected in subsequent commits; runs #57–#61 were cancelled by newer pushes. Do not count any of those as successful validation.
+- [ ] Still pending: runtime BakaSU tests for native and AArch32 callers, and full device boot/display/touch testing.
+
