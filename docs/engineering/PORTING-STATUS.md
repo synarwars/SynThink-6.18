@@ -815,3 +815,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Updated `docs/engineering/BAKASU-INTEGRATION.md` so the hook table includes legacy AArch32 `access()` coverage; docs commit `331d2940881314ba90447b128b7478ffc49e22b2`.
 - [ ] CI must validate the stricter config-independent `dfd` assertion. The earlier ABI audit statement that neither ABI exposes `access()` is superseded by the AArch32 correction section above; do not use that earlier statement as current truth.
 - [ ] Remaining: compare hook semantics against the pinned BakaSU implementation, complete compat stat/exec routing review, Android boot-image/DTBO packaging, and on-device boot/display/touch/BakaSU validation.
+
+
+## AArch32 stat/exec compatibility audit (2026-12-22)
+
+- [x] Compared the pinned BakaSU `manual_hook_check.mk` at `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd` and confirmed its required stat hooks: `ksu_handle_stat`, `ksu_handle_newfstat_ret`, and `ksu_handle_fstat64_ret`. The pinned `ksu_handle_stat` user-pointer variant rewrites the su path to sh for eligible UIDs; the fstat return handlers use distinct native and stat64 layouts.
+- [x] Confirmed AArch32 `execve` and `execveat` use compat argument wrappers that both reach `do_execveat_common()`, where the existing pre/post BakaSU hooks execute.
+- [x] Added `ksu_handle_stat` to the AArch32 compat `newstat`, `newlstat`, and compat `newfstatat` wrappers, and to the AArch32 `stat64`/`lstat64` path syscalls. Existing `fstatat64` and `fstat64` hooks remain in place. Source commit: `a9a4d14fb65c2c9386f65a0ff7d06ab924ee802d`.
+- [x] Expanded `scripts/synthink/check_bakasu_faccessat_hooks.py` to verify compat stat hook placement, adjusted-argument forwarding for stat64/lstat64, and compat exec routing. Checker commits: `178341299eaf743120547184e74e4770edac7d48` and `33e5037de59703378786400582062b0177ad5070`.
+- [ ] CI validation is pending. The old AArch32 `fstat` entry uses `compat_sys_newfstat` with `struct compat_stat`, which is not the same layout accepted by the pinned BakaSU native/stat64 return handlers; do not cast it to either handler. Review whether a dedicated compat-stat return hook is needed. `statx` path rewriting is also not yet added or proven necessary.
+- [ ] No device runtime test has been performed; these are source-level compatibility changes only.
