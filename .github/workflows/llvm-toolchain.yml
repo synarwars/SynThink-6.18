@@ -18,6 +18,7 @@ on:
       - "fs/read_write.c"
       - "kernel/reboot.c"
       - "kernel/sys.c"
+      - "scripts/synthink/**"
       - "arch/arm64/configs/**"
       - "arch/arm64/boot/dts/qcom/**"
       - "Makefile"
@@ -52,6 +53,12 @@ jobs:
           ref: main
           fetch-depth: 1
           submodules: recursive
+
+      - name: Verify BakaSU faccessat and faccessat2 manual hooks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/synthink/check_bakasu_faccessat_hooks.py
 
       - name: Audit and completely purge preinstalled Clang and LLVM
         shell: bash
