@@ -642,3 +642,18 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 
 - [ ] Run #68 (workflow run `51201163912`, commit `70c9da2512e0b0501d2bccebcba2d9a0ca385a86`) is still running at the time of this update. It adds a pre-upload check that validates the five manifest paths and recomputes their hashes under `out/`.
 - [ ] Confirm CI #68 passes, then independently download and verify its artifact.
+
+## CI #68 artifact verification and next gates (2026-12-22)
+
+- [x] Run #68 (workflow run `51201163912`, commit `70c9da2512e0b0501d2bccebcba2d9a0ca385a86`) completed successfully; all 10 job steps passed, including BakaSU faccessat/faccessat2 audit, removal of preinstalled Clang/LLVM, installation and verification of kernel.org LLVM 23.1.8, final ARM64 config preparation, and artifact publication.
+- [x] Downloaded and inspected artifact `17607871325` (`SynThink-6.18-beryllium-70c9da2512e0b0501d2bccebcba2d9a0ca385a86.zip`). It contains `Image.gz` (15,762,363 bytes), EBBG DTB (105,528 bytes), Tianma DTB (105,552 bytes), `.config` (317,514 bytes), `System.map` (8,818,750 bytes), and `synthink-manifest/BUILD-MANIFEST.txt`.
+- [x] Independently recalculated all five payload SHA-256 values; each matches the manifest:
+  - `Image.gz`: `ebc01a3a69e00f6d7be9bd5c539e785fde0ba735f46f6a85ae4721a493717ef5`
+  - EBBG DTB: `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`
+  - Tianma DTB: `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`
+  - `.config`: `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`
+  - `System.map`: `3e9263118118341b9394c464348fb0b4171397c15c070eecb2fc548e60eaa45a`
+- [x] Added a regression guard to `scripts/synthink/check_bakasu_faccessat_hooks.py`: if either ARM64 syscall table later exposes an `access` entry, the audit now fails and requires explicit hook review. Commit: `4af7516128d8bd1efb84399bc719f3ba99e76397`.
+- [ ] Confirm the new `access`-table regression guard in the next CI run.
+- [ ] Continue compat-specific BakaSU stat/exec semantic review and resolve boot-chain/DTB selection and Tianma timing discrepancy before any flashable package is produced.
+- [ ] On-device boot, display, touch, suspend/resume, and BakaSU runtime validation remain untested. The CI artifact is a kernel image plus standalone DTBs, not a boot.img or recovery-flashable ZIP.
