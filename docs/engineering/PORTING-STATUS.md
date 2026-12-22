@@ -33,7 +33,7 @@ This file is the active progress ledger. Update it as implementation and validat
 
 - [x] Run #19 exposed an unterminated `CONFIG_KSU_MANUAL_HOOK` preprocessor block in `kernel/reboot.c`. Removed the unintended outer conditional around normal reboot syscall declarations/body; retained the guarded BakaSU hook call.
 - [x] Run #19 exposed an invalid `fd` reference in the `newfstatat` syscall hook in `fs/stat.c`. Removed that invalid return-hook call; the fd-based `newfstat` and `fstat64` return hooks remain.
-- [ ] Re-run full BakaSU-enabled kernel build after both source fixes and device-driver config dependency corrections. Run #25 failed during the merged `.config` assertion stage (after `olddefconfig`, before `Image.gz dtbs` compilation): commit `4a6c096cfac51842ca67ea7b27ee9d400f9d15e6`, https://github.com/synarwars/SynThink-6.18/actions/runs/51016704093. LLVM installation, AArch64 probe, submodule pin/symlink checks, and Kconfig generation passed. The failing individual grep is not identified in the captured log, so the workflow now prints the relevant final config lines before assertions to expose the exact dropped symbol on the next run.
+- [ ] Re-run full BakaSU-enabled kernel build after source/config fixes. Run #26 failed at the `CONFIG_DRM_MSM=y` assertion, before kernel/DTB compilation. Its final `.config` retained `CONFIG_DRM=y`, both panel drivers and both touch drivers as built-in, but Kconfig reduced `CONFIG_DRM_MSM=y` to `CONFIG_DRM_MSM=m`. The workflow's next run prints the tristate dependency inputs (`ARCH_QCOM`, `COMMON_CLK`, `IOMMU_SUPPORT`, `OF`, `PM`, and optional Qualcomm services) to identify the exact dependency limiting MSM DRM.
 - [ ] Confirm the BakaSU `manual_hook_check.mk` completes without missing/incompatible hook errors.
 - [ ] Confirm final merged `.config` contains required KSU, display, panel and touchscreen settings, and does not enable SUSFS or Tracepoint Hook.
 - [ ] Confirm `Image.gz` and both beryllium DTBs are generated and non-empty.
@@ -61,7 +61,8 @@ This file is the active progress ledger. Update it as implementation and validat
   - `ae47f7aecfb0f9bf247ad9d546725d37222b7d5f` — invalid newfstatat fd hook.
 - Run #21 was superseded by later configuration/CI updates before its final result could be used as validation.
 - Run #23 failed during config validation: `CONFIG_DRM_MSM=y` was requested while its parent `CONFIG_DRM` remained `m`, so Kconfig could not retain the built-in selection. The fragment now promotes `CONFIG_DRM=y` and `CONFIG_BACKLIGHT_CLASS_DEVICE=y`; the workflow asserts both prerequisites.
-- Run #25 failed at the final merged-config assertion stage; it did not reach kernel or DTB compilation. Follow-up commit adds a focused config dump before assertions.
+- Run #25 failed at final merged-config assertions; it did not reach kernel or DTB compilation.
+- Run #26 exposed the precise failure: `CONFIG_DRM_MSM` was reduced to `m` although the fragment requested `y`; the other displayed device and BakaSU options were retained. No compile was attempted. The next CI run prints all tristate dependencies before asserting.
 
 ## Latest repository audit — 2026-12-22
 
