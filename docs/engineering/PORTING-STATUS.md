@@ -281,3 +281,10 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Run #46 artifact contents and checksums must be independently recorded before treating the uploaded output as a reproducible flash package; workflow success alone does not establish bootability.
 
 - [x] Run #46 artifact published: artifact ID `17603017647`, name `SynThink-6.18-beryllium-8ec994b9d91e102aa1275ef167a0ee0cfa393069`, size 17,372,860 bytes, SHA-256 `db9624e93199e01b042138bfe80525d92e1dca76eefe1c7cb07ae74339581ef2`, expires 2027-01-05. This is a CI artifact, not a flashable/boot-validated package.
+
+
+## Tianma timing reference comparison (2026-12-22)
+
+- [x] Located the SynThinkV1-5.4 Beryllium Tianma reference DTS `arch/arm64/boot/dts/xiaomi/beryllium/display/dsi-panel-tianma-fhd-nt36672a-video.dtsi` (blob `b3c90e6bcb6b2d44b70a1f43d9289d4871a36ca9`). Its 1080x2246@60 timing tuple is HFP 40, HBP 44, HSA 20, VFP 15, VBP 8, VSA 2.
+- [x] The Linux 6.18 `panel-novatek-nt36672a.c` mode uses the same active dimensions and porches, with `.clock = 161331` kHz; calculated pixel clock is 161,331,840 Hz, consistent with 60 Hz and those totals. No speculative timing change is required for matching the 5.4 source DTS.
+- [ ] The user's separately reported running 4.9 mode string `1080x2246x60x147160` still conflicts with this source-reference clock. Determine whether that value comes from another panel/driver mode or runtime reporting before modifying the 6.18 mode. Do not change clock alone because that would break the 60 Hz/porch arithmetic.
