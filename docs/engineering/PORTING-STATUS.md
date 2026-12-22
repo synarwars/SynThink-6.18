@@ -269,3 +269,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Run #46 log explicitly shows `CC drivers/gpu/drm/panel/panel-ebbg-ft8719.o` and `CC drivers/gpu/drm/panel/panel-novatek-nt36672a.o`, plus DTC generation for both `sdm845-xiaomi-beryllium-ebbg.dtb` and `sdm845-xiaomi-beryllium-tianma.dtb`. This confirms the edited EBBG driver was compiled and both panel DTBs were built, not merely that a generic config passed.
 - [x] Checked the legacy EBBG panel timing tuple against the current 6.18 mode declaration: 1080x2246, HFP/HSA/HBP 28/4/16, VFP/VSA/VBP 120/4/12, 60 Hz. The 6.18 mode arithmetic matches the legacy tuple; no speculative timing change is needed.
 - [ ] Still open: compare the actual bootloader DTB/DTBO and display handoff state against the known-good 4.9 boot chain; source DTS matching is not a substitute for the binary comparison.
+
+
+## FT8719 DSI packet and CI follow-up (2026-12-22)
+
+- [x] Run #46 (workflow run `51190613173`, commit `8ec994b9d91e102aa1275ef167a0ee0cfa393069`) completed successfully. All workflow steps passed, including removal of preinstalled Clang/LLVM, LLVM 23.1.8 install, AArch64 compiler verification, configuration/prepare validation, and artifact publication. This is build/configuration evidence, not a hardware boot result.
+- [x] Reviewed Linux 6.18 DRM MIPI-DSI API: generic writes produce generic packet types, DCS helpers produce DCS packet types, and `MIPI_DSI_MODE_LPM` is converted into `MIPI_DSI_MSG_USE_LPM` by the core transfer path.
+- [x] Reviewed the Qualcomm MSM DSI host path: it forwards the `mipi_dsi_msg` to the command transfer manager; command packing distinguishes long packets using `mipi_dsi_packet_format_is_long(msg->type)`; the host keeps low-power transmission when `MIPI_DSI_MSG_USE_LPM` is set. This supports the selected generic-long-write vs DCS-short-write packet classes at source level.
+- [ ] Exact byte-for-byte comparison of the FT8719 sequence against the legacy 5.4 panel command table remains pending; no claim of full table equivalence is made until that table is located and compared.
+- [ ] Hardware validation remains pending: actual EBBG panel power/reset timing, DSI response/ACK behavior, display image, brightness/CABC and suspend/resume.
+- [ ] Run #46 artifact contents and checksums must be independently recorded before treating the uploaded output as a reproducible flash package; workflow success alone does not establish bootability.
