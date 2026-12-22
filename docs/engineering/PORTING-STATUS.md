@@ -251,3 +251,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] CI Run #46 completed successfully for source commit `8ec994b9d91e102aa1275ef167a0ee0cfa393069`; all job steps passed and artifact was published (ID `17603017647`, SHA-256 `db9624e93199e01b042138bfe80525d92e1dca76eefe1c7cb07ae74339581ef2`).
 - [ ] Hardware validation is still required: cold boot on Beryllium, panel illumination, stable image, touch response, suspend/resume, and confirmation of no bootloop/black-screen regression. CI and source review do not prove these.
 - [ ] Continue boot-chain/DTBO comparison against the known-good 4.9 device baseline and recover the complete 4.9 display timing tuple before changing any clock/porch values.
+
+
+## FT8719 command-table byte and transport audit (2026-12-22)
+
+- [x] Reopened the exact SynThinkV1-5.4 Beryllium EBBG command table and compared the 6.18 ebbg_ft8719_on() sequence in order. Verified both vendor unlock payloads, all three CA payloads, all eight D6/D7 payloads, both vendor-page restore packets, and DCS writes 0x91/0x51/0x53/0x55 have matching bytes and ordering.
+- [x] Verified packet type mapping against the legacy table: its 0x15 two-byte page/control packets are DCS short writes; its 0x29 payloads (including 3-byte FF unlock payloads) are generic long writes. Linux 6.18 mipi_dsi_generic_write() selects generic short only for payload sizes 0–2 and generic long for sizes greater than 2, so the current 3/4/10/13-byte payload calls produce the required generic-long data type.
+- [x] Verified the command-state transition: ebbg_ft8719_on() sets MIPI_DSI_MODE_LPM before sending the table; the Qualcomm MSM host keeps LPM when MIPI_DSI_MSG_USE_LPM is set. ebbg_ft8719_off() clears LPM, matching the legacy table's LP on-command state and HS off-command state.
+- [x] Verified sleep-out uses 90 ms before display-on, matching the legacy on-command wait values (0x5A for sleep-out and 0 for display-on).
+- [ ] The comparison is source-level only. It does not prove the panel accepts the packets on the physical SDM845 link, nor verify the Qualcomm host/PHY electrical behavior, panel power sequencing, backlight, or successful cold boot.
+- [ ] Recheck whether the legacy command-table last metadata has any observable host batching/trigger semantics beyond the per-packet writes used by the DRM driver; do not claim strict transport equivalence until this is resolved.
+- [ ] Next boot-path task remains a separate audit of boot image header/DTB placement, DTBO selection and bootloader handoff against the user's known-good 4.9 environment. No device boot result is available from CI.
