@@ -75,3 +75,5 @@ jobs:
           fi
           git commit -m "Import upstream Linux v$LINUX_VERSION complete source"
           git push origin HEAD:main
+
+# Import source baseline pinned to upstream stable v6.18.70.
