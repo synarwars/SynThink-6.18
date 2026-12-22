@@ -166,6 +166,8 @@ jobs:
           mkdir -p out
           scripts/kconfig/merge_config.sh -m -O out arch/arm64/configs/defconfig arch/arm64/configs/synthink_beryllium.config
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" olddefconfig
+          echo "=== Final BakaSU / device configuration after olddefconfig ==="
+          grep -E '^(CONFIG_(KSU|KALLSYMS|DRM|BACKLIGHT|TOUCHSCREEN)|# CONFIG_KSU)' out/.config || true
           grep -qx 'CONFIG_KSU=y' out/.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
           grep -qx 'CONFIG_KALLSYMS_ALL=y' out/.config
