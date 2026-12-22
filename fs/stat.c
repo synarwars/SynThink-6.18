@@ -693,8 +693,14 @@ SYSCALL_DEFINE2(stat64, const char __user *, filename,
 		struct stat64 __user *, statbuf)
 {
 	struct kstat stat;
-	int error = vfs_stat(filename, &stat);
+	int dfd = AT_FDCWD;
+	int flags = 0;
+	int error;
 
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	ksu_handle_stat(&dfd, &filename, &flags);
+#endif
+	error = vfs_fstatat(dfd, filename, &stat, flags);
 	if (!error)
 		error = cp_new_stat64(&stat, statbuf);
 
@@ -705,8 +711,14 @@ SYSCALL_DEFINE2(lstat64, const char __user *, filename,
 		struct stat64 __user *, statbuf)
 {
 	struct kstat stat;
-	int error = vfs_lstat(filename, &stat);
+	int dfd = AT_FDCWD;
+	int flags = AT_SYMLINK_NOFOLLOW;
+	int error;
 
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	ksu_handle_stat(&dfd, &filename, &flags);
+#endif
+	error = vfs_fstatat(dfd, filename, &stat, flags);
 	if (!error)
 		error = cp_new_stat64(&stat, statbuf);
 
@@ -906,9 +918,14 @@ COMPAT_SYSCALL_DEFINE2(newstat, const char __user *, filename,
 		       struct compat_stat __user *, statbuf)
 {
 	struct kstat stat;
+	int dfd = AT_FDCWD;
+	int flags = 0;
 	int error;
 
-	error = vfs_stat(filename, &stat);
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	ksu_handle_stat(&dfd, &filename, &flags);
+#endif
+	error = vfs_fstatat(dfd, filename, &stat, flags);
 	if (error)
 		return error;
 	return cp_compat_stat(&stat, statbuf);
@@ -918,9 +935,14 @@ COMPAT_SYSCALL_DEFINE2(newlstat, const char __user *, filename,
 		       struct compat_stat __user *, statbuf)
 {
 	struct kstat stat;
+	int dfd = AT_FDCWD;
+	int flags = AT_SYMLINK_NOFOLLOW;
 	int error;
 
-	error = vfs_lstat(filename, &stat);
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	ksu_handle_stat(&dfd, &filename, &flags);
+#endif
+	error = vfs_fstatat(dfd, filename, &stat, flags);
 	if (error)
 		return error;
 	return cp_compat_stat(&stat, statbuf);
@@ -934,6 +956,9 @@ COMPAT_SYSCALL_DEFINE4(newfstatat, unsigned int, dfd,
 	struct kstat stat;
 	int error;
 
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	ksu_handle_stat(&dfd, &filename, &flag);
+#endif
 	error = vfs_fstatat(dfd, filename, &stat, flag);
 	if (error)
 		return error;
