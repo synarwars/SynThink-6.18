@@ -30,7 +30,9 @@ This is the active engineering ledger. Update it alongside implementation and CI
 
 ## Current validation — pending
 
-- [ ] Run #30 must confirm the LLVM probe compiles and the config stage retains `QCOM_LLCC=y`, `QCOM_OCMEM=y`, and `DRM_MSM=y`.
+- [x] Run #30 passed LLVM 23.1.8 installation, compiler identity/AArch64 probe, and final config assertions including `QCOM_LLCC=y`, `QCOM_OCMEM=y`, and `DRM_MSM=y`.
+- [x] Run #30 entered full kernel compilation; failure isolated to BakaSU preinit compilation because generated SELinux `flask.h` was not yet available on its include path/order.
+- [ ] Re-run CI after adding an explicit SELinux `flask.h` generation prerequisite; confirm the header target and full compile.
 - [ ] Full BakaSU-enabled ARM64 `Image.gz` and both EBBG/Tianma DTBs must compile successfully.
 - [ ] Verify `manual_hook_check.mk` executes and reports no missing/incompatible hook sites.
 - [x] Static source scan confirms the pinned BakaSU checker’s required hook tokens exist in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, `fs/read_write.c`, `kernel/reboot.c`, and `kernel/sys.c`; this is token-presence evidence only, not proof that hook semantics or signatures are correct.\n- [ ] Complete semantic/signature review of all Manual Hook call sites and run the actual BakaSU `manual_hook_check.mk` during Kbuild.
@@ -54,7 +56,9 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - Run #27 showed `QCOM_LLCC=m` and `QCOM_OCMEM=m`; its config assertion failed before compilation.
 - Run #28 was cancelled by the workflow concurrency group when the next push arrived; it provides no validation result.
 - Run #29 installed LLVM 23.1.8 and verified tool paths/version/AArch64 target, then failed at the standalone compiler probe because the generated C file contained literal backslash-n characters. It did not reach Kconfig or kernel compilation.
-- Commit `db91587e5ccef4bc6afe92d0cd0f15566f269356` fixes that probe. The next CI run is the first validation of this fix and of the built-in Qualcomm DRM dependency configuration.
+- Commit `db91587e5ccef4bc6afe92d0cd0f15566f269356` fixed that probe.
+- Run #30 (commit `db91587e5ccef4bc6afe92d0cd0f15566f269356`) passed the compiler probe and all beryllium config assertions, then failed during compilation at `drivers/kernelsu/preinit/preinit.o`: `security/selinux/include/security.h` could not resolve generated `flask.h`. It did not produce a verified `Image.gz` or device DTBs.
+- The follow-up workflow change explicitly builds `security/selinux/flask.h` and checks `out/security/selinux/flask.h` before starting `Image.gz dtbs`; this is a proposed ordering fix pending CI validation.
 
 ## Evidence rule
 
