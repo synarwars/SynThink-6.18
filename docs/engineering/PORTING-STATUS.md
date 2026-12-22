@@ -542,3 +542,15 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] CI #63 (run `51197556238`) and CI #64 (run `51197596435`) were cancelled by newer pushes; neither validates the workflow-only change or expanded audit.
 - [ ] CI #65 (run `51197626428`, commit `ba16a84243bad85161ebb383f67c889f895cba93`) is currently in progress. Its expanded BakaSU hook checker and full build remain the current validation gate.
 - [ ] Device runtime checks, boot-image/DTBO packaging, and panel/touch validation remain pending.
+
+
+## CI #65 — expanded BakaSU Manual Hook audit and full build (2026-12-22)
+
+- [x] CI #65 (run `51197626428`, commit `ba16a84243bad85161ebb383f67c889f895cba93`) completed successfully.
+- [x] The expanded Python audit passed before compilation. It checks the call sites in their owning syscall/helper bodies for setresuid, read argument rewriting, pre/post execveat, stat return hooks, reboot, faccessat and faccessat2.
+- [x] The audit also checks native and AArch32 syscall-table entries for faccessat/faccessat2 and their shared arm64 wrapper mapping.
+- [x] LLVM 23.1.8 toolchain verification, final Beryllium Kconfig merge/preparation, full ARM64 kernel build/link, and both compiled Beryllium DTB validations passed in the same run.
+- [x] Artifact uploaded: ID `17606138821`, size 17,439,866 bytes, archive SHA-256 `eb3f6dbf421ab3529be845ce63ef472354d13e775e57afee1ad40243f73d6766`. [CI #65](https://github.com/synarwars/SynThink-6.18/actions/runs/51197626428) · [artifact](https://github.com/synarwars/SynThink-6.18/actions/runs/51197626428/artifacts/17606138821).
+- [ ] Independently download/extract artifact #65 and recompute per-file hashes against `BUILD-MANIFEST.txt`; upload success alone is not hash-verification evidence.
+- [ ] Static checker success is source-level evidence only. Continue semantic review of each BakaSU hook against the pinned implementation, especially compat stat/exec paths and return-hook behavior; perform native/AArch32 runtime checks when a bootable image exists.
+- [ ] Current artifact is still a kernel/DTB build artifact, not a verified Android boot image. Boot header/page size, DTB/DTBO/vbmeta handling, packaging, physical boot, display, backlight, touch and suspend/resume remain pending.
