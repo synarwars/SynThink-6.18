@@ -441,3 +441,19 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Still pending: independently verify AArch32 compat syscall table routing for `faccessat2` on arm64 and whether a compat wrapper exists in this exact Linux 6.18 tree. Do not claim compat coverage from the native hook alone.
 - [ ] Still pending: add focused static/CI assertions for the two native manual-hook call sites and run runtime checks on device when a bootable image is available.
 
+
+
+## CI #55 artifact verification and CI #56 hook-audit repair (2026-12-22)
+
+- [x] CI #55 passed (run `51195695715`, commit `bc4f76e5c4157a2ab366c1e54c312ccd9de21b7e`); artifact `17605766000` downloaded and inspected.
+- [x] Artifact now contains `.config` (317,514 bytes), `Image.gz` (15,762,890 bytes), both Beryllium DTBs, `System.map`, and `BUILD-MANIFEST.txt`.
+- [x] Recomputed SHA-256 matches manifest for all checked build inputs:
+  - `Image.gz`: `3eb5ee8ab66d800df93c1c2f0f2e4c288d3803cc7e134e48a456a62c0d966ff2`
+  - EBBG DTB: `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`
+  - Tianma DTB: `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`
+  - `.config`: `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`
+- [x] CI #56 failed before compilation because the new audit script called `syscall_body()` with three arguments while its helper accepted two. This was a test-script defect, not a kernel compile failure.
+- [x] Updated `scripts/synthink/check_bakasu_faccessat_hooks.py` to locate the full `SYSCALL_DEFINE<n>(name, ...)` declaration and corrected its regex escaping. Commits: `3a3d9476`, `2da95458`, `26aeafdf`.
+- [ ] Re-run the hook audit and full build on the current source; do not treat the parser fix as validated until a green CI run.
+- [ ] Still pending: inspect pinned BakaSU handler semantics for `flags`, confirm compat syscall paths, and validate runtime behavior. The call-site check alone does not establish complete manual-hook coverage.
+- [ ] Still pending: create a bootable Android boot image/DTBO package and test boot, display, touch, and BakaSU on hardware. Current CI artifact is not flashable as-is.
