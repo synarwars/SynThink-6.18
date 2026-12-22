@@ -63,7 +63,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential ca-certificates ccache curl flex \
-            libelf-dev libssl-dev libxml2 libzstd1 liblzma5 zlib1g \
+            libelf-dev libssl-dev libxml2-16 libzstd1 liblzma5 zlib1g \
             dwarves python3 rsync xz-utils
 
       - name: Install pinned optimized LLVM toolchain
