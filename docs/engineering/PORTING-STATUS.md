@@ -572,3 +572,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] CI #65 artifact inspection found `System.map` was uploaded but omitted from the manifest's SHA-256 list.
 - [x] Updated `.github/workflows/llvm-toolchain.yml` to include `out/System.map` in the manifest hash command (commit `2df8a941b5acac676de6f8bdd99b5b47f36b5933`).
 - [ ] The workflow-triggered run for this change must pass, and its new manifest must be independently checked before marking System.map provenance validation complete.
+
+
+## CI #66 artifact and Manual Hook follow-up (2026-12-22)
+
+- [x] CI #66 (run `51198264049`, commit `2df8a941b5acac676de6f8bdd99b5b47f36b5933`) completed successfully; LLVM 23.1.8 setup, BakaSU faccessat audit, merged ARM64 config preparation, and artifact publication all passed.
+- [x] Downloaded and independently inspected artifact `17605872530` (17,441,752 bytes; archive SHA-256 `d13f9a4f676d349a4696f03c227e5b4ac5aafeae2fe2ed59f0ae6739ed5afb59`).
+- [x] Recomputed and matched all five manifest payload hashes: `Image.gz` = `6a6fa16ca88ea0f8c39d4ccc25c9ef014fa61fbd7dd54b602286ea86e5964691`; EBBG DTB = `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`; Tianma DTB = `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`; `.config` = `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`; `System.map` = `4166a9ddf475a3711496195bde9f12d621ee925bb1c0f6a18d17ba80b9e2482e`.
+- [x] Reviewed the actual `fs/open.c` bodies: `faccessat` calls `ksu_handle_faccessat(&dfd, &filename, &mode, NULL)` before `do_faccessat(..., 0)`; `faccessat2` passes `&flags` and forwards the potentially adjusted flags to `do_faccessat`. This confirms the intended argument flow at these two syscall entry points.
+- [ ] Continue auditing BakaSU visibility coverage for other entry points that reach `do_faccessat` (notably `access` and compat syscall aliases) against the pinned BakaSU implementation before deciding whether additional hooks are required. Do not patch without confirming the expected BakaSU contract and avoiding duplicate handling.
+- [ ] Continue semantic audit of the remaining Manual Hook sites and compat paths; the static checker is not runtime validation.
+- [ ] Device boot-chain, Android 13 userspace/vendor compatibility, panel/touch, suspend/resume and runtime validation remain pending. CI artifact is a kernel payload plus standalone DTBs, not a flashable boot image and not proof of bootability.
