@@ -41,7 +41,9 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - [x] Run #35 showed `security/selinux/selinux.o` is not a valid top-level target (`No rule to make target`). Inspection of `security/selinux/Makefile` confirmed `genheaders` is a host program and its command generates both `flask.h` and `av_permissions.h`.
 - [x] Run #36 passed LLVM installation, compiler identity/AArch64 probe, and all final device/BakaSU/DRM/panel/touch configuration assertions; it failed because `security/selinux/genheaders` is not exposed as a top-level Kbuild target.
 - [x] Inspected `security/selinux/Makefile` and `genheaders.c`; confirmed the host generator only needs the SELinux include directory and writes both generated headers.
-- [ ] Run #37 must verify direct host compilation of `security/selinux/genheaders.c`, generation of `flask.h` and `av_permissions.h`, then continue through BakaSU preinit and the full kernel/DTB build.
+- [x] Run #37 passed direct SELinux generator build and generated both `flask.h` and `av_permissions.h`.
+- [x] Run #37 BakaSU Manual Hook checker passed: setresuid, sys_read, execveat, faccessat, stat return hooks, and reboot hooks were all found; BakaSU compatibility probes completed.
+- [x] Run #37 produced `out/arch/arm64/boot/Image.gz`, `sdm845-xiaomi-beryllium-ebbg.dtb`, and `sdm845-xiaomi-beryllium-tianma.dtb`; workflow `test -s` assertions passed.
 - [ ] Full BakaSU-enabled ARM64 `Image.gz` and both EBBG/Tianma DTBs must compile successfully.
 - [ ] Verify `manual_hook_check.mk` executes and reports no missing/incompatible hook sites.
 - [x] Static source scan confirms the pinned BakaSU checker’s required hook tokens exist in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, `fs/read_write.c`, `kernel/reboot.c`, and `kernel/sys.c`; this is token-presence evidence only, not proof that hook semantics or signatures are correct.
@@ -74,7 +76,8 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - Run #35 (workflow commit preceding this fix) passed LLVM 23.1.8, compiler identity/AArch64 probe, final merged config including SELinux, BakaSU, DRM MSM, both panels, and NVT/FTS touch assertions. It failed only because `security/selinux/selinux.o` is not a valid direct top-level target. No Image.gz or DTBs were produced.
 - Workflow commit `c381a6551a1838214efddd70ddb736979b5b584f` attempted the `security/selinux/genheaders` Kbuild target; Run #36 disproved that target.
 - Run #36 (commit `c381a6551a1838214efddd70ddb736979b5b584f`) passed LLVM/toolchain and all final configuration assertions, then failed with `No rule to make target 'security/selinux/genheaders'`. It did not generate SELinux headers or compile kernel objects/DTBs.
-- Commit `4585bec111f161d87e9d800e4a4df8b738214b57` replaces the invalid Kbuild target with direct host compilation of `security/selinux/genheaders.c` using the SELinux include directory, then executes the generator for both headers. Run #37 will validate this path.
+- Commit `4585bec111f161d87e9d800e4a4df8b738214b57` replaces the invalid Kbuild target with direct host compilation of `security/selinux/genheaders.c` using the SELinux include directory, then executes the generator for both headers.
+- Run #37 (workflow `51177598747`, commit `4585bec111f161d87e9d800e4a4df8b738214b57`) completed successfully. Logs confirm `HOSTCC security/selinux/genheaders`, generation of both SELinux headers, BakaSU v1.0.0 pinned to `fa2d5e6d` using Manual Hook, and successful checks for all required manual hooks. The build produced `Image.gz` plus both EBBG and Tianma Beryllium DTBs; all three non-empty artifact assertions passed.
 - A pinned-source semantic review verified the Manual Hook function prototypes and key call placement for sys_read, setresuid, execveat/post_execveat, faccessat, stat return hooks, and reboot. `faccessat2` remains an explicit review item; no speculative patch was made.
 
 ## Evidence rule
