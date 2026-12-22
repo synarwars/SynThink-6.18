@@ -676,3 +676,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Confirmed the early `IS_ERR(filename)` return occurs before either Manual Hook; this path has no valid `struct filename *` to pass to the hook and is intentionally not treated as a missing post-hook call.
 - [ ] Continue semantic review against the exact pinned BakaSU implementation for hook return-value conventions, pointer lifetime/ownership after filename or argument rewriting, and compat-specific exec/stat routing. Static source placement is not runtime proof.
 - [ ] No source change was made in this review; do not claim the remaining semantic/compat review is complete.
+
+
+## AArch32 legacy access syscall correction (2026-12-22)
+
+- [x] CI #69 (workflow run `51201907414`, commit `4af7516128d8bd1efb84399bc719f3ba99e76397`) exposed a real audit error: `arch/arm64/tools/syscall_32.tbl` contains syscall 33 `access` routed to `sys_access`. The earlier statement that neither target ABI exposes `access` was incorrect for AArch32 compat.
+- [x] Confirmed `arch/arm64/kernel/sys32.c` maps common compat entries to shared `__arm64_sys_*` wrappers. Therefore the compat `access` entry reaches the generic `SYSCALL_DEFINE2(access)` body in `fs/open.c`.
+- [x] Added the BakaSU Manual Hook to the legacy `access` syscall, initializing `dfd = AT_FDCWD`, passing `filename` and `mode` by reference with NULL flags, and forwarding the possibly adjusted `dfd` to `do_faccessat()`. Source commit `407bb492edd51b61a616dca2f691666599575be5`; argument-forwarding correction `4de3ca218117e7945a5f35693f56bb7a2236bc27`.
+- [x] Updated the BakaSU regression checker to require the AArch32 `access -> sys_access` table route and the hook in the access syscall body. Checker commits `9c1809f459fbd105f89934dad00838f58a75db24` and `9aeff0dff0d55bd7c451709a4793ccd18b65461d` (regex matcher correction).
+- [ ] Run CI against the corrected access hook and checker; verify static audit and full Image.gz/DTB build.
+- [ ] Re-review the pinned BakaSU handler semantics for legacy access, including whether its argument rewriting is correctly honored by the syscall's AT_FDCWD path; no device runtime claim is made.
