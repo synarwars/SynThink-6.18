@@ -168,6 +168,8 @@ jobs:
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" olddefconfig
           echo "=== Final BakaSU / device configuration after olddefconfig ==="
           grep -E '^(CONFIG_(KSU|KALLSYMS|DRM|BACKLIGHT|TOUCHSCREEN)|# CONFIG_KSU)' out/.config || true
+          echo "=== DRM_MSM tristate dependency inputs ==="
+          grep -E '^(CONFIG_(ARCH_QCOM|COMMON_CLK|IOMMU_SUPPORT|OF|PM|QCOM_AOSS_QMP|QCOM_OCMEM|QCOM_LLCC|QCOM_COMMAND_DB|DRM_MSM))=' out/.config || true
           grep -qx 'CONFIG_KSU=y' out/.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
           grep -qx 'CONFIG_KALLSYMS_ALL=y' out/.config
