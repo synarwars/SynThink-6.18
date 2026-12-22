@@ -83,6 +83,13 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - Run #38 (workflow `51184414943`, job `158087014472`, commit `e3eb5f25fee3b90fe1136adfbe7c26d0e2280461`) completed successfully. Logs confirm `Image.gz` creation, four artifact files selected, upload finalized successfully (artifact ID `17600942586`, 17,371,722 bytes; SHA-256 `d8bce462f1917583cb2519a86e646a185545e3a99219bf636f48e7c5dab40cc8`). Artifact URL: `https://github.com/synarwars/SynThink-6.18/actions/runs/51184414943/artifacts/17600942586`.
 - A pinned-source semantic review verified the Manual Hook function prototypes and key call placement for sys_read, setresuid, execveat/post_execveat, faccessat, stat return hooks, and reboot. `faccessat2` remains an explicit review item; no speculative patch was made.
 
+## Device Tree identity and display/touch audit (2026-12-22)
+
+- [x] Compared common DTS board identity with the user-provided running 4.9 DT values: source has `qcom,board-id = <69 0>`; runtime reports `1157627904/0` (hex `0x45000000/0`). The first cell is the same board identifier in the bootloader/runtime encoding (69 shifted into the high byte); this is not evidence of a board-id mismatch.
+- [ ] Resolve the `qcom,msm-id` representation before changing it. Current common DTS uses `<QCOM_ID_SDM845 0x20001>` (the binding macro is 321); the user's runtime dump reports `1090584576/16777728`. These are not directly equal as printed. Need compare the raw DT property encoding and bootloader's Qualcomm ID convention against the known-good 4.9 DTB; do not blindly replace either cell.
+- [x] Confirmed both panel DTS files select exactly one panel via `&display_panel`, set it `status = "okay"`, and set the matching touch node `status = "okay"`: EBBG/FT8719 and Tianma/NT36672A. Both use touch IRQ GPIO 31, reset GPIO 32, 1.8 V I/O supply and LAB VCC supply; both define 1080x2246 dimensions.
+- [ ] Source-level matching and successful DTB compilation do not validate the panel's DSI timings, reset sequence, regulator sequencing, touch I2C address on physical hardware, or actual panel/touch operation. Device validation remains pending.
+
 ## Evidence rule
 
 A source file, config fragment, successful Kconfig merge, or generic compiler probe is not proof of a complete device kernel. Track source integration, final configuration, full compilation, packaging, and on-device validation separately.
