@@ -469,3 +469,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] CI #56 failed because the first checker revision called a two-argument parser with three arguments. The parser was corrected in subsequent commits; runs #57–#61 were cancelled by newer pushes. Do not count any of those as successful validation.
 - [ ] Still pending: runtime BakaSU tests for native and AArch32 callers, and full device boot/display/touch testing.
 
+
+
+## Current verified status snapshot (2026-12-22)
+
+- [x] Artifact provenance gap closed: CI #55 ZIP includes the hidden `.config`; its bytes and SHA-256 match `BUILD-MANIFEST.txt`.
+- [x] BakaSU handler flag contract inspected at pinned submodule commit `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`: the fourth `ksu_handle_faccessat` argument is intentionally unused by the pinned implementation. Kernel syscall flag validation remains in `do_faccessat()`.
+- [x] AArch32 and native syscall tables both map `faccessat` and `faccessat2` to their shared `sys_*` entries; `arch/arm64/kernel/sys32.c` maps common compat entries through `__arm64_##sym`. This is static routing evidence only.
+- [x] Hook-audit parser defect identified in CI #56 and corrected in `scripts/synthink/check_bakasu_faccessat_hooks.py`. Intermediate CI runs #57–#61 were cancelled during successive script corrections and are not passing evidence.
+- [ ] CI #62 (run `51196825043`, commit `3f47417c3897`) is currently in progress; its hook-audit step and full compile/artifact stages have not yet been reported as completed.
+- [ ] Remaining BakaSU work: green CI for the final static checker, then runtime tests for su-path rewrite and native/AArch32 callers.
+- [ ] Remaining device work: resolve panel clock discrepancy against the actual known-good 4.9 runtime, produce boot image + DTBO package with verified header/partition compatibility, and test boot/display/touch on device. No current artifact is a flashable Android boot image.
