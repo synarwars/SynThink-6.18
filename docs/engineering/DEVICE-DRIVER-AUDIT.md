@@ -34,14 +34,16 @@ These are source-level checks only; actual bus probing, panel sequencing and ges
 ## Config/build status
 
 The following were added to `arch/arm64/configs/synthink_beryllium.config`:
+- `CONFIG_DRM=y` (required parent; upstream ARM64 defconfig had DRM=m)
+- `CONFIG_BACKLIGHT_CLASS_DEVICE=y` (required by both panel drivers)
 - `CONFIG_DRM_MSM=y`
 - `CONFIG_DRM_PANEL_EBBG_FT8719=y`
 - `CONFIG_DRM_PANEL_NOVATEK_NT36672A=y`
 - `CONFIG_TOUCHSCREEN_EDT_FT5X06=y`
 - `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y`
 
-The LLVM workflow now asserts these final merged config values and checks that SUSFS and Tracepoint Hook remain disabled. The first CI run for these additional config assertions is #23:
-https://github.com/synarwars/SynThink-6.18/actions/runs/51016287153
+The LLVM workflow now asserts these final merged config values and checks that SUSFS and Tracepoint Hook remain disabled. Run #23 exposed that `CONFIG_DRM_MSM=y` cannot be retained while parent `CONFIG_DRM=m`; Kconfig limits the child to module. The config now promotes DRM and the panel backlight framework to built-in. Run #25 validates the corrected dependency set:
+https://github.com/synarwars/SynThink-6.18/actions/runs/51016704093
 
 ## Not yet validated
 
