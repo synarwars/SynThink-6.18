@@ -1,0 +1,63 @@
+# SynThink 6.18 — engineering progress ledger
+
+Last updated: 2026-12-22
+Branch: `main`
+Current source baseline: upstream Linux stable v6.18.70
+Device: Xiaomi POCO F1 (beryllium), Qualcomm SDM845
+
+This file is the active progress ledger. Update it as implementation and validation evidence changes. Do not use README as the project-status record.
+
+## Confirmed complete
+
+- [x] Full upstream Linux v6.18.70 source tree imported into the repository.
+- [x] Official kernel.org LLVM/Clang 23.1.8 toolchain workflow exists.
+- [x] LLVM 23.1.8 was previously verified on GitHub Actions: compiler/linker versions, AArch64 backend, ARM64 defconfig and prepare passed. This was a toolchain check, not a device kernel build.
+- [x] POCO F1 common DTS and both panel variants are present:
+  - `sdm845-xiaomi-beryllium-common.dtsi`
+  - `sdm845-xiaomi-beryllium-ebbg.dts`
+  - `sdm845-xiaomi-beryllium-tianma.dts`
+- [x] Both beryllium DTB targets are listed in the Qualcomm DTS Makefile.
+- [x] Device partition/mount baseline from user-provided Termux output is recorded in `DEVICE-BASELINE.md`.
+- [x] BakaSU is pinned as a Git submodule at exact revision `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`; `.gitmodules` points to `https://github.com/Baka-SU/BakaSU.git`.
+- [x] `drivers/kernelsu` symlink points to `../KernelSU/kernel`.
+- [x] `drivers/Kconfig` sources `drivers/kernelsu/Kconfig`; `drivers/Makefile` builds `kernelsu/` for `CONFIG_KSU`.
+- [x] Beryllium config fragment exists at `arch/arm64/configs/synthink_beryllium.config` with built-in KSU, Manual Hook, KALLSYMS_ALL and the Linux 6.18-compatible manual setresuid/sys_read hook choices.
+- [x] Manual Hook source sites are present in `fs/stat.c`, `fs/exec.c`, `fs/open.c`, `fs/read_write.c`, `kernel/reboot.c`, and `kernel/sys.c`. BakaSU automatic input-handler hook is selected; no manual input.c patch is intended.
+- [x] SUSFS is not enabled or backported; Tracepoint Hook is not selected.
+- [x] Manager APK remains a separate userspace artifact, not part of the kernel image.
+
+## Fixed after CI findings
+
+- [x] Run #19 exposed an unterminated `CONFIG_KSU_MANUAL_HOOK` preprocessor block in `kernel/reboot.c`. Removed the unintended outer conditional around normal reboot syscall declarations/body; retained the guarded BakaSU hook call.
+- [x] Run #19 exposed an invalid `fd` reference in the `newfstatat` syscall hook in `fs/stat.c`. Removed that invalid return-hook call; the fd-based `newfstat` and `fstat64` return hooks remain.
+- [ ] Re-run full BakaSU-enabled kernel build after both fixes. Latest queued run: #21, commit `ae47f7aecfb0f9bf247ad9d546725d37222b7d5f`, https://github.com/synarwars/SynThink-6.18/actions/runs/51015788369
+- [ ] Confirm the BakaSU `manual_hook_check.mk` completes without missing/incompatible hook errors.
+- [ ] Confirm final merged `.config` contains required KSU settings and does not enable SUSFS or Tracepoint Hook.
+- [ ] Confirm `Image.gz` and both beryllium DTBs are generated and non-empty.
+
+## Still pending — do not mark complete until evidence exists
+
+- [ ] Successful complete BakaSU-enabled ARM64 kernel build on the pinned LLVM toolchain.
+- [ ] Review all BakaSU hook call sites against the pinned submodule implementation and Linux 6.18 syscall signatures.
+- [ ] Validate the final beryllium configuration for the target ROM and required device subsystems.
+- [ ] Inspect the device's boot image header, page size, cmdline, DTB/DTBO placement, AVB/vbmeta behavior and packaging requirements.
+- [ ] Validate EBBG and Tianma display/panel initialization on-device.
+- [ ] Validate both touchscreen variants (NVT and FTS), including DT2W independently.
+- [ ] Validate suspend/resume, thermal behavior, CPU/GPU frequency control, storage, and interactive smoothness.
+- [ ] Package a boot image only after the kernel and DTBs pass build checks and the boot-chain details are confirmed.
+- [ ] Do not flash or label an image bootable until packaging and device boot/display/touch tests pass.
+
+## Latest CI evidence
+
+- Run #15 previously passed LLVM toolchain installation and generic ARM64 `defconfig`/prepare only.
+- Run #19 failed during the BakaSU-enabled kernel compile:
+  - `kernel/reboot.c:746`: unterminated conditional directive.
+  - `fs/stat.c:576`: undeclared identifier `fd`.
+- Both source defects have now been corrected in commits:
+  - `f1b10bd3548a6590ea228b61888b0ae068a2507c` — reboot preprocessor scope.
+  - `ae47f7aecfb0f9bf247ad9d546725d37222b7d5f` — invalid newfstatat fd hook.
+- Run #21 is queued for the latest commit. Its result is not yet known.
+
+## Evidence rule
+
+A source file, config fragment, successful Kconfig merge, or a successful generic toolchain check is not proof of a complete device kernel. Keep the state of source integration, configuration validation, full compilation, image packaging, and on-device boot testing separate.
