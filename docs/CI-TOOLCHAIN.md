@@ -4,7 +4,7 @@
 - CI runner: pinned Ubuntu 24.04 for a stable, known userspace ABI.
 - CI compiler: official kernel.org slim LLVM/Clang **23.1.8** x86_64 toolchain.
 - The toolchain is PGO-optimized specifically for Linux kernel builds and includes the AArch64 backend.
-- Before installation, CI inventories and purges distro-provided Clang/LLVM packages, removes leftover compiler binaries from standard system paths, and fails if any legacy compiler or package remains.
+- Before installation, CI inventories and purges distro-provided Clang/LLVM packages, then fails if any legacy compiler package or compiler executable remains on PATH.
 - The installed compiler, C++ driver, linker, and archiver are verified to resolve from /opt/llvm-23.1.8/bin.
 - Kernel commands use ARCH=arm64 and LLVM=/opt/llvm-23.1.8/bin/.
 - ccache is enabled with a persistent GitHub Actions cache to accelerate repeated builds. Parallelism uses the runner's available CPU count.
