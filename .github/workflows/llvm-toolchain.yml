@@ -44,7 +44,82 @@ jobs:
 
           mapfile -t OLD_LLVM_PACKAGES < <(
             dpkg-query -W -f='${binary:Package}\n' 2>/dev/null |
-            grep -E '^(clang(-[0-9]+)?|clang-tools(-[0-9]+)?|llvm(-[0-9]+)?|lld(-[0-9]+)?|libclang-[0-9]+(-dev)?|libllvm[0-9]+)$' || true
+            grep -E '^(clang|clang-[0-9]+|clang-tools(-[0-9]+)?|clang-tidy(-[0-9]+)?|llvm|llvm-[0-9]+(-.*)?|lld(-[0-9]+)?|libclang.*|libllvm[0-9]+|liblldb-[0-9]+)
+          if (("${#OLD_LLVM_PACKAGES[@]}" > 0)); then
+            printf 'Purging old packages:\n%s\n' "${OLD_LLVM_PACKAGES[@]}"
+            sudo apt-get purge -y "${OLD_LLVM_PACKAGES[@]}"
+            sudo apt-get autoremove -y
+          else
+            echo "No distro Clang/LLVM packages installed; nothing old to purge."
+          fi
+
+          hash -r
+          echo "=== Clang/LLVM after legacy package cleanup ==="
+          type -a clang clang++ ld.lld llvm-ar 2>/dev/null || true
+
+      - name: Install kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates ccache curl flex \
+            libelf-dev libssl-dev libxml2-16 libzstd1 liblzma5 zlib1g \
+            dwarves python3 rsync xz-utils
+
+      - name: Install pinned optimized LLVM toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$LLVM_URL" --output "/tmp/$LLVM_ARCHIVE"
+          test -s "/tmp/$LLVM_ARCHIVE"
+          xz -t "/tmp/$LLVM_ARCHIVE"
+          tar -tJf "/tmp/$LLVM_ARCHIVE" > /tmp/llvm-archive-list.txt
+          ROOT_DIR="$(sed -n '1s,/.*,,p' /tmp/llvm-archive-list.txt)"
+          test -n "$ROOT_DIR"
+          sudo rm -rf "$LLVM_HOME"
+          sudo mkdir -p "$LLVM_HOME"
+          sudo tar -xJf "/tmp/$LLVM_ARCHIVE" --strip-components=1 -C "$LLVM_HOME"
+          test -x "$LLVM_HOME/bin/clang"
+          test -x "$LLVM_HOME/bin/ld.lld"
+          echo "$LLVM_HOME/bin" >> "$GITHUB_PATH"
+          echo "LLVM_HOME=$LLVM_HOME" >> "$GITHUB_ENV"
+          echo "Installed official kernel.org LLVM $LLVM_VERSION toolchain."
+
+      - name: Prove the new compiler is active and supports AArch64
+        shell: bash
+        run: |
+          set -euo pipefail
+          hash -r
+          test "$(command -v clang)" = "$LLVM_HOME/bin/clang"
+          test "$(command -v ld.lld)" = "$LLVM_HOME/bin/ld.lld"
+          clang --version
+          ld.lld --version
+          llvm-ar --version
+          clang --print-targets | grep -i aarch64
+          echo "Active clang: $(command -v clang)"
+          echo "Active linker: $(command -v ld.lld)"
+
+      - name: Restore compiler cache
+        uses: actions/cache@v5
+        with:
+          path: /home/runner/.cache/ccache
+          key: ccache-linux-6.18-llvm-23.1.8-${{ runner.os }}-${{ hashFiles('**/*_defconfig') }}
+          restore-keys: |
+            ccache-linux-6.18-llvm-23.1.8-${{ runner.os }}-
+
+      - name: Validate ARM64 kernel configuration and preparation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$CCACHE_DIR"
+          ccache --max-size=5G
+          ccache --show-stats
+          make -j"$(nproc)" ARCH=arm64 LLVM="$LLVM_HOME/bin/" defconfig
+          make -j"$(nproc)" ARCH=arm64 LLVM="$LLVM_HOME/bin/" \
+            CC="ccache $LLVM_HOME/bin/clang" prepare
+          ccache --show-stats
+          echo "LLVM $LLVM_VERSION passed ARM64 defconfig + prepare validation."
+ || true
           )
           if (("${#OLD_LLVM_PACKAGES[@]}" > 0)); then
             printf 'Purging old packages:\n%s\n' "${OLD_LLVM_PACKAGES[@]}"
