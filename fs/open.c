@@ -565,7 +565,7 @@ SYSCALL_DEFINE2(access, const char __user *, filename, int, mode)
 
 	ksu_handle_faccessat(&dfd, &filename, &mode, NULL);
 #endif
-	return do_faccessat(AT_FDCWD, filename, mode, 0);
+	return do_faccessat(dfd, filename, mode, 0);
 }
 
 SYSCALL_DEFINE1(chdir, const char __user *, filename)
