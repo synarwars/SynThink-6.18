@@ -52,16 +52,18 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - CI #62 (run `51196825043`, commit `3f47417c3897ee8e7690fe3d1a681b44e7a7c9ad`) passed the custom `faccessat`/`faccessat2` audit and completed the LLVM 23.1.8 ARM64 kernel link, producing `Image.gz` and both Beryllium DTBs. Its artifact is ID `17605574309`; the artifact ZIP SHA-256 is recorded in `docs/engineering/PORTING-STATUS.md`.
 - The custom audit verifies native hook call sites and source-level AArch32 syscall-table routing to shared arm64 wrappers. It also checks the legacy AArch32 `access` entry and its BakaSU hook; this remains a source-level check, not a runtime compat test.
 - `faccessat2` is covered as an additional Linux 6.18 entry point; BakaSU's pinned handler does not consume its flags argument, and the original flags still reach `do_faccessat()`.
-- The expanded static checker covers all current manual-hook families in their owning source files; CI #68 passed the existing checks. A follow-up regression guard for unexpected `access` syscall-table entries was added in commit `4af7516128d8bd1efb84399bc719f3ba99e76397` and awaits CI #69. Compat-specific stat/exec path review, artifact hash re-verification for CI #62, Android boot-image/DTBO packaging, and on-device boot/display/touch/BakaSU runtime tests remain pending.
+- The expanded static checker covers all current manual-hook families in their owning source files; CI #68 passed the existing checks. The initial `access` guard correctly exposed the AArch32 `access` entry. The hook and checker correction passed CI #75. Compat-specific stat/exec path review, artifact hash re-verification for CI #62, Android boot-image/DTBO packaging, and on-device boot/display/touch/BakaSU runtime tests remain pending.
 - No boot success or flash-ready package is claimed.
 
 
-## ARM64 access() syscall routing audit (2026-12-22)
+## ARM64/AArch32 access() syscall routing audit (2026-12-22)
 
-- [x] Checked both target syscall tables directly: `arch/arm64/tools/syscall_64.tbl` maps syscall 48 to `faccessat` and syscall 439 to `faccessat2`; `arch/arm64/tools/syscall_32.tbl` maps syscall 334 to `faccessat` and syscall 439 to `faccessat2`.
-- [x] Neither the native AArch64 nor AArch32 compat table exposes a syscall named `access`. The generic `SYSCALL_DEFINE2(access)` function in `fs/open.c` is therefore not a callable syscall entry for this target ABI; target userspace access checks route through the hooked `faccessat` entry (or `faccessat2`).
-- [x] Added a regression assertion to `scripts/synthink/check_bakasu_faccessat_hooks.py` (commit `4af7516128d8bd1efb84399bc719f3ba99e76397`) to fail if either ARM64 syscall table starts exposing an unhooked `access` entry.
-- [ ] Run CI #69 to confirm the new regression assertion; runtime behavior testing on native/compat userspace remains pending until device boot.
+- [x] Corrected the earlier mistaken conclusion: `arch/arm64/tools/syscall_32.tbl` has `33 common access sys_access`; the native `syscall_64.tbl` does not expose standalone `access`.
+- [x] The AArch32 compatibility table also exposes `read` (3), `execve` (11), `setresuid16` (164), `setresuid32` (208), `fstatat64` (327), `faccessat` (334), `execveat` (387), and `faccessat2` (439). The compat syscall table in `arch/arm64/kernel/sys32.c` builds entries through the shared `__arm64_##sym` wrapper macro; per-entry compatibility overrides still need separate verification where the table declares one.
+- [x] Added the BakaSU Manual Hook to the generic `SYSCALL_DEFINE2(access)` path because AArch32 exposes it. `dfd` is initialized to `AT_FDCWD` irrespective of `CONFIG_KSU_MANUAL_HOOK`, and the potentially adjusted arguments are passed to `do_faccessat()`.
+- [x] Static checker now verifies the access hook, argument forwarding, and the AArch32 syscall-table entry. CI #75 passed this check.
+- [ ] Audit the exact compat wrapper/override semantics for AArch32 `execveat`, `fstatat64`, and `setresuid16`; shared source hook presence alone is not proof that every compat wrapper reaches the expected hook.
+- [ ] Native/compat runtime behavior remains untested until a bootable image is packaged and tested on device.
 
 ## CI #68 confirmation (2026-12-22)
 
