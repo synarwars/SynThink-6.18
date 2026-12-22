@@ -134,3 +134,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 
 - [x] Review correction: the first shutdown-path patch used a literal escaped backslash in the new log format strings. Corrected both format strings to normal C newline escapes in commit `bbf52e9645e923f38feaa021c233f281c3ceb279`; the prior run #42 targets the pre-correction commit and is not final validation.
 - [ ] Run CI for corrected shutdown-path source (commit `bbf52e9645e923f38feaa021c233f281c3ceb279`).
+
+
+## Latest CI and source review (2026-12-22)
+
+- [x] Run #43 (workflow `51187637998`, job `158098260774`, commit `bbf52e9645e923f38feaa021c233f281c3ceb279`) completed successfully. It purged preinstalled distro Clang/LLVM, installed kernel.org PGO LLVM 23.1.8, passed compiler identity/AArch64 checks, merged and asserted the Beryllium/BakaSU/DRM/panel/touch configuration, generated SELinux headers, and completed the full `Image.gz dtbs` build.
+- [x] Run #43 uploaded artifact ID `17601707574`, size 17,370,614 bytes, SHA-256 `f92c7c0e5ad059ef49e80b4ceb721a87063c303d0b980fe446f9e9caf79876ab`. [Run #43](https://github.com/synarwars/SynThink-6.18/actions/runs/51187637998) · [artifact](https://github.com/synarwars/SynThink-6.18/actions/runs/51187637998/artifacts/17601707574). This is build evidence only, not a boot test.
+- [x] Confirmed the EBBG FT8719 prepare/unprepare error logs contain normal C newline escapes after commit `bbf52e9645e923f38feaa021c233f281c3ceb279`; the correction is covered by Run #43.
+- [x] Confirmed the workflow path filter includes `drivers/gpu/drm/panel/**`, so future panel-driver edits trigger the kernel build workflow.
+- [ ] Tianma mode comparison remains unresolved: Linux 6.18 declares 161331 kHz with H porch/sync/back-porch 40/20/44 and V 15/2/8, while the user's running 4.9 environment reports 147160 kHz. Do not change this speculatively; exact known-good 4.9 source or raw boot-DTB timing evidence is still required.
+- [ ] Review panel DSI command/reset sequencing and EBBG timing against an exact known-good source/reference. Source-level review and successful build do not validate physical panel behavior.
+- [ ] Package/boot-chain inspection and actual device boot, display, backlight, touch and suspend/resume validation remain pending.
