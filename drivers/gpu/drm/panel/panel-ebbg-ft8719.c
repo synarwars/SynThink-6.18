@@ -54,6 +54,11 @@ static void ebbg_ft8719_reset(struct ebbg_ft8719 *ctx)
 	usleep_range(15000, 16000);
 }
 
+/*
+ * FT8719 vendor setup copied from the Beryllium EBBG panel command table.
+ * 0x00 page selectors are DCS short writes; 0xff vendor unlock/page
+ * commands and the CA/D6/D7 parameter blocks are generic long writes.
+ */
 static int ebbg_ft8719_on(struct ebbg_ft8719 *ctx)
 {
 	struct mipi_dsi_device *dsi = ctx->dsi;
@@ -61,9 +66,81 @@ static int ebbg_ft8719_on(struct ebbg_ft8719 *ctx)
 
 	dsi->mode_flags |= MIPI_DSI_MODE_LPM;
 
-	mipi_dsi_dcs_set_display_brightness_multi(&dsi_ctx, 0x00ff);
-	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, MIPI_DCS_WRITE_CONTROL_DISPLAY, 0x24);
-	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, MIPI_DCS_WRITE_POWER_SAVE, 0x00);
+	/* Unlock vendor command pages. */
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x00);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xff, 0x87, 0x19, 0x01 }, 4);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x80);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xff, 0x87, 0x19 }, 3);
+
+	/* CABC dimming and response curve. */
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0xa0);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xca, 0x0f, 0x0f, 0x0f }, 4);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x80);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xca, 0xbe, 0xb5, 0xad, 0xa6,
+					     0xa0, 0x9b, 0x96, 0x91, 0x8d,
+					     0x8a, 0x87, 0x83 }, 13);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x90);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xca, 0xfe, 0xff, 0x66, 0xf6,
+					     0xff, 0x66, 0xfb, 0xff, 0x32 }, 10);
+
+	/* CE parameter tables. */
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0xa0);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xd6, 0x7a, 0x79, 0x74, 0x8c,
+					     0x8c, 0x92, 0x97, 0x9b, 0x97,
+					     0x8f, 0x80, 0x77 }, 13);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0xb0);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xd6, 0x7e, 0x7d, 0x81, 0x7a,
+					     0x7a, 0x7b, 0x7c, 0x81, 0x84,
+					     0x85, 0x80, 0x82 }, 13);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0xc0);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xd6, 0x7d, 0x7d, 0x78, 0x8a,
+					     0x89, 0x8f, 0x97, 0x97, 0x8f,
+					     0x8c, 0x80, 0x7a }, 13);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0xd0);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xd6, 0x7e, 0x7d, 0x81, 0x7c,
+					     0x79, 0x7b, 0x7c, 0x80, 0x84,
+					     0x85, 0x80, 0x82 }, 13);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0xe0);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xd6, 0x7b, 0x7b, 0x7b, 0x80,
+					     0x80, 0x80, 0x80, 0x80, 0x80,
+					     0x80, 0x80, 0x80 }, 13);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0xf0);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xd6, 0x7e, 0x7e, 0x80, 0x80,
+					     0x80, 0x80, 0x80, 0x80, 0x80,
+					     0x80, 0x80, 0x80 }, 13);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x00);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xd7, 0x80, 0x80, 0x80, 0x80,
+					     0x80, 0x80, 0x80, 0x80, 0x80,
+					     0x80, 0x80, 0x80 }, 13);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x10);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xd7, 0x80, 0x80, 0x80, 0x80,
+					     0x80, 0x80, 0x80, 0x80, 0x80,
+					     0x80, 0x80, 0x80 }, 13);
+
+	/* Restore standard pages and apply the vendor DCS controls. */
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x00);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xff, 0x00, 0x00, 0x00 }, 4);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x80);
+	mipi_dsi_generic_write_multi(&dsi_ctx,
+				     (u8[]){ 0xff, 0x00, 0x00 }, 3);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x91, 0x00);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x51, 0xff);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x53, 0x24);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x55, 0x00);
 
 	mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);
 	mipi_dsi_msleep(&dsi_ctx, 90);
