@@ -203,3 +203,9 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Updated `.unprepare()` to preserve and return the first failure while still attempting all remaining shutdown operations and powering the panel rails down. Regulator-disable failure is returned when no earlier DSI failure occurred. Commit: `02bd615449a8b93b9e13ccd2380b2c29cbdee8f5`.
 - [ ] Full LLVM 23.1.8 `Image.gz dtbs` CI validation for this change is pending.
 - [ ] This is shutdown error-reporting hardening; it does not establish or guarantee successful cold boot or resolve the open Tianma pixel-clock comparison.
+
+## NT36672A mode-clock arithmetic check (2026-12-22)
+
+- [x] Recomputed the current 6.18 mode totals: horizontal total = 1184 and vertical total = 2271. At 60 Hz, the required pixel clock is 1184 × 2271 × 60 = 161,331,840 Hz, represented by the driver's integer `.clock = 161331` kHz. The current 6.18 clock is therefore mathematically consistent with its declared porches and 60 Hz.
+- [x] The reported 4.9 value 147160 kHz cannot be substituted by itself while retaining the current 6.18 totals and 60 Hz: it would imply approximately 54.7 Hz. This confirms the remaining comparison must recover the complete 4.9 timing tuple (active size, all porches/sync widths, refresh and clock), not just its final clock number.
+- [ ] Exact 4.9 timing tuple remains unverified. Keep the 6.18 clock unchanged until the complete reference timing is available.
