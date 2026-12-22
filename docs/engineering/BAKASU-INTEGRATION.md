@@ -30,7 +30,7 @@ The implementation is matched to the Linux 6.18 source shape, not copied from an
 |---|---|
 | `fs/stat.c` | `ksu_handle_stat`, `ksu_handle_newfstat_ret`, `ksu_handle_fstat64_ret` |
 | `fs/exec.c` | `ksu_handle_execveat`, `ksu_handle_post_execveat` in `do_execveat_common` |
-| `fs/open.c` | `ksu_handle_faccessat` in `faccessat`; `ksu_handle_faccessat` in `faccessat2` with the live flags pointer (additional Linux 6.18 coverage) |
+| `fs/open.c` | `ksu_handle_faccessat` in legacy `access` (AArch32 compat), `faccessat`, and `faccessat2`; preserve `AT_FDCWD` and pass mutable arguments through to `do_faccessat()` |
 | `kernel/reboot.c` | `ksu_handle_sys_reboot` |
 | `kernel/sys.c` | `ksu_handle_setresuid` in `__sys_setresuid` |
 | `fs/read_write.c` | `ksu_handle_sys_read` in `SYSCALL_DEFINE3(read)` |
@@ -50,7 +50,7 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 
 - Source hooks and Kconfig/Makefile wiring are present; the BakaSU submodule is pinned to the exact revision above.
 - CI #62 (run `51196825043`, commit `3f47417c3897ee8e7690fe3d1a681b44e7a7c9ad`) passed the custom `faccessat`/`faccessat2` audit and completed the LLVM 23.1.8 ARM64 kernel link, producing `Image.gz` and both Beryllium DTBs. Its artifact is ID `17605574309`; the artifact ZIP SHA-256 is recorded in `docs/engineering/PORTING-STATUS.md`.
-- The custom audit verifies native hook call sites and source-level AArch32 syscall-table routing to shared arm64 wrappers. This is not a runtime compat test.
+- The custom audit verifies native hook call sites and source-level AArch32 syscall-table routing to shared arm64 wrappers. It also checks the legacy AArch32 `access` entry and its BakaSU hook; this remains a source-level check, not a runtime compat test.
 - `faccessat2` is covered as an additional Linux 6.18 entry point; BakaSU's pinned handler does not consume its flags argument, and the original flags still reach `do_faccessat()`.
 - The expanded static checker covers all current manual-hook families in their owning source files; CI #68 passed the existing checks. A follow-up regression guard for unexpected `access` syscall-table entries was added in commit `4af7516128d8bd1efb84399bc719f3ba99e76397` and awaits CI #69. Compat-specific stat/exec path review, artifact hash re-verification for CI #62, Android boot-image/DTBO packaging, and on-device boot/display/touch/BakaSU runtime tests remain pending.
 - No boot success or flash-ready package is claimed.
