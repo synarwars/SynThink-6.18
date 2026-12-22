@@ -102,3 +102,11 @@ This is the active engineering ledger. Update it alongside implementation and CI
 ## Evidence rule
 
 A source file, config fragment, successful Kconfig merge, or generic compiler probe is not proof of a complete device kernel. Track source integration, final configuration, full compilation, packaging, and on-device validation separately.
+
+
+## Panel prepare-failure cleanup audit (2026-12-22)
+
+- [x] Found a real cleanup defect in the NT36672A/Tianma panel driver's `.prepare()` error path: after regulator enable succeeded, a DSI command failure asserted reset but did not disable `vddio`, `vddpos`, and `vddneg`. Updated the error path to call the existing `nt36672a_panel_power_off()` helper so reset is asserted and the panel rails are released.
+- [x] Found the same class of defect in EBBG FT8719 `.prepare()`: a failed DSI init asserted reset but left the three panel supplies enabled. Added `regulator_bulk_disable()` after asserting reset.
+- [ ] Run CI against both panel-driver cleanup changes; confirm compiler warnings/errors and DTB/kernel build.
+- [ ] Hardware validation remains required for both panels. This cleanup change does not establish correct timing, successful DSI initialization, display output, or bootability.
