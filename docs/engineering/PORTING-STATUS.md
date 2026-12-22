@@ -638,10 +638,20 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Neither target syscall table exposes an `access` syscall entry. The generic `SYSCALL_DEFINE2(access)` implementation in `fs/open.c` is not wired into either target ABI table, so it is not an unhooked syscall path for this device. Keep the BakaSU hook on `faccessat`/`faccessat2`; do not add a redundant generic helper hook.
 - [ ] Add/retain a regression assertion for this ABI-table property in the BakaSU audit and validate it in CI. Native and AArch32 runtime tests remain pending until the device boots.
 
-## CI #68 manifest self-check — pending (2026-12-22)
+## CI #68 — manifest self-check and artifact verification (2026-12-22)
 
-- [ ] Run #68 (workflow run `51201163912`, commit `70c9da2512e0b0501d2bccebcba2d9a0ca385a86`) is still running at the time of this update. It adds a pre-upload check that validates the five manifest paths and recomputes their hashes under `out/`.
-- [ ] Confirm CI #68 passes, then independently download and verify its artifact.
+- [x] Run #68 (workflow run `51201163912`, commit `70c9da2512e0b0501d2bccebcba2d9a0ca385a86`) completed successfully. All 10 workflow steps passed, including BakaSU audit, clean LLVM/Clang purge, LLVM 23.1.8 install, AArch64 compiler verification, merged Beryllium config preparation, pre-upload manifest self-check, and artifact publication.
+- [x] Artifact `17607871325` downloaded and independently inspected. Archive size reported by GitHub: 17,442,563 bytes. Archive SHA-256: `d7b24cfbc05e0244d727d30af86af41d2d4ab87e7db04a42356f36c701cdff95`.
+- [x] ZIP contains `Image.gz` (15,762,363 bytes), EBBG DTB (105,528 bytes), Tianma DTB (105,552 bytes), `.config` (317,514 bytes), `System.map` (8,818,750 bytes), and `synthink-manifest/BUILD-MANIFEST.txt`.
+- [x] Independently recomputed all five payload SHA-256 values; every value matches the manifest:
+  - `Image.gz`: `ebc01a3a69e00f6d7be9bd5c539e785fde0ba735f46f6a85ae4721a493717ef5`
+  - EBBG DTB: `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`
+  - Tianma DTB: `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`
+  - `.config`: `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`
+  - `System.map`: `3e9263118118341b9394c464348fb0b4171397c15c070eecb2fc548e60eaa45a`
+- [x] Confirmed the BakaSU audit script includes a regression assertion that neither ARM64 native nor AArch32 syscall table exposes an unhooked `access` syscall entry. CI #68 passed this check.
+- [ ] This remains a kernel payload + standalone DTB artifact, not an Android boot image. Boot header/page size, cmdline, DTB/DTBO placement and AVB/vbmeta compatibility are still not established; no flashability or device boot success is claimed.
+- [ ] Device validation remains pending: boot, display/backlight, both touchscreen variants, DT2W, suspend/resume, thermal and performance behavior.
 
 ## CI #68 artifact verification and next gates (2026-12-22)
 
