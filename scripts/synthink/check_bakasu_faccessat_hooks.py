@@ -116,33 +116,39 @@ def main() -> int:
     )
 
 
+
     # Verify the remaining Manual Hook call sites in their owning functions.
+    exec_source = Path("fs/exec.c").read_text(encoding="utf-8")
     exec_body = function_body(
-        source, r"static\\s+int\\s+do_execveat_common\\s*\\(", "do_execveat_common"
+        exec_source, r"static\s+int\s+do_execveat_common\s*\(", "do_execveat_common"
     )
-    require_call(exec_body, r"ksu_handle_execveat\\s*\\(\\s*&fd\\s*,\\s*&filename\\s*,\\s*&argv\\s*,\\s*&envp\\s*,\\s*&flags\\s*\\)", "do_execveat_common pre-exec")
-    require_call(exec_body, r"ksu_handle_post_execveat\\s*\\(\\s*&fd\\s*,\\s*&filename\\s*,\\s*&argv\\s*,\\s*&envp\\s*,\\s*&flags\\s*,\\s*&retval\\s*\\)", "do_execveat_common post-exec")
+    require_call(exec_body, r"ksu_handle_execveat\s*\(\s*&fd\s*,\s*&filename\s*,\s*&argv\s*,\s*&envp\s*,\s*&flags\s*\)", "do_execveat_common pre-exec")
+    require_call(exec_body, r"ksu_handle_post_execveat\s*\(\s*&fd\s*,\s*&filename\s*,\s*&argv\s*,\s*&envp\s*,\s*&flags\s*,\s*&retval\s*\)", "do_execveat_common post-exec")
 
+    sys_source = Path("kernel/sys.c").read_text(encoding="utf-8")
     setresuid_body = function_body(
-        source, r"long\\s+__sys_setresuid\\s*\\(", "__sys_setresuid"
+        sys_source, r"long\s+__sys_setresuid\s*\(", "__sys_setresuid"
     )
-    require_call(setresuid_body, r"ksu_handle_setresuid\\s*\\(\\s*ruid\\s*,\\s*euid\\s*,\\s*suid\\s*\\)", "__sys_setresuid")
+    require_call(setresuid_body, r"ksu_handle_setresuid\s*\(\s*ruid\s*,\s*euid\s*,\s*suid\s*\)", "__sys_setresuid")
 
-    read_body = syscall_body(source, "read", 3)
-    require_call(read_body, r"ksu_handle_sys_read\\s*\\(\\s*fd\\s*,\\s*&buf\\s*,\\s*&count\\s*\\)", "read")
-    require_call(read_body, r"ksys_read\\s*\\(\\s*fd\\s*,\\s*buf\\s*,\\s*count\\s*\\)", "read adjusted arguments")
+    read_source = Path("fs/read_write.c").read_text(encoding="utf-8")
+    read_body = syscall_body(read_source, "read", 3)
+    require_call(read_body, r"ksu_handle_sys_read\s*\(\s*fd\s*,\s*&buf\s*,\s*&count\s*\)", "read")
+    require_call(read_body, r"ksys_read\s*\(\s*fd\s*,\s*buf\s*,\s*count\s*\)", "read adjusted arguments")
 
+    stat_source = Path("fs/stat.c").read_text(encoding="utf-8")
     stat_checks = (
-        ("newfstatat", 4, r"ksu_handle_stat\\s*\\(\\s*&dfd\\s*,\\s*&filename\\s*,\\s*&flag\\s*\\)"),
-        ("newfstat", 2, r"ksu_handle_newfstat_ret\\s*\\(\\s*&fd\\s*,\\s*&statbuf\\s*\\)"),
-        ("fstat64", 2, r"ksu_handle_fstat64_ret\\s*\\(\\s*&fd\\s*,\\s*&statbuf\\s*\\)"),
-        ("fstatat64", 4, r"ksu_handle_stat\\s*\\(\\s*&dfd\\s*,\\s*&filename\\s*,\\s*&flag\\s*\\)"),
+        ("newfstatat", 4, r"ksu_handle_stat\s*\(\s*&dfd\s*,\s*&filename\s*,\s*&flag\s*\)"),
+        ("newfstat", 2, r"ksu_handle_newfstat_ret\s*\(\s*&fd\s*,\s*&statbuf\s*\)"),
+        ("fstat64", 2, r"ksu_handle_fstat64_ret\s*\(\s*&fd\s*,\s*&statbuf\s*\)"),
+        ("fstatat64", 4, r"ksu_handle_stat\s*\(\s*&dfd\s*,\s*&filename\s*,\s*&flag\s*\)"),
     )
     for name, arity, pattern in stat_checks:
-        require_call(syscall_body(source, name, arity), pattern, name)
+        require_call(syscall_body(stat_source, name, arity), pattern, name)
 
-    reboot_body = syscall_body(source, "reboot", 4)
-    require_call(reboot_body, r"ksu_handle_sys_reboot\\s*\\(\\s*magic1\\s*,\\s*magic2\\s*,\\s*cmd\\s*,\\s*&arg\\s*\\)", "reboot")
+    reboot_source = Path("kernel/reboot.c").read_text(encoding="utf-8")
+    reboot_body = syscall_body(reboot_source, "reboot", 4)
+    require_call(reboot_body, r"ksu_handle_sys_reboot\s*\(\s*magic1\s*,\s*magic2\s*,\s*cmd\s*,\s*&arg\s*\)", "reboot")
 
     print("BakaSU audit passed: all Manual Hook call sites plus faccessat/faccessat2, flags, and AArch32 shared syscall routing.")
     return 0
