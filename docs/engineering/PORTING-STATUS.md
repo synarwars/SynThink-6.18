@@ -518,3 +518,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Download artifact #62 and recompute the hashes of `Image.gz`, both DTBs, and `.config` against `BUILD-MANIFEST.txt`.
 - [ ] Expand semantic/compat review beyond static syscall-table routing: runtime BakaSU behavior for native and AArch32 callers, plus compat stat/exec paths, is not yet device-verified.
 - [ ] Android boot-image/DTBO/vbmeta packaging and POCO F1 boot/display/touch/suspend validation remain incomplete. No current CI artifact is claimed to be flashable.
+
+
+## BakaSU full manual-hook static audit expansion (2026-12-22)
+
+- [x] Expanded `scripts/synthink/check_bakasu_faccessat_hooks.py` beyond the prior faccessat-only assertions.
+- [x] The checker now validates the hook call sites in their owning source files: pre/post execveat, setresuid, read argument rewrite, newfstatat/newfstat/fstat64/fstatat64, reboot, and faccessat/faccessat2.
+- [x] Kept the syscall-table assertions for native and AArch32 faccessat/faccessat2 routing.
+- [ ] The expanded checker has not yet been executed by CI. CI #63 must pass before this wider static audit is considered validated.
+- [ ] This is source-level coverage only; it does not establish runtime behavior for compat syscalls, BakaSU daemon/Manager, or the device.
