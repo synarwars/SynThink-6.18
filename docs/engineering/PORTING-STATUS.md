@@ -230,3 +230,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Validate compilation and the complete Beryllium `Image.gz dtbs` output in CI for commit `8ec994b9d91e102aa1275ef167a0ee0cfa393069`.
 - [ ] Confirm at runtime that the DSI host accepts the generic-long packet sequence and that the EBBG panel displays correctly. Source translation and CI success alone do not prove panel operation.
 - [ ] Review the legacy table's command-state metadata and the 6.18 host's LPM/HS behavior against the actual Qualcomm DSI host implementation before declaring the sequence electrically equivalent.
+
+## FT8719 follow-up validation — 2026-12-22
+
+- [x] Run #46 completed successfully on source commit `8ec994b9d91e102aa1275ef167a0ee0cfa393069`; all workflow steps passed, including LLVM 23.1.8 setup, AArch64 configuration/preparation, Beryllium kernel/DTB build and artifact assertions.
+- [x] Run #46 published artifact `SynThink-6.18-beryllium-8ec994b9d91e102aa1275ef167a0ee0cfa393069` (artifact ID `17603017647`, 17,372,860 bytes; SHA-256 `db9624e93199e01b042138bfe80525d92e1dca76eefe1c7cb07ae74339581ef2`). This is compile/artifact evidence, not boot or panel-hardware evidence.
+- [x] Reviewed Linux 6.18 MIPI DSI API: generic writes carry an explicit payload length; DCS sequence helpers construct a DCS command plus parameters. FT8719 port uses generic writes for vendor long packets and DCS writes for page selectors/control commands.
+- [x] Reviewed Qualcomm MSM DSI host transfer preparation/restoration: messages with `MIPI_DSI_MSG_USE_LPM` retain LP transmission mode; the host switches to HS only when that flag is absent. The panel driver's `MIPI_DSI_MODE_LPM` selection is therefore relevant to the vendor initialization transaction path.
+- [ ] Compare every FT8719 command byte and order against the exact legacy Beryllium EBBG command table; the source port has not yet been independently byte-for-byte certified.
+- [ ] Confirm FT8719 page-select packet types and host behavior on the actual SDM845 panel; successful compilation does not prove the panel accepts the sequence.
+- [ ] Validate EBBG and Tianma panel startup, display stability, brightness/backlight and suspend/resume on the POCO F1.
+
