@@ -145,3 +145,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Tianma mode comparison remains unresolved: Linux 6.18 declares 161331 kHz with H porch/sync/back-porch 40/20/44 and V 15/2/8, while the user's running 4.9 environment reports 147160 kHz. Do not change this speculatively; exact known-good 4.9 source or raw boot-DTB timing evidence is still required.
 - [ ] Review panel DSI command/reset sequencing and EBBG timing against an exact known-good source/reference. Source-level review and successful build do not validate physical panel behavior.
 - [ ] Package/boot-chain inspection and actual device boot, display, backlight, touch and suspend/resume validation remain pending.
+
+
+## Cross-check against SynThinkV1-5.4 Beryllium panel DTS (2026-12-22)
+
+- [x] Located the existing Tianma NT36672A reference in `SynThinkV1-5.4`: `arch/arm64/boot/dts/xiaomi/beryllium/display/dsi-panel-tianma-fhd-nt36672a-video.dtsi` (blob `b3c90e6bcb6b2d44b70a1f43d9289d4871a36ca9`).
+- [x] Important correction to the earlier timing note: the 6.18 Tianma mode's horizontal/vertical porches and sync widths (H 40/20/44, V 15/2/8) **match exactly** the 5.4 reference DTS values. The prior wording that the porches differ was inaccurate; only the reported pixel-clock value remains unexplained.
+- [x] The 5.4 Tianma DTS explicitly declares 60 Hz and 1080x2246, but the inspected timing node does not provide an explicit pixel-clock property. Therefore it does not, by itself, establish that 147160 kHz is the correct replacement for the 6.18 driver's calculated 161331 kHz mode clock.
+- [ ] Resolve the remaining clock discrepancy using the exact known-good 4.9 source/DTB or a raw mode/timing dump that exposes the pixel clock and totals. Do not alter the 6.18 clock based only on the `147160` runtime string.
+- [x] The EBBG 5.4 DTS reference separately specifies H porch/sync/back-porch 28/4/16, V 120/4/12 and reset sequence `<1 4>, <0 1>, <1 15>`; 6.18 EBBG mode porches match those values. Reset polarity/timing equivalence still needs driver-level review before claiming identical behavior.
