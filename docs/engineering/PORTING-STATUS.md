@@ -322,3 +322,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Replaced the assertion with a structured decompile-and-match check using `dtc -I dtb -O dts`, checking the complete EBBG compatible and ordered Tianma compatible list. Workflow fix commit: `49dca0e1a12c7f504fc78bd127b7b0b94ae3b0ce`.
 - [ ] Await the new workflow run and inspect the panel assertion step and published manifest before marking compiled DTB validation complete.
 - [ ] Hardware boot, panel startup, touch, suspend/resume, active DTBO selection, and Android boot-image packaging remain unverified.
+
+
+## CI #49 failure analysis and direct DTB property check (2026-12-22)
+
+- [x] Run #49 (`51192793886`, workflow commit `49dca0e1a12c7f504fc78bd127b7b0b94ae3b0ce`) installed and verified LLVM 23.1.8, configured the Beryllium build, and compiled the kernel objects through `vmlinux` and `Image.gz` generation. The workflow then failed in the compiled-DTB assertion step; artifact publication was skipped.
+- [x] The failure occurred after the root-compatible checks. The revised `dtc -I dtb -O dts` assertions were unnecessarily invoking a full decompile of the SDM845 tree, which emits numerous inherited `unique_unit_address` warnings and made this validation route unsuitable.
+- [x] Replaced the decompile/grep route with direct libfdt reads via `fdtget` at the actual nested panel node `/soc@0/display-subsystem@ae00000/dsi@ae96000/panel@0`. The workflow now asserts the exact EBBG value `ebbg,ft8719` and ordered Tianma values `tianma,fhd-video novatek,nt36672a`. Fix commit: `bfcabb83fa21be5f9a78b686e42e53eec443c943`.
+- [ ] Await CI run for `bfcabb83fa21be5f9a78b686e42e53eec443c943`; verify direct panel-node reads, manifest generation, and artifact upload before marking DTB validation complete.
+- [ ] Root-compatible/board-id/msm-id source values remain unchanged pending bootloader/DTBO evidence.
+- [ ] Hardware boot, display, touch, suspend/resume, DTBO selection, and Android boot-image packaging remain unverified.
