@@ -487,3 +487,22 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Inspected the actual archived `.config` rather than relying only on workflow grep output. Confirmed `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, `CONFIG_KALLSYMS_ALL=y`, `CONFIG_SECURITY_SELINUX=y`, `CONFIG_DRM_MSM=y`, both panel drivers built-in, and both configured touch drivers built-in.
 - [x] Confirmed the intended hook mode: tracepoint hook disabled, SUSFS disabled, automatic setuid/initrc LSM hooks disabled for Linux 6.18, and automatic input-handler hook enabled.
 - [ ] CI #62 static BakaSU syscall audit has passed; full compiler/build/artifact stages remain in progress at the latest poll. No compile result is claimed yet.
+
+
+## CI #62 — AArch32 faccessat routing and full build verified (2026-12-22)
+
+- [x] CI #62 completed successfully: run `51196825043`, commit `3f47417c3897ee8e7690fe3d1a681b44e7a7c9ad`.
+- [x] The custom BakaSU audit passed before compilation. It checks the native `faccessat` and `faccessat2` handler call sites, preserves the `flags` pointer for `faccessat2`, and verifies the arm64 native/AArch32 syscall-table routing through shared wrappers.
+- [x] LLVM 23.1.8 full ARM64 kernel link completed; `vmlinux`, `System.map`, `Image`, and `Image.gz` were generated.
+- [x] Both Beryllium DTBs passed compiled-DTB identity and panel-node validation. CI log reports EBBG and Tianma panel node paths under `/soc@0/display-subsystem@ae00000/dsi@ae94000/panel@0`.
+- [x] Artifact uploaded: ID `17605574309`, size 17,439,178 bytes; ZIP SHA-256 `4758387e819067047b93ab7be8041cd24ec32ba50c70c6f4d5d3a025992c139f`. Artifact includes `.config`, `Image.gz`, both DTBs, `System.map`, and `BUILD-MANIFEST.txt`.
+- [ ] Artifact #62 has not yet been downloaded and independently inspected; manifest hashes still need recomputation for this run.
+- [ ] Static routing is not an on-device AArch32 runtime test. BakaSU Manager/daemon and su-path behavior remain unverified on hardware.
+- [ ] Android boot-image/DTBO packaging and POCO F1 boot, display, brightness, touch, and suspend/resume tests remain pending.
+
+## BakaSU audit follow-up — source coverage (2026-12-22)
+
+- [x] Re-read current hook call sites in `fs/open.c`, `fs/exec.c`, `fs/read_write.c`, `fs/stat.c`, `kernel/sys.c`, and `kernel/reboot.c`.
+- [x] Confirmed the current tree contains the expected handler references for setresuid, read, execveat/post-execveat, stat/newfstatat/fstat64, faccessat/faccessat2, and reboot.
+- [ ] The dedicated custom checker currently gives detailed assertions for the faccessat/faccessat2 path; broader assertions for every manual-hook family are still pending.
+- [ ] Review compat-specific stat and exec syscall entry paths separately before claiming complete compat hook coverage.
