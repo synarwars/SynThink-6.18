@@ -403,3 +403,17 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Enabled `include-hidden-files: true` on the artifact upload step (commit `bc4f76e5c4157a2ab366c1e54c312ccd9de21b7e`). The upload path remains explicit; this change is intended to include the merged final config without changing kernel build inputs.
 - [ ] CI #55 (run `51195695715`, commit `bc4f76e5c4157a2ab366c1e54c312ccd9de21b7e`) is queued. Confirm the next artifact contains `.config` and that its SHA-256 matches the manifest.
 - [ ] CI #54 (run `51195442280`) is still listed as in progress at the time of this update; check whether it completes or is cancelled by the newer push. Do not infer its result.
+
+
+## CI #55 artifact verification and BakaSU faccessat audit (2026-12-22)
+
+- [x] CI #55 completed successfully (run `51195695715`, artifact `17605766000`, commit `bc4f76e5c4157a2ab366c1e54c312ccd9de21b7e`).
+- [x] Downloaded artifact ZIP and confirmed it now contains `.config` (317,514 bytes), alongside `Image.gz`, both Beryllium DTBs, `System.map`, and `BUILD-MANIFEST.txt`.
+- [x] Recomputed SHA-256 for `Image.gz`, both DTBs, and `.config`; all four exactly match the manifest. This closes the CI #53 hidden-config artifact gap.
+- [x] Rechecked pinned BakaSU manual-hook checker at `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`: it explicitly checks for `ksu_handle_faccessat` in `fs/open.c`; the current kernel call sites exist in both `faccessat` and `faccessat2`.
+- [x] Confirmed the pinned BakaSU syscall-hook manager registers native `__NR_faccessat` and AArch32 compat `faccessat`; its syscall-dispatch list does not separately register `faccessat2`. The direct manual call in `fs/open.c` is therefore an additional call path, not evidence that the BakaSU syscall dispatcher itself hooks `faccessat2`.
+- [ ] Still pending: inspect the actual `ksu_handle_faccessat` implementation and verify whether its optional `flags` pointer is intentionally consumed or ignored; test `AT_EACCESS`, `AT_SYMLINK_NOFOLLOW`, and invalid flag behavior against native and compat callers.
+- [ ] Still pending: verify AArch32 compat `faccessat2` routing on arm64; the current source audit has not yet established whether the compat syscall entry reaches the manual hook.
+- [ ] Still pending: CI #54 was cancelled by the newer workflow push; no successful build of the standalone `4d1e4e15` hook commit exists. CI #55 validates the later source state only if that commit is an ancestor (confirm ancestry before attributing validation).
+- [ ] Still pending: Android boot image + DTBO integration, bootloader selection/AVB compatibility, and on-device boot/display/touch validation.
+
