@@ -237,8 +237,8 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Run #46 published artifact `SynThink-6.18-beryllium-8ec994b9d91e102aa1275ef167a0ee0cfa393069` (artifact ID `17603017647`, 17,372,860 bytes; SHA-256 `db9624e93199e01b042138bfe80525d92e1dca76eefe1c7cb07ae74339581ef2`). This is compile/artifact evidence, not boot or panel-hardware evidence.
 - [x] Reviewed Linux 6.18 MIPI DSI API: generic writes carry an explicit payload length; DCS sequence helpers construct a DCS command plus parameters. FT8719 port uses generic writes for vendor long packets and DCS writes for page selectors/control commands.
 - [x] Reviewed Qualcomm MSM DSI host transfer preparation/restoration: messages with `MIPI_DSI_MSG_USE_LPM` retain LP transmission mode; the host switches to HS only when that flag is absent. The panel driver's `MIPI_DSI_MODE_LPM` selection is therefore relevant to the vendor initialization transaction path.
-- [ ] Compare every FT8719 command byte and order against the exact legacy Beryllium EBBG command table; the source port has not yet been independently byte-for-byte certified.
-- [ ] Confirm FT8719 page-select packet types and host behavior on the actual SDM845 panel; successful compilation does not prove the panel accepts the sequence.
+- [x] Compared the FT8719 vendor sequence byte-for-byte and in order against legacy `SynThinkV1-5.4/arch/arm64/boot/dts/xiaomi/beryllium/display/dsi-panel-ebbg-fhd-ft8719-video.dtsi` (blob `2b39daaac42c31fddb9cd5b5a94a3b25728cd32e`): page selectors, FF unlocks, CA/CABC blocks, all D6/D7 tables, standard-page restore and DCS control values match. Legacy packet types `0x15` (DCS short write with parameter) and `0x29` (generic long write) correspond to the current DCS and generic helper families.
+- [ ] Confirm FT8719 page-select packet types and host behavior on the actual SDM845 panel; source-level packet mapping is consistent, but successful compilation does not prove the panel accepts the sequence.
 - [ ] Validate EBBG and Tianma panel startup, display stability, brightness/backlight and suspend/resume on the POCO F1.
 
 
