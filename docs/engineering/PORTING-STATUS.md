@@ -288,3 +288,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Located the SynThinkV1-5.4 Beryllium Tianma reference DTS `arch/arm64/boot/dts/xiaomi/beryllium/display/dsi-panel-tianma-fhd-nt36672a-video.dtsi` (blob `b3c90e6bcb6b2d44b70a1f43d9289d4871a36ca9`). Its 1080x2246@60 timing tuple is HFP 40, HBP 44, HSA 20, VFP 15, VBP 8, VSA 2.
 - [x] The Linux 6.18 `panel-novatek-nt36672a.c` mode uses the same active dimensions and porches, with `.clock = 161331` kHz; calculated pixel clock is 161,331,840 Hz, consistent with 60 Hz and those totals. No speculative timing change is required for matching the 5.4 source DTS.
 - [ ] The user's separately reported running 4.9 mode string `1080x2246x60x147160` still conflicts with this source-reference clock. Determine whether that value comes from another panel/driver mode or runtime reporting before modifying the 6.18 mode. Do not change clock alone because that would break the 60 Hz/porch arithmetic.
+
+
+## Beryllium bootloader-facing DT identity audit (2026-12-22)
+
+- [x] Compared the current common DTS boot identity with the legacy SynThinkV1-5.4 Beryllium MP v2.1 DTS and its included SDM845 v2.1 SoC DTS.
+- [x] `qcom,board-id = <69 0>` matches the legacy Beryllium MP v2.1 root DTS exactly.
+- [x] `qcom,msm-id = <QCOM_ID_SDM845 0x20001>` resolves to `<321 0x20001>` and matches the legacy SDM845 v2.1 SoC DTS exactly. No board-id/msm-id source change is justified by this comparison.
+- [ ] Root `compatible` strings differ: legacy MP v2.1 uses `qcom,sdm845-mtp`, `qcom,sdm845`, `qcom,mtp`; current Tianma uses `xiaomi,beryllium`, `qcom,sdm845`, and current EBBG uses `xiaomi,beryllium-ebbg`, `qcom,sdm845`. Determine whether the ROM's bootloader/DTBO selection depends on the legacy compatible list before changing it. Do not blindly replace panel-specific compatibles.
+- [ ] Binary comparison remains blocked by missing verified copies of the known-good 4.9 boot image and active DTBO in the current working context. Prior user-provided boot image must not be requested again; continue searching existing conversation/library artifacts before concluding it cannot be accessed.
+- [ ] The source tree builds two standalone DTBs (EBBG and Tianma), but there is not yet a verified Android boot image header/ramdisk/DTBO packaging path. Do not label the current CI artifact as flashable.
