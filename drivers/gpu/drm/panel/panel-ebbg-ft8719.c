@@ -121,12 +121,20 @@ static int ebbg_ft8719_prepare(struct drm_panel *panel)
 static int ebbg_ft8719_unprepare(struct drm_panel *panel)
 {
 	struct ebbg_ft8719 *ctx = to_ebbg_ft8719(panel);
+	int ret, disable_ret;
 
-	ebbg_ft8719_off(ctx);
+	ret = ebbg_ft8719_off(ctx);
+	if (ret < 0)
+		dev_err(panel->dev, "failed to send panel-off commands: %d\\n", ret);
+
 	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
-	regulator_bulk_disable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
+	disable_ret = regulator_bulk_disable(ARRAY_SIZE(ctx->supplies),
+					     ctx->supplies);
+	if (disable_ret)
+		dev_err(panel->dev, "failed to disable panel supplies: %d\\n",
+			disable_ret);
 
-	return 0;
+	return ret < 0 ? ret : disable_ret;
 }
 
 static const struct drm_display_mode ebbg_ft8719_mode = {
