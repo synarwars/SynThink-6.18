@@ -825,3 +825,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Expanded `scripts/synthink/check_bakasu_faccessat_hooks.py` to verify compat stat hook placement, adjusted-argument forwarding for stat64/lstat64, and compat exec routing. Checker commits: `178341299eaf743120547184e74e4770edac7d48` and `33e5037de59703378786400582062b0177ad5070`.
 - [ ] CI validation is pending. The old AArch32 `fstat` entry uses `compat_sys_newfstat` with `struct compat_stat`, which is not the same layout accepted by the pinned BakaSU native/stat64 return handlers; do not cast it to either handler. Review whether a dedicated compat-stat return hook is needed. `statx` path rewriting is also not yet added or proven necessary.
 - [ ] No device runtime test has been performed; these are source-level compatibility changes only.
+
+
+## CI #82 — AArch32 stat/exec hook validation pending (2026-12-22)
+
+- [x] Added compat path-stat hooks to `COMPAT_SYSCALL_DEFINE2(newstat)`, `COMPAT_SYSCALL_DEFINE2(newlstat)`, and the compat `newfstatat` wrapper, using `AT_FDCWD` and the correct follow/no-follow flags where applicable.
+- [x] Added `ksu_handle_stat` to AArch32 `stat64` and `lstat64` syscall paths; existing `fstatat64` and `fstat64` hooks remain unchanged.
+- [x] Extended the source checker to inspect compat stat wrappers and verify compat `execve`/`execveat` both reach `do_execveat_common()`.
+- [ ] CI #82 (run `51203287927`, commit `33e5037de59703378786400582062b0177ad5070`) is running. It must pass the expanded static audit and the LLVM 23.1.8 ARM64 config/build/artifact stages before these changes are treated as build-validated.
+- [ ] AArch32 legacy `fstat` syscall 108 uses `compat_sys_newfstat` and `struct compat_stat`, unlike the pinned BakaSU native/stat64 return-handler layouts; no unsafe cast was added. Dedicated compat return-hook coverage and `statx` path behavior remain open review items.
+- [ ] Device runtime behavior, boot-image/DTBO packaging, display/touch and BakaSU manager/root validation remain untested.
