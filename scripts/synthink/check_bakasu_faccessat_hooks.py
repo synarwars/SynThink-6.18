@@ -68,7 +68,29 @@ def main() -> int:
         "faccessat2 does not pass the possibly adjusted flags to do_faccessat",
     )
 
-    print("BakaSU manual-hook audit passed: faccessat + faccessat2; flags pointer preserved.")
+
+    # AArch32 common syscall entries are mapped by sys32.c to the same
+    # __arm64_sys_* wrappers used by native AArch64.
+    for table in ("arch/arm64/tools/syscall_32.tbl", "arch/arm64/tools/syscall_64.tbl"):
+        lines = Path(table).read_text(encoding="utf-8").splitlines()
+        for name in ("faccessat", "faccessat2"):
+            entries = [
+                line.split() for line in lines
+                if line.strip() and not line.lstrip().startswith("#")
+                and len(line.split()) >= 4 and line.split()[2] == name
+            ]
+            require(
+                any(entry[3] == "sys_" + name for entry in entries),
+                f"{table} does not route {name} to sys_{name}",
+            )
+
+    compat_table = Path("arch/arm64/kernel/sys32.c").read_text(encoding="utf-8")
+    require(
+        "__arm64_##sym" in compat_table and "[nr] = __arm64_##sym" in compat_table,
+        "AArch32 compat syscall table no longer maps common entries to shared arm64 syscall wrappers",
+    )
+
+    print("BakaSU audit passed: faccessat/faccessat2 hooks, flags, and AArch32 shared syscall routing.")
     return 0
 
 
