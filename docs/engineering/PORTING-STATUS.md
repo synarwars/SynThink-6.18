@@ -342,3 +342,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Run CI against the recursive node-discovery correction; confirm both nodes are found and artifact upload completes.
 - [ ] Inspect uploaded build manifest and hashes after a successful run.
 - [ ] This remains compile/DTB structural validation only; boot image packaging, bootloader compatibility, panel output, touch, and on-device boot remain unverified.
+
+
+## CI #52 recursive panel lookup follow-up (2026-12-22)
+
+- [x] Run #52 (51194182423, commit 803654d88ad9c7b45f5f1352b9b180dabbe4fbaf) successfully installed LLVM 23.1.8, passed compiler/AArch64 checks and final Beryllium/BakaSU configuration assertions, and completed the full Image.gz + DTB compile. Both DTBs were generated and board-id, msm-id, and root-compatible assertions passed.
+- [x] The recursive lookup found the correct panel node at /soc@0/display-subsystem@ae00000/dsi@ae94000/panel@0. The assertion still failed because the helper printed a literal backslash-n at the end of the path, causing fdtget to look up a non-existent node name. This is a workflow output-format bug, not a source compile or panel-compatible mismatch.
+- [x] Fixed the helper to print the discovered node path without a trailing newline (commit 65a1cf8cccbfc83e2acc6b9f7e3a04693e35209d).
+- [ ] Validate the no-newline path fix in the next CI run; require both panel compatible assertions and artifact upload to pass.
+- [ ] Device boot/package and physical panel/touch validation remain pending.
