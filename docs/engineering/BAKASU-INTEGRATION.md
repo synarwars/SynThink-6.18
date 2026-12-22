@@ -28,7 +28,7 @@ The implementation is matched to the Linux 6.18 source shape, not copied from an
 
 | Source | Required BakaSU hook |
 |---|---|
-| `fs/stat.c` | `ksu_handle_stat`, `ksu_handle_newfstat_ret`, `ksu_handle_fstat64_ret` |
+| `fs/stat.c` | `ksu_handle_stat` in native and AArch32 compat path-stat wrappers (`newstat`, `newlstat`, `newfstatat`, `stat64`, `lstat64`, `fstatat64`); `ksu_handle_newfstat_ret` and `ksu_handle_fstat64_ret` for supported fd-stat layouts |
 | `fs/exec.c` | `ksu_handle_execveat`, `ksu_handle_post_execveat` in `do_execveat_common` |
 | `fs/open.c` | `ksu_handle_faccessat` in legacy `access` (AArch32 compat), `faccessat`, and `faccessat2`; preserve `AT_FDCWD` and pass mutable arguments through to `do_faccessat()` |
 | `kernel/reboot.c` | `ksu_handle_sys_reboot` |
@@ -50,7 +50,7 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 
 - Source hooks and Kconfig/Makefile wiring are present; the BakaSU submodule is pinned to the exact revision above.
 - CI #62 (run `51196825043`, commit `3f47417c3897ee8e7690fe3d1a681b44e7a7c9ad`) passed the custom `faccessat`/`faccessat2` audit and completed the LLVM 23.1.8 ARM64 kernel link, producing `Image.gz` and both Beryllium DTBs. Its artifact is ID `17605574309`; the artifact ZIP SHA-256 is recorded in `docs/engineering/PORTING-STATUS.md`.
-- The custom audit verifies native hook call sites and source-level AArch32 syscall-table routing to shared arm64 wrappers. It also checks the legacy AArch32 `access` entry and its BakaSU hook; this remains a source-level check, not a runtime compat test.
+- The custom audit verifies native hook call sites, AArch32 path-stat wrappers, and compat execve/execveat routing into the shared Manual Hook body. It also checks the legacy AArch32 `access` entry and its BakaSU hook; this remains a source-level check, not a runtime compat test.
 - `faccessat2` is covered as an additional Linux 6.18 entry point; BakaSU's pinned handler does not consume its flags argument, and the original flags still reach `do_faccessat()`.
 - The expanded static checker covers all current manual-hook families in their owning source files; CI #68 passed the existing checks. The initial `access` guard correctly exposed the AArch32 `access` entry. The hook and checker correction passed CI #75. Compat-specific stat/exec path review, artifact hash re-verification for CI #62, Android boot-image/DTBO packaging, and on-device boot/display/touch/BakaSU runtime tests remain pending.
 - No boot success or flash-ready package is claimed.
