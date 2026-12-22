@@ -120,3 +120,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] EBBG FT8719: cleanup still asserts reset and attempts to disable all panel supplies; any disable failure is now emitted with `dev_err()` while preserving the original DSI initialization error as the function return.
 - [ ] Re-run the full LLVM 23.1.8 `Image.gz dtbs` CI after these latest source changes.
 - [ ] Timing comparison with the exact known-good 4.9 Tianma panel driver / DTB is still open. No timing values were changed.
+
+
+## Panel shutdown-path review (2026-12-22)
+
+- [x] Run #41 (workflow `51186807841`, job `158095405509`, source commit `f56f29183346a79a5305782c5f436141145d3cdd`) completed successfully after the NT36672A regulator-enable and EBBG init-cleanup refinements. The complete BakaSU-enabled `Image.gz dtbs` build and artifact upload passed. Artifact ID `17601573868`, size 17,370,148 bytes, SHA-256 `421a8b7ad3c0541ccb5669170fb4b939c446e715297220370e4088645e69ddbf`. [Run #41](https://github.com/synarwars/SynThink-6.18/actions/runs/51186807841) · [artifact](https://github.com/synarwars/SynThink-6.18/actions/runs/51186807841/artifacts/17601573868).
+- [x] Reviewed normal panel shutdown: NT36672A already logs DSI-off and regulator power-off errors and returns the power-off result.
+- [x] Found EBBG FT8719 `.unprepare()` silently discarded both DSI-off and regulator-disable errors. Updated it to log each failure and return the DSI-off error preferentially, otherwise the regulator-disable result (commit `5594921a74c4abe9d04590b7dcc8576fe769c83a`).
+- [ ] Run CI against the latest EBBG shutdown-path change; confirm no compiler or build regression.
+- [ ] Display mode/timing validation remains open: Tianma's current 161331 kHz declaration still differs from the user-reported known-good 4.9 mode 147160 kHz. No timing change is justified without the exact 4.9 source/DTB comparison.
+- [ ] Actual hardware checks remain pending for both panels, backlight, touch, suspend/resume and wake gesture. CI compilation is not proof of boot or functional display/touch.
