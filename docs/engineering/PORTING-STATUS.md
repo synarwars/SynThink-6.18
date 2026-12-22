@@ -33,7 +33,7 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - [ ] Run #30 must confirm the LLVM probe compiles and the config stage retains `QCOM_LLCC=y`, `QCOM_OCMEM=y`, and `DRM_MSM=y`.
 - [ ] Full BakaSU-enabled ARM64 `Image.gz` and both EBBG/Tianma DTBs must compile successfully.
 - [ ] Verify `manual_hook_check.mk` executes and reports no missing/incompatible hook sites.
-- [ ] Audit all six Manual Hook call sites against pinned BakaSU source and Linux 6.18 syscall signatures.
+- [x] Static source scan confirms the pinned BakaSU checker’s required hook tokens exist in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, `fs/read_write.c`, `kernel/reboot.c`, and `kernel/sys.c`; this is token-presence evidence only, not proof that hook semantics or signatures are correct.\n- [ ] Complete semantic/signature review of all Manual Hook call sites and run the actual BakaSU `manual_hook_check.mk` during Kbuild.
 - [ ] Validate final merged configuration against the target ROM/device requirements.
 
 ## Device validation and packaging — pending
