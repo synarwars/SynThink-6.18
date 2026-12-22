@@ -188,3 +188,11 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Port the FT8719 vendor initialization table into the 6.18 DRM panel driver using correctly typed DSI generic-long and DCS-short writes, preserving packet payloads and delay ordering from the 5.4 reference. Do not assume a generic DCS sequence is equivalent to the vendor long-write packets.
 - [ ] Validate the port with full Image.gz + both DTBs CI and review the DSI packet type/length handling before any device flash.
 - [ ] This source discrepancy is a plausible panel initialization/black-screen risk, but it is not yet proven to be the cause of the POCO-logo boot stall. Boot-chain/DTBO and actual hardware validation remain separate open tasks.
+
+## NT36672A shutdown error propagation (2026-12-22)
+
+- [x] Follow-up review found that `nt36672a_panel_unprepare()` logged failures from vendor off commands, DCS display-off, and sleep entry, but overwrote the earlier error at each subsequent step. The final return value therefore exposed only the last power-off result and could hide the first DSI failure from DRM callers.
+- [x] Updated the shutdown path to retain the first negative error while still attempting every later DSI shutdown command, required delay, reset assertion, and regulator power-off. Commit: `dec968e5a90ddc9eda56b1868f8a7682b5398328` (`drm/panel: preserve first NT36672A shutdown error`).
+- [ ] Full LLVM 23.1.8 `Image.gz dtbs` CI validation for this change is pending.
+- [ ] Hardware validation of Tianma shutdown/restart, panel wake, and suspend/resume remains pending.
+- [ ] This is shutdown error reporting/propagation hardening; it does not change panel timing, init command sequence, or claim to fix a POCO-logo boot hang.
