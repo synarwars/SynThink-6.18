@@ -124,7 +124,7 @@ def main() -> int:
     )
     access_body = syscall_body(source, "access", 2)
     require(
-        re.search(r"^\\s*int\\s+dfd\\s*=\\s*AT_FDCWD\\s*;\\s*#ifdef\\s+CONFIG_KSU_MANUAL_HOOK", access_body) is not None,
+        re.search(r"^\s*int\s+dfd\s*=\s*AT_FDCWD\s*;\s*#ifdef\s+CONFIG_KSU_MANUAL_HOOK", access_body) is not None,
         "access syscall must initialize dfd outside CONFIG_KSU_MANUAL_HOOK",
     )
     require(
