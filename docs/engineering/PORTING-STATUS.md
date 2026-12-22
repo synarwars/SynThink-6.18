@@ -262,3 +262,10 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] The comparison is source-level only. It does not prove the panel accepts the packets on the physical SDM845 link, nor verify the Qualcomm host/PHY electrical behavior, panel power sequencing, backlight, or successful cold boot.
 - [ ] Recheck whether the legacy command-table last metadata has any observable host batching/trigger semantics beyond the per-packet writes used by the DRM driver; do not claim strict transport equivalence until this is resolved.
 - [ ] Next boot-path task remains a separate audit of boot image header/DTB placement, DTBO selection and bootloader handoff against the user's known-good 4.9 environment. No device boot result is available from CI.
+
+
+## CI object-level confirmation (2026-12-22)
+
+- [x] Run #46 log explicitly shows `CC drivers/gpu/drm/panel/panel-ebbg-ft8719.o` and `CC drivers/gpu/drm/panel/panel-novatek-nt36672a.o`, plus DTC generation for both `sdm845-xiaomi-beryllium-ebbg.dtb` and `sdm845-xiaomi-beryllium-tianma.dtb`. This confirms the edited EBBG driver was compiled and both panel DTBs were built, not merely that a generic config passed.
+- [x] Checked the legacy EBBG panel timing tuple against the current 6.18 mode declaration: 1080x2246, HFP/HSA/HBP 28/4/16, VFP/VSA/VBP 120/4/12, 60 Hz. The 6.18 mode arithmetic matches the legacy tuple; no speculative timing change is needed.
+- [ ] Still open: compare the actual bootloader DTB/DTBO and display handoff state against the known-good 4.9 boot chain; source DTS matching is not a substitute for the binary comparison.
