@@ -15,7 +15,7 @@ def syscall_body(source: str, syscall: str, arity: int) -> str:
     # the bare syscall name, which also appears in comments and helper calls.
     pattern = (
         r"\bSYSCALL_DEFINE" + str(arity) +
-        r"\s*\(\s*" + re.escape(syscall) + r"\\s*,"
+        r"\s*\(\s*" + re.escape(syscall) + r"\s*,"
     )
     match = re.search(pattern, source)
     if not match:
