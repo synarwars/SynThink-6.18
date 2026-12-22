@@ -57,7 +57,7 @@ The runtime mount output shows system-as-root behavior (system mounted at `/`). 
 4. Validate display/DRM/DSI and panel initialization.
 5. Validate both touchscreen variants/controllers (NVT and FTS) and DT2W.
 6. Validate thermal, CPU/GPU, storage, suspend/resume and stability.
-7. Add root integration (BakaSU) after the base port is bootable and testable.
+7. Stage BakaSU source/config during the build phase; validate Manager detection and root behavior after the base port is bootable and testable.
 
 ## Evidence boundary
 
