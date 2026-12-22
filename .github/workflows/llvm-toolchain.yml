@@ -81,7 +81,11 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          if apt-cache show libxml2-16 2>/dev/null | grep -q '^Package: libxml2-16
+          if apt-cache show libxml2-16 2>/dev/null | grep -q '^Package: libxml2-16$'; then
+            XML_RUNTIME=libxml2-16
+          else
+            XML_RUNTIME=libxml2
+          fi
           echo "LLVM runtime XML package: $XML_RUNTIME"
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential ca-certificates ccache curl flex \
