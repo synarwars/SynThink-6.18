@@ -214,7 +214,8 @@ static int nt36672a_panel_prepare(struct drm_panel *panel)
 	return 0;
 
 poweroff:
-	gpiod_set_value(pinfo->reset_gpio, 0);
+	/* A failed DSI init must not leave the panel rails enabled. */
+	nt36672a_panel_power_off(panel);
 	return err;
 }
 
