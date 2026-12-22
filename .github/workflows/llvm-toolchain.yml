@@ -212,9 +212,10 @@ jobs:
           fdtget -t s "$TIANMA_DTB" / compatible | tee /tmp/beryllium-tianma-compatible.txt
           grep -Fq 'xiaomi,beryllium-ebbg' /tmp/beryllium-ebbg-compatible.txt
           grep -Fq 'xiaomi,beryllium' /tmp/beryllium-tianma-compatible.txt
-          strings "$EBBG_DTB" | grep -Fxq 'ebbg,ft8719'
-          strings "$TIANMA_DTB" | grep -Fxq 'tianma,fhd-video'
-          strings "$TIANMA_DTB" | grep -Fxq 'novatek,nt36672a'
+          dtc -I dtb -O dts "$EBBG_DTB" > /tmp/beryllium-ebbg.dts
+          dtc -I dtb -O dts "$TIANMA_DTB" > /tmp/beryllium-tianma.dts
+          grep -Fq 'compatible = "ebbg,ft8719";' /tmp/beryllium-ebbg.dts
+          grep -Fq 'compatible = "tianma,fhd-video", "novatek,nt36672a";' /tmp/beryllium-tianma.dts
           mkdir -p out/synthink-manifest
           {
             echo "repository=synarwars/SynThink-6.18"
