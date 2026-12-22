@@ -187,6 +187,9 @@ jobs:
           grep -qx '# CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK is not set' out/.config
           grep -qx '# CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK is not set' out/.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' out/.config
+          echo "=== Generate SELinux headers before the BakaSU preinit objects compile ==="
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" security/selinux/flask.h
+          test -s out/security/selinux/flask.h
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" Image.gz dtbs
           test -s out/arch/arm64/boot/Image.gz
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
