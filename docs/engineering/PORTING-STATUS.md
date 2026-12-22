@@ -362,3 +362,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Do not blindly add the legacy `ksu_handle_faccessat` to `faccessat2`: verify the pinned BakaSU handler's flag semantics and compatibility with Linux 6.18 first. Decide whether a safe shared wrapper or a dedicated hook is required, then add a checker assertion and compile validation.
 - [ ] Download and inspect CI #53 artifact contents/manifest and retain exact hashes for each output; current verified evidence is the GitHub artifact metadata and successful upload step.
 - [ ] Boot-chain inspection and real-device boot/display/touch validation remain open. CI #53 does not establish that the device will pass the POCO logo or reach Android.
+
+## CI #53 and BakaSU access-hook follow-up (2026-12-22)
+
+- [x] CI #53 (run `51194719847`, commit `65a1cf8cccbfc83e2acc6b9f7e3a04693e35209d`) completed successfully with LLVM 23.1.8.
+- [x] Full BakaSU-enabled ARM64 kernel link and `Image.gz` generation passed; both Beryllium panel DTBs compiled.
+- [x] Compiled-DTB validation passed for board ID, MSM ID, root compatible, and recursively discovered EBBG/Tianma panel compatible properties. Both selected panel nodes are `/soc@0/display-subsystem@ae00000/dsi@ae94000/panel@0` in their respective DTBs.
+- [x] CI artifact uploaded: `SynThink-6.18-beryllium-65a1cf8cccbfc83e2acc6b9f7e3a04693e35209d` (artifact ID `17605565924`; ZIP SHA-256 `6bf0ba0a73c27c81d1cf362b7d9637202401c9f41e3bb79e0e45a4f28115eaf5`). Contains Image.gz, both DTBs, .config, System.map and BUILD-MANIFEST.
+- [x] Semantic review found the BakaSU Manual Hook was called from `faccessat` but not `faccessat2`. Added the same hook to `faccessat2`, passing the real flags pointer so BakaSU can process the syscall's flags argument; commit `4d1e4e153cbce1d55650ed2a51d5458abe9fa81c`.
+- [ ] CI for commit `4d1e4e1` must pass before marking the new `faccessat2` call site build-verified.
+- [ ] Review whether the BakaSU handler's flag handling and compat syscall coverage require further changes; do not assume hook presence alone proves runtime behavior.
+- [ ] Build artifact is not a flashable boot image. Boot header/DTBO/vbmeta packaging and on-device boot/display/touch remain unverified.
