@@ -217,7 +217,7 @@ jobs:
             local -a children=()
             value="$(fdtget -t s "$dtb" "$node" compatible 2>/dev/null || true)"
             if [[ "$value" == "$wanted" ]]; then
-              printf '%s\\n' "$node"
+              printf '%s' "$node"
               return 0
             fi
             mapfile -t children < <(fdtget -l "$dtb" "$node" 2>/dev/null || true)
