@@ -560,6 +560,11 @@ SYSCALL_DEFINE4(faccessat2, int, dfd, const char __user *, filename, int, mode,
 
 SYSCALL_DEFINE2(access, const char __user *, filename, int, mode)
 {
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	int dfd = AT_FDCWD;
+
+	ksu_handle_faccessat(&dfd, &filename, &mode, NULL);
+#endif
 	return do_faccessat(AT_FDCWD, filename, mode, 0);
 }
 
