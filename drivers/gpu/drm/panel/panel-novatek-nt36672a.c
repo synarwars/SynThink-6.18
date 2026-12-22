@@ -173,8 +173,9 @@ static int nt36672a_panel_prepare(struct drm_panel *panel)
 	int err;
 
 	err = nt36672a_panel_power_on(pinfo);
+	/* regulator_bulk_enable() rolls back partial enables on failure. */
 	if (err < 0)
-		goto poweroff;
+		return err;
 
 	/* send first part of init cmds */
 	err = nt36672a_send_cmds(panel, pinfo->desc->on_cmds_1,
