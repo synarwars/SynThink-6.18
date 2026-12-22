@@ -202,3 +202,16 @@ jobs:
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
           ccache --show-stats
           echo "LLVM $LLVM_VERSION passed BakaSU-enabled beryllium Image.gz + DTB build."
+
+      - name: Publish Beryllium kernel build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18-beryllium-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            out/arch/arm64/boot/Image.gz
+            out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
+            out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
+            out/.config
+            out/System.map
