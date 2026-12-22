@@ -127,6 +127,10 @@ def main() -> int:
         re.search(r"ksu_handle_faccessat\s*\(\s*&dfd\s*,\s*&filename\s*,\s*&mode\s*,\s*NULL\s*\)", access_body) is not None,
         "access syscall does not invoke BakaSU handler with AT_FDCWD and NULL flags",
     )
+    require(
+        re.search(r"do_faccessat\s*\(\s*dfd\s*,\s*filename\s*,\s*mode\s*,\s*0\s*\)", access_body) is not None,
+        "access syscall does not forward possibly adjusted arguments to do_faccessat",
+    )
 
     compat_table = Path("arch/arm64/kernel/sys32.c").read_text(encoding="utf-8")
     require(
