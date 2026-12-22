@@ -28,10 +28,11 @@ Fix commits:
 
 ## Validation still required
 
-- Latest build after both fixes: run #21, commit `ae47f7aecfb0f9bf247ad9d546725d37222b7d5f`. Result was still in progress at the last check: https://github.com/synarwars/SynThink-6.18/actions/runs/51015788369
+- Latest build after both fixes plus built-in beryllium display/touch driver selections: run #23, commit `617f0a8d2ae02e45fdad892ea1c8fe5860df9d58`. Result is in progress: https://github.com/synarwars/SynThink-6.18/actions/runs/51016287153
 - Confirm BakaSU's `kernel/tools/manual_hook_check.mk` passes.
 - Confirm the final merged configuration has all required KSU values, with SUSFS and Tracepoint Hook disabled.
 - Confirm complete `Image.gz` and both beryllium DTBs build successfully.
+- Confirm the built-in EBBG/Tianma panel and FocalTech/Novatek touch config selections; details are tracked in [DEVICE-DRIVER-AUDIT.md](engineering/DEVICE-DRIVER-AUDIT.md).
 - Then inspect boot image header, page size, cmdline, DTB/DTBO layout and ROM compatibility before packaging.
 - Device boot, display, touch/DT2W, suspend, thermal, CPU/GPU and storage testing remain separate gates.
 
