@@ -149,6 +149,14 @@ def main() -> int:
     exec_body = function_body(
         exec_source, r"static\s+int\s+do_execveat_common\s*\(", "do_execveat_common"
     )
+    compat_execve_body = function_body(
+        exec_source, r"static\s+int\s+compat_do_execve\s*\(", "compat_do_execve"
+    )
+    require_call(compat_execve_body, r"do_execveat_common\s*\(\s*AT_FDCWD", "AArch32 compat execve")
+    compat_execveat_body = function_body(
+        exec_source, r"static\s+int\s+compat_do_execveat\s*\(", "compat_do_execveat"
+    )
+    require_call(compat_execveat_body, r"do_execveat_common\s*\(\s*fd", "AArch32 compat execveat")
     require_call(exec_body, r"ksu_handle_execveat\s*\(\s*&fd\s*,\s*&filename\s*,\s*&argv\s*,\s*&envp\s*,\s*&flags\s*\)", "do_execveat_common pre-exec")
     require_call(exec_body, r"ksu_handle_post_execveat\s*\(\s*&fd\s*,\s*&filename\s*,\s*&argv\s*,\s*&envp\s*,\s*&flags\s*,\s*&retval\s*\)", "do_execveat_common post-exec")
 
@@ -157,6 +165,13 @@ def main() -> int:
         sys_source, r"long\s+__sys_setresuid\s*\(", "__sys_setresuid"
     )
     require_call(setresuid_body, r"ksu_handle_setresuid\s*\(\s*ruid\s*,\s*euid\s*,\s*suid\s*\)", "__sys_setresuid")
+
+    uid16_source = Path("kernel/uid16.c").read_text(encoding="utf-8")
+    setresuid16_body = syscall_body(uid16_source, "setresuid16", 3)
+    require_call(setresuid16_body, r"__sys_setresuid\s*\(\s*low2highuid\(ruid\)\s*,\s*low2highuid\(euid\)\s*,\s*low2highuid\(suid\)\s*\)", "AArch32 setresuid16")
+    compat_syscalls = Path("arch/arm64/tools/syscall_32.tbl").read_text(encoding="utf-8").splitlines()
+    require(any(line.split()[2:4] == ["setresuid", "sys_setresuid16"] for line in compat_syscalls if line.strip() and not line.lstrip().startswith("#")), "AArch32 setresuid16 table entry missing")
+    require(any(line.split()[2:4] == ["setresuid32", "sys_setresuid"] for line in compat_syscalls if line.strip() and not line.lstrip().startswith("#")), "AArch32 setresuid32 table entry missing")
 
     read_source = Path("fs/read_write.c").read_text(encoding="utf-8")
     read_body = syscall_body(read_source, "read", 3)
@@ -177,7 +192,7 @@ def main() -> int:
     reboot_body = syscall_body(reboot_source, "reboot", 4)
     require_call(reboot_body, r"ksu_handle_sys_reboot\s*\(\s*magic1\s*,\s*magic2\s*,\s*cmd\s*,\s*&arg\s*\)", "reboot")
 
-    print("BakaSU audit passed: all Manual Hook call sites plus access/faccessat/faccessat2 and AArch32 shared syscall routing.")
+    print("BakaSU audit passed: all Manual Hook call sites plus access/faccessat/faccessat2 and AArch32 execve/execveat/setresuid16 routing.")
     return 0
 
 
