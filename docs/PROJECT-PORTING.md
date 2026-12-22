@@ -29,7 +29,7 @@ See [DEVICE-BASELINE.md](DEVICE-BASELINE.md) for the full command-derived record
 5. Validate display/DSI and panel bring-up.
 6. Validate NVT and FTS touch paths and DT2W independently.
 7. Validate suspend/resume, thermal, CPU/GPU, storage, and interactive performance.
-8. Integrate BakaSU only after the base kernel boots and device interfaces are validated.
+8. Stage BakaSU source/config and validate all Manual Hooks during the reproducible build phase; validate Manager detection and root behavior only after the base kernel boots.
 
 ## Important
 
