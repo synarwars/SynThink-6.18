@@ -6,7 +6,19 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/llvm-toolchain.yml"
+      - ".gitmodules"
+      - "KernelSU/**"
+      - "drivers/Kconfig"
+      - "drivers/Makefile"
+      - "drivers/input/input.c"
+      - "fs/stat.c"
+      - "fs/exec.c"
+      - "fs/open.c"
+      - "fs/read_write.c"
+      - "kernel/reboot.c"
+      - "kernel/sys.c"
       - "arch/arm64/configs/**"
+      - "arch/arm64/boot/dts/qcom/**"
       - "Makefile"
 
 permissions:
@@ -20,7 +32,7 @@ jobs:
   llvm-toolchain:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 180
     env:
       LLVM_VERSION: "23.1.8"
       LLVM_ARCHIVE: "llvm-23.1.8-x86_64.tar.xz"
@@ -38,6 +50,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 1
+          submodules: recursive
 
       - name: Audit and completely purge preinstalled Clang and LLVM
         shell: bash
@@ -146,7 +159,22 @@ jobs:
           mkdir -p "$CCACHE_DIR"
           ccache --max-size=5G
           ccache --zero-stats
-          make -j"$(nproc)" ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" defconfig
-          make -j"$(nproc)" ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" prepare
+          test -f drivers/kernelsu/Kbuild
+          test -f drivers/kernelsu/Kconfig
+          test "$(git -C KernelSU rev-parse HEAD)" = "fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd"
+          test "$(readlink drivers/kernelsu)" = "../KernelSU/kernel"
+          mkdir -p out
+          scripts/kconfig/merge_config.sh -m -O out arch/arm64/configs/defconfig arch/arm64/configs/synthink_beryllium.config
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" olddefconfig
+          grep -qx 'CONFIG_KSU=y' out/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
+          grep -qx 'CONFIG_KALLSYMS_ALL=y' out/.config
+          grep -qx '# CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK is not set' out/.config
+          grep -qx '# CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK is not set' out/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' out/.config
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" Image.gz dtbs
+          test -s out/arch/arm64/boot/Image.gz
+          test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
+          test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
           ccache --show-stats
-          echo "LLVM $LLVM_VERSION passed AArch64 defconfig and prepare."
+          echo "LLVM $LLVM_VERSION passed BakaSU-enabled beryllium Image.gz + DTB build."
