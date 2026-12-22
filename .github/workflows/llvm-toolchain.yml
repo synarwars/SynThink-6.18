@@ -278,6 +278,29 @@ jobs:
             echo "dtb_tianma=arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb"
             (cd out && sha256sum arch/arm64/boot/Image.gz arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb .config System.map)
           } > out/synthink-manifest/BUILD-MANIFEST.txt
+          echo "=== Verify manifest paths and hashes before artifact upload ==="
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+
+          manifest = Path("out/synthink-manifest/BUILD-MANIFEST.txt")
+          checked = 0
+          for line in manifest.read_text(encoding="utf-8").splitlines():
+              fields = line.split("  ", 1)
+              if len(fields) != 2 or len(fields[0]) != 64:
+                  continue
+              expected, relative = fields
+              artifact_file = Path("out") / relative
+              if not artifact_file.is_file():
+                  raise SystemExit(f"Manifest path does not exist: {relative}")
+              actual = hashlib.sha256(artifact_file.read_bytes()).hexdigest()
+              if actual != expected:
+                  raise SystemExit(f"Manifest hash mismatch: {relative}")
+              print(f"PASS: {relative}")
+              checked += 1
+          if checked != 5:
+              raise SystemExit(f"Expected 5 payload hashes, found {checked}")
+          PY
           ccache --show-stats
           echo "LLVM $LLVM_VERSION passed BakaSU-enabled beryllium Image.gz + DTB build."
 
