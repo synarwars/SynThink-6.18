@@ -101,7 +101,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential ca-certificates ccache curl flex \
             libelf-dev libssl-dev libxml2 libzstd1 liblzma5 zlib1g \
-            dwarves python3 rsync xz-utils
+            device-tree-compiler dwarves python3 rsync xz-utils
 
       - name: Install official PGO-optimized LLVM toolchain
         shell: bash
@@ -201,6 +201,30 @@ jobs:
           test -s out/arch/arm64/boot/Image.gz
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
+          echo "=== Validate compiled DTB boot identity and panel selection ==="
+          EBBG_DTB=out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
+          TIANMA_DTB=out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
+          test "$(fdtget -t u "$EBBG_DTB" / qcom,board-id)" = "69 0"
+          test "$(fdtget -t u "$TIANMA_DTB" / qcom,board-id)" = "69 0"
+          test "$(fdtget -t u "$EBBG_DTB" / qcom,msm-id)" = "321 131073"
+          test "$(fdtget -t u "$TIANMA_DTB" / qcom,msm-id)" = "321 131073"
+          fdtget -t s "$EBBG_DTB" / compatible | tee /tmp/beryllium-ebbg-compatible.txt
+          fdtget -t s "$TIANMA_DTB" / compatible | tee /tmp/beryllium-tianma-compatible.txt
+          grep -Fq 'xiaomi,beryllium-ebbg' /tmp/beryllium-ebbg-compatible.txt
+          grep -Fq 'xiaomi,beryllium' /tmp/beryllium-tianma-compatible.txt
+          test "$(fdtget -t s "$EBBG_DTB" / display-panel compatible)" = "ebbg,ft8719"
+          test "$(fdtget -t s "$TIANMA_DTB" / display-panel compatible)" = "tianma,fhd-video novatek,nt36672a"
+          mkdir -p out/synthink-manifest
+          {
+            echo "repository=synarwars/SynThink-6.18"
+            echo "commit=$GITHUB_SHA"
+            echo "llvm=$LLVM_VERSION"
+            echo "target=POCO F1 / beryllium / SDM845"
+            echo "kernel=Linux 6.18"
+            echo "dtb_ebbg=$EBBG_DTB"
+            echo "dtb_tianma=$TIANMA_DTB"
+            sha256sum out/arch/arm64/boot/Image.gz "$EBBG_DTB" "$TIANMA_DTB" out/.config
+          } > out/synthink-manifest/BUILD-MANIFEST.txt
           ccache --show-stats
           echo "LLVM $LLVM_VERSION passed BakaSU-enabled beryllium Image.gz + DTB build."
 
@@ -216,3 +240,4 @@ jobs:
             out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
             out/.config
             out/System.map
+            out/synthink-manifest/BUILD-MANIFEST.txt
