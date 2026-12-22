@@ -332,3 +332,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Await CI run for `bfcabb83fa21be5f9a78b686e42e53eec443c943`; verify direct panel-node reads, manifest generation, and artifact upload before marking DTB validation complete.
 - [ ] Root-compatible/board-id/msm-id source values remain unchanged pending bootloader/DTBO evidence.
 - [ ] Hardware boot, display, touch, suspend/resume, DTBO selection, and Android boot-image packaging remain unverified.
+
+
+## CI #50 failure and panel-node discovery correction (2026-12-22)
+
+- [x] Run #50 (51193457928, source commit bfcabb83fa21be5f9a78b686e42e53eec443c943) completed the LLVM 23.1.8 setup, final Beryllium/BakaSU configuration assertions, full Image.gz dtbs compilation, and generated both EBBG and Tianma DTBs.
+- [x] The run failed only in the post-build panel assertion: fdtget returned FDT_ERR_NOTFOUND for the guessed absolute path /soc@0/display-subsystem@ae00000/dsi@ae96000/panel@0. This proves the hard-coded path did not match the compiled DTB node path; it does not indicate a kernel compile failure.
+- [x] Replaced the guessed path with recursive DTB traversal using fdtget -l and compatible-property matching. The workflow now discovers the EBBG node by ebbg,ft8719 and Tianma node by tianma,fhd-video novatek,nt36672a, then re-reads and asserts each compatible property.
+- [ ] Run CI against the recursive node-discovery correction; confirm both nodes are found and artifact upload completes.
+- [ ] Inspect uploaded build manifest and hashes after a successful run.
+- [ ] This remains compile/DTB structural validation only; boot image packaging, bootloader compatibility, panel output, touch, and on-device boot remain unverified.
