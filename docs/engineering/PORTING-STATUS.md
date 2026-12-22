@@ -185,8 +185,8 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 
 - [x] Compared the 6.18 EBBG FT8719 driver with the exact SynThinkV1-5.4 Beryllium EBBG panel DTS `arch/arm64/boot/dts/xiaomi/beryllium/display/dsi-panel-ebbg-fhd-ft8719-video.dtsi`.
 - [x] Found a material initialization gap: the 5.4 panel on-command table sends vendor page unlocks (`FF 87 19 01`, `FF 87 19`), CABC/CE parameter blocks (registers `CA`, `D6`, `D7`), restores vendor pages, and then sends DCS brightness/control/pixel-format-related commands before sleep-out/display-on. The 6.18 `ebbg_ft8719_on()` currently sends only brightness, control-display, power-save, sleep-out and display-on.
-- [ ] Port the FT8719 vendor initialization table into the 6.18 DRM panel driver using correctly typed DSI generic-long and DCS-short writes, preserving packet payloads and delay ordering from the 5.4 reference. Do not assume a generic DCS sequence is equivalent to the vendor long-write packets.
-- [ ] Validate the port with full Image.gz + both DTBs CI and review the DSI packet type/length handling before any device flash.
+- [x] Ported the FT8719 vendor initialization table into the 6.18 DRM panel driver with distinct DSI generic-long and DCS-short writes, preserving payloads and ordering (commit `8ec994b9d91e102aa1275ef167a0ee0cfa393069`).
+- [ ] Validate the port with full Image.gz + both DTBs CI; Run #46 is currently in progress. Review DSI packet type/length handling before any device flash.
 - [ ] This source discrepancy is a plausible panel initialization/black-screen risk, but it is not yet proven to be the cause of the POCO-logo boot stall. Boot-chain/DTBO and actual hardware validation remain separate open tasks.
 
 ## NT36672A shutdown error propagation (2026-12-22)
