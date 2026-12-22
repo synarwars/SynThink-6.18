@@ -193,7 +193,7 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 
 - [x] Follow-up review found that `nt36672a_panel_unprepare()` logged failures from vendor off commands, DCS display-off, and sleep entry, but overwrote the earlier error at each subsequent step. The final return value therefore exposed only the last power-off result and could hide the first DSI failure from DRM callers.
 - [x] Updated the shutdown path to retain the first negative error while still attempting every later DSI shutdown command, required delay, reset assertion, and regulator power-off. Commit: `dec968e5a90ddc9eda56b1868f8a7682b5398328` (`drm/panel: preserve first NT36672A shutdown error`).
-- [ ] Full LLVM 23.1.8 `Image.gz dtbs` CI validation for this change is pending.
+- [x] Run #45 (commit `02bd615449a8b93b9e13ccd2380b2c29cbdee8f5`) completed successfully: LLVM 23.1.8 workflow, Beryllium kernel/DTB build, and artifact assertions passed.
 - [ ] Hardware validation of Tianma shutdown/restart, panel wake, and suspend/resume remains pending.
 - [ ] This is shutdown error reporting/propagation hardening; it does not change panel timing, init command sequence, or claim to fix a POCO-logo boot hang.
 
@@ -209,3 +209,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Recomputed the current 6.18 mode totals: horizontal total = 1184 and vertical total = 2271. At 60 Hz, the required pixel clock is 1184 × 2271 × 60 = 161,331,840 Hz, represented by the driver's integer `.clock = 161331` kHz. The current 6.18 clock is therefore mathematically consistent with its declared porches and 60 Hz.
 - [x] The reported 4.9 value 147160 kHz cannot be substituted by itself while retaining the current 6.18 totals and 60 Hz: it would imply approximately 54.7 Hz. This confirms the remaining comparison must recover the complete 4.9 timing tuple (active size, all porches/sync widths, refresh and clock), not just its final clock number.
 - [ ] Exact 4.9 timing tuple remains unverified. Keep the 6.18 clock unchanged until the complete reference timing is available.
+
+
+## Run #45 validation and EBBG initialization gap (2026-12-22)
+
+- [x] Run #45 completed with conclusion `success` for source commit `02bd615449a8b93b9e13ccd2380b2c29cbdee8f5`. All workflow steps passed, including purging preinstalled Clang/LLVM, installing the pinned official LLVM 23.1.8 toolchain, AArch64 compiler verification, merged Beryllium configuration preparation, kernel/DTB build, and artifact publication.
+- [x] Run #45 artifact: `SynThink-6.18-beryllium-02bd615449a8b93b9e13ccd2380b2c29cbdee8f5`, artifact ID `17601999975`, size 17,370,945 bytes, SHA-256 `e8c2451b8359601c1a5f25478984954af079f3f1b4c36045ba14c5451da91c5a`. This is a CI build artifact, not a device-tested boot image.
+- [x] Rechecked the common DTS wiring: the shared panel node uses panel reset GPIO 6 active-low; the touchscreen nodes have their own reset GPIO 32 active-low and IRQ GPIO 31. Do not confuse panel reset with touch reset.
+- [x] Re-opened the SynThinkV1-5.4 EBBG FT8719 vendor DTS and compared it to the current 6.18 DRM driver. Confirmed the 5.4 reference includes vendor-page unlocks, CABC/CE register payloads, page restore, and DCS brightness/control commands before sleep-out/display-on; the 6.18 `ebbg_ft8719_on()` currently sends only the generic DCS brightness/control/power-save and sleep-out/display-on sequence.
+- [ ] Port the verified FT8719 vendor command payloads to 6.18 with the correct DSI packet types and exact delays. The reference encodes DCS short writes and generic long writes differently; do not flatten them into a sequence of DCS writes. This remains a high-priority display initialization gap, not yet proven to cause the boot stall.
+- [ ] Compare complete EBBG/Tianma mode flags, panel reset/power timing and bootloader handoff against the actual 4.9 boot DTB/DTBO. The available 4.9 runtime mode string does not provide enough data to safely rewrite timing.
+- [ ] On-device cold boot, panel illumination, touch, DT2W, suspend/resume and stability remain unverified. Run #45 success proves compilation/artifact creation only.
