@@ -196,3 +196,10 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Full LLVM 23.1.8 `Image.gz dtbs` CI validation for this change is pending.
 - [ ] Hardware validation of Tianma shutdown/restart, panel wake, and suspend/resume remains pending.
 - [ ] This is shutdown error reporting/propagation hardening; it does not change panel timing, init command sequence, or claim to fix a POCO-logo boot hang.
+
+## NT36672A shutdown error propagation (2026-12-22)
+
+- [x] Found that NT36672A `.unprepare()` logged failures from the panel-off command sequence, DCS display-off, and sleep-mode commands, but later overwrote the error variable and returned only the regulator power-off result. This hid DSI shutdown failures from DRM callers.
+- [x] Updated `.unprepare()` to preserve and return the first failure while still attempting all remaining shutdown operations and powering the panel rails down. Regulator-disable failure is returned when no earlier DSI failure occurred. Commit: `02bd615449a8b93b9e13ccd2380b2c29cbdee8f5`.
+- [ ] Full LLVM 23.1.8 `Image.gz dtbs` CI validation for this change is pending.
+- [ ] This is shutdown error-reporting hardening; it does not establish or guarantee successful cold boot or resolve the open Tianma pixel-clock comparison.
