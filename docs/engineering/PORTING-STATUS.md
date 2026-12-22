@@ -130,3 +130,7 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Run CI against the latest EBBG shutdown-path change; confirm no compiler or build regression.
 - [ ] Display mode/timing validation remains open: Tianma's current 161331 kHz declaration still differs from the user-reported known-good 4.9 mode 147160 kHz. No timing change is justified without the exact 4.9 source/DTB comparison.
 - [ ] Actual hardware checks remain pending for both panels, backlight, touch, suspend/resume and wake gesture. CI compilation is not proof of boot or functional display/touch.
+
+
+- [x] Review correction: the first shutdown-path patch used a literal escaped backslash in the new log format strings. Corrected both format strings to normal C newline escapes in commit `bbf52e9645e923f38feaa021c233f281c3ceb279`; the prior run #42 targets the pre-correction commit and is not final validation.
+- [ ] Run CI for corrected shutdown-path source (commit `bbf52e9645e923f38feaa021c233f281c3ceb279`).
