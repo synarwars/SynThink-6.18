@@ -108,5 +108,5 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 
 - [x] Found a real cleanup defect in the NT36672A/Tianma panel driver's `.prepare()` error path: after regulator enable succeeded, a DSI command failure asserted reset but did not disable `vddio`, `vddpos`, and `vddneg`. Updated the error path to call the existing `nt36672a_panel_power_off()` helper so reset is asserted and the panel rails are released.
 - [x] Found the same class of defect in EBBG FT8719 `.prepare()`: a failed DSI init asserted reset but left the three panel supplies enabled. Added `regulator_bulk_disable()` after asserting reset.
-- [ ] Run CI against both panel-driver cleanup changes; confirm compiler warnings/errors and DTB/kernel build.
+- [ ] Run CI against both panel-driver cleanup changes; confirm compiler warnings/errors and DTB/kernel build. The previous workflow path filter omitted `drivers/gpu/drm/panel/**`; added this path in commit `628150558fa16e0f90f81956892feb698fc070e0` so subsequent panel changes trigger the full build.
 - [ ] Hardware validation remains required for both panels. This cleanup change does not establish correct timing, successful DSI initialization, display output, or bootability.
