@@ -194,6 +194,22 @@ jobs:
           grep -qx '# CONFIG_KSU_TRACEPOINT_HOOK is not set' out/.config
           grep -qx '# CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK is not set' out/.config
           grep -qx '# CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK is not set' out/.config
+          echo "=== Validate BakaSU native faccessat manual-hook call sites ==="
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          source = Path("fs/open.c").read_text()
+          checks = (
+              (r"SYSCALL_DEFINE3\\(faccessat,.*?\\n\\}", "ksu_handle_faccessat(&dfd, &filename, &mode, NULL);"),
+              (r"SYSCALL_DEFINE4\\(faccessat2,.*?\\n\\}", "ksu_handle_faccessat(&dfd, &filename, &mode, &flags);"),
+          )
+          for pattern, expected in checks:
+              match = re.search(pattern, source, re.S)
+              if not match or expected not in match.group(0):
+                  raise SystemExit(f"Missing or malformed manual hook: {expected}")
+              print(f"PASS: {expected}")
+          PY
           grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' out/.config
           echo "=== Build SELinux first and expose its generated headers to BakaSU ==="
           grep -qx "CONFIG_SECURITY_SELINUX=y" out/.config
