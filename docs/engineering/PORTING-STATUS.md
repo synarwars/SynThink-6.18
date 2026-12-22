@@ -108,5 +108,15 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 
 - [x] Found a real cleanup defect in the NT36672A/Tianma panel driver's `.prepare()` error path: after regulator enable succeeded, a DSI command failure asserted reset but did not disable `vddio`, `vddpos`, and `vddneg`. Updated the error path to call the existing `nt36672a_panel_power_off()` helper so reset is asserted and the panel rails are released.
 - [x] Found the same class of defect in EBBG FT8719 `.prepare()`: a failed DSI init asserted reset but left the three panel supplies enabled. Added `regulator_bulk_disable()` after asserting reset.
-- [ ] Run CI against both panel-driver cleanup changes; confirm compiler warnings/errors and DTB/kernel build. The previous workflow path filter omitted `drivers/gpu/drm/panel/**`; added this path in commit `628150558fa16e0f90f81956892feb698fc070e0` so subsequent panel changes trigger the full build.
+- [x] Run #39 (workflow run `51186058389`, commit `628150558fa16e0f90f81956892feb698fc070e0`) passed after the initial panel cleanup changes. The log confirms the full `Image.gz dtbs` build command and non-empty assertions for both EBBG and Tianma DTBs; artifact ID `17600443420`, SHA-256 `bc9d97585b4e6aa09ecc1f557a543b02ed3133174785975065dc1d904d85dad6`.
+- [x] Follow-up regulator error-path review: NT36672A now returns immediately if `regulator_bulk_enable()` fails, avoiding an extra disable after the regulator API has already rolled back partial enables. EBBG now logs a regulator-disable failure during DSI-init cleanup rather than silently discarding it.
+- [ ] Run CI against these follow-up error-path refinements; confirm compiler warnings/errors and DTB/kernel build.
 - [ ] Hardware validation remains required for both panels. This cleanup change does not establish correct timing, successful DSI initialization, display output, or bootability.
+
+
+## Follow-up regulator error-path review (2026-12-22)
+
+- [x] NT36672A: separated regulator-enable failure from DSI-command failure. A failed `regulator_bulk_enable()` returns directly; the cleanup path is only used after successful rail enable, preventing an unbalanced extra bulk-disable call.
+- [x] EBBG FT8719: cleanup still asserts reset and attempts to disable all panel supplies; any disable failure is now emitted with `dev_err()` while preserving the original DSI initialization error as the function return.
+- [ ] Re-run the full LLVM 23.1.8 `Image.gz dtbs` CI after these latest source changes.
+- [ ] Timing comparison with the exact known-good 4.9 Tianma panel driver / DTB is still open. No timing values were changed.
