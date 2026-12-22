@@ -125,13 +125,13 @@ static int ebbg_ft8719_unprepare(struct drm_panel *panel)
 
 	ret = ebbg_ft8719_off(ctx);
 	if (ret < 0)
-		dev_err(panel->dev, "failed to send panel-off commands: %d\\n", ret);
+		dev_err(panel->dev, "failed to send panel-off commands: %d\n", ret);
 
 	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
 	disable_ret = regulator_bulk_disable(ARRAY_SIZE(ctx->supplies),
 					     ctx->supplies);
 	if (disable_ret)
-		dev_err(panel->dev, "failed to disable panel supplies: %d\\n",
+		dev_err(panel->dev, "failed to disable panel supplies: %d\n",
 			disable_ret);
 
 	return ret < 0 ? ret : disable_ret;
