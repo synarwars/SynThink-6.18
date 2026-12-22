@@ -115,45 +115,45 @@ static int nt36672a_panel_power_off(struct drm_panel *panel)
 static int nt36672a_panel_unprepare(struct drm_panel *panel)
 {
 	struct nt36672a_panel *pinfo = to_nt36672a_panel(panel);
-	int ret, err;
+	int ret, first_err = 0;
 
-	/* Send vendor-specific panel-off commands first. */
+	/* send off cmds */
 	ret = nt36672a_send_cmds(panel, pinfo->desc->off_cmds,
 				 pinfo->desc->num_off_cmds);
-	if (ret < 0)
+	if (ret < 0) {
 		dev_err(panel->dev, "failed to send DCS off cmds: %d\n", ret);
+		first_err = ret;
+	}
 
-	err = mipi_dsi_dcs_set_display_off(pinfo->link);
-	if (err < 0) {
-		dev_err(panel->dev, "set_display_off cmd failed ret = %d\n",
-			err);
-		if (!ret)
-			ret = err;
+	ret = mipi_dsi_dcs_set_display_off(pinfo->link);
+	if (ret < 0) {
+		dev_err(panel->dev, "set_display_off cmd failed ret = %d\n", ret);
+		if (!first_err)
+			first_err = ret;
 	}
 
 	/* 120ms delay required here as per DCS spec */
 	msleep(120);
 
-	err = mipi_dsi_dcs_enter_sleep_mode(pinfo->link);
-	if (err < 0) {
-		dev_err(panel->dev, "enter_sleep cmd failed ret = %d\n", err);
-		if (!ret)
-			ret = err;
+	ret = mipi_dsi_dcs_enter_sleep_mode(pinfo->link);
+	if (ret < 0) {
+		dev_err(panel->dev, "enter_sleep cmd failed ret = %d\n", ret);
+		if (!first_err)
+			first_err = ret;
 	}
 
 	/* 0x3C = 60ms delay */
 	msleep(60);
 
-	err = nt36672a_panel_power_off(panel);
-	if (err < 0) {
-		dev_err(panel->dev, "power_off failed ret = %d\n", err);
-		if (!ret)
-			ret = err;
+	ret = nt36672a_panel_power_off(panel);
+	if (ret < 0) {
+		dev_err(panel->dev, "power_off failed ret = %d\n", ret);
+		if (!first_err)
+			first_err = ret;
 	}
 
-	return ret;
+	return first_err;
 }
-
 static int nt36672a_panel_power_on(struct nt36672a_panel *pinfo)
 {
 	int ret;
