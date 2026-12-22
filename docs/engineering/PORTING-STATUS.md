@@ -619,3 +619,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Continue boot-chain investigation: compare known-good Android 13 boot image header/page size/cmdline/DTB placement and separate DTBO contents before producing any flashable boot image.
 - [ ] Resolve the known-good Tianma mode discrepancy (runtime-reported 147160 kHz versus current source mode 161331 kHz) against the legacy panel driver/DTB before changing panel timing.
 - [ ] Continue BakaSU semantic review beyond static hook-presence checks; verify compat syscall behavior, hook argument mutation/return handling, and runtime behavior after first boot.
+
+
+## CI #67 artifact-relative manifest verification (2026-12-22)
+
+- [x] Run #67 (workflow run `51199383721`, commit `5758271dc795837ddd2640775cf06a424433c7e7`) completed successfully.
+- [x] Downloaded artifact `17607053618` (17,443,306 bytes) and confirmed the manifest now names artifact-root-relative paths for `Image.gz`, both DTBs, `.config`, and `System.map`.
+- [x] Independently recomputed all five SHA-256 hashes from the downloaded ZIP; all five match the manifest. The archive contains exactly the expected five payload files plus the manifest.
+- [x] Added an in-workflow pre-upload validation step (commit `70c9da2512e0b0501d2bccebcba2d9a0ca385a86`) that checks each of the five manifest paths exists under `out/`, recalculates its SHA-256, and fails the job if any path/hash differs or the count is not five.
+- [ ] Validate this new pre-upload manifest self-check in CI #68 and independently inspect the next uploaded artifact.
+- [ ] Build a bootable Android boot image only after the known-good boot header, command line, DTB/DTBO and AVB layout have been compared; current artifact remains kernel payload + standalone DTBs, not flashable.
+- [ ] Continue source-level BakaSU semantic review and Android 13 compatibility validation; no on-device root/boot result is claimed.
