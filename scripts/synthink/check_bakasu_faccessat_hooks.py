@@ -144,6 +144,53 @@ def main() -> int:
 
 
 
+    # AArch32 path-based stat variants use compat wrappers or the legacy
+    # stat64 entry points; all must apply the same BakaSU path rewrite.
+    for name in ("newstat", "newlstat", "newfstatat"):
+        body = function_body(
+            Path("fs/stat.c").read_text(encoding="utf-8"),
+            r"COMPAT_SYSCALL_DEFINE" + ("4" if name == "newfstatat" else "2") +
+            r"\s*\(\s*" + name + r"\s*,",
+            "compat " + name,
+        )
+        require_call(
+            body,
+            r"ksu_handle_stat\s*\(\s*&dfd\s*,\s*&filename\s*,\s*&(?:flags|flag)\s*\)",
+            "compat " + name,
+        )
+    stat_source = Path("fs/stat.c").read_text(encoding="utf-8")
+    for name in ("stat64", "lstat64"):
+        body = syscall_body(stat_source, name, 2)
+        require_call(
+            body,
+            r"ksu_handle_stat\s*\(\s*&dfd\s*,\s*&filename\s*,\s*&flags\s*\)",
+            name,
+        )
+        require_call(
+            body,
+            r"vfs_fstatat\s*\(\s*dfd\s*,\s*filename\s*,\s*&stat\s*,\s*flags\s*\)",
+            name + " adjusted-argument forwarding",
+        )
+
+    # AArch32 execve/execveat must flow through compat argument wrappers
+    # into do_execveat_common(), where the pre/post Manual Hooks live.
+    compat_execve = function_body(
+        exec_source, r"COMPAT_SYSCALL_DEFINE3\s*\(\s*execve\s*,", "compat execve"
+    )
+    require_call(compat_execve, r"compat_do_execve\s*\(", "compat execve")
+    compat_execveat = function_body(
+        exec_source, r"COMPAT_SYSCALL_DEFINE5\s*\(\s*execveat\s*,", "compat execveat"
+    )
+    require_call(compat_execveat, r"compat_do_execveat\s*\(", "compat execveat")
+    compat_execve_common = function_body(
+        exec_source, r"static\s+int\s+compat_do_execve\s*\(", "compat_do_execve"
+    )
+    require_call(compat_execve_common, r"do_execveat_common\s*\(", "compat_do_execve common route")
+    compat_execveat_common = function_body(
+        exec_source, r"static\s+int\s+compat_do_execveat\s*\(", "compat_do_execveat"
+    )
+    require_call(compat_execveat_common, r"do_execveat_common\s*\(", "compat_do_execveat common route")
+
     # Verify the remaining Manual Hook call sites in their owning functions.
     exec_source = Path("fs/exec.c").read_text(encoding="utf-8")
     exec_body = function_body(
