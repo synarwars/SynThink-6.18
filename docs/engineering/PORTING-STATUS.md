@@ -373,3 +373,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] CI for commit `4d1e4e1` must pass before marking the new `faccessat2` call site build-verified.
 - [ ] Review whether the BakaSU handler's flag handling and compat syscall coverage require further changes; do not assume hook presence alone proves runtime behavior.
 - [ ] Build artifact is not a flashable boot image. Boot header/DTBO/vbmeta packaging and on-device boot/display/touch remain unverified.
+
+
+## CI #54 — faccessat2 hook validation (2026-12-22)
+
+- [x] Confirmed the current `fs/open.c` source now calls `ksu_handle_faccessat(&dfd, &filename, &mode, &flags)` from `SYSCALL_DEFINE4(faccessat2)`; the earlier ledger statement that faccessat2 had no hook is superseded by commit `4d1e4e153cbce1d55650ed2a51d5458abe9fa81c`.
+- [x] The hook receives the syscall's actual flags pointer; this preserves the distinction between `faccessat` (NULL flags) and `faccessat2` (user-supplied flags) at the call site.
+- [ ] CI #54 (run `51195442280`, job `158124883256`, commit `4d1e4e153cbce1d55650ed2a51d5458abe9fa81c`) is running. Wait for the full compile, DTB checks, and artifact upload before marking this call-site change build-verified.
+- [ ] Still pending: inspect the pinned BakaSU handler implementation for flag semantics and audit 32-bit compat syscall routing. Presence of a call site is not proof of correct runtime behavior.
+- [ ] Still pending: inspect the contents and per-file hashes of CI #53's artifact; verify Android boot-image/DTBO/vbmeta packaging and on-device boot/display/touch separately.
