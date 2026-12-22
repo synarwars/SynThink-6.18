@@ -39,10 +39,13 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - [x] Enabled the missing `CONFIG_SECURITY_NETWORK=y` prerequisite (commit `241c864a5bf86c0785cd930fb5e63a7328435bb8`).
 - [x] Run #35 confirmed SELinux survives `olddefconfig`; LLVM 23.1.8 and all device/BakaSU/DRM/panel/touch config assertions passed.
 - [x] Run #35 showed `security/selinux/selinux.o` is not a valid top-level target (`No rule to make target`). Inspection of `security/selinux/Makefile` confirmed `genheaders` is a host program and its command generates both `flask.h` and `av_permissions.h`.
-- [ ] Run #36 must build `security/selinux/genheaders`, execute it to create both generated headers, then compile BakaSU preinit and full `Image.gz`/DTBs.
+- [x] Run #36 passed LLVM installation, compiler identity/AArch64 probe, and all final device/BakaSU/DRM/panel/touch configuration assertions; it failed because `security/selinux/genheaders` is not exposed as a top-level Kbuild target.
+- [x] Inspected `security/selinux/Makefile` and `genheaders.c`; confirmed the host generator only needs the SELinux include directory and writes both generated headers.
+- [ ] Run #37 must verify direct host compilation of `security/selinux/genheaders.c`, generation of `flask.h` and `av_permissions.h`, then continue through BakaSU preinit and the full kernel/DTB build.
 - [ ] Full BakaSU-enabled ARM64 `Image.gz` and both EBBG/Tianma DTBs must compile successfully.
 - [ ] Verify `manual_hook_check.mk` executes and reports no missing/incompatible hook sites.
-- [x] Static source scan confirms the pinned BakaSU checker’s required hook tokens exist in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, `fs/read_write.c`, `kernel/reboot.c`, and `kernel/sys.c`; this is token-presence evidence only, not proof that hook semantics or signatures are correct.\n- [ ] Finish semantic review of remaining hook edge cases (including `faccessat2`) and run the actual BakaSU `manual_hook_check.mk` during Kbuild.
+- [x] Static source scan confirms the pinned BakaSU checker’s required hook tokens exist in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, `fs/read_write.c`, `kernel/reboot.c`, and `kernel/sys.c`; this is token-presence evidence only, not proof that hook semantics or signatures are correct.
+- [ ] Finish semantic review of remaining hook edge cases (including `faccessat2`) and run the actual BakaSU `manual_hook_check.mk` during Kbuild.
 - [ ] Validate final merged configuration against the target ROM/device requirements.
 
 ## Device validation and packaging — pending
@@ -69,7 +72,9 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - Commit `d448dc2133a1b91b32878b14bd664a90690cf211` changed the workflow to build `security/selinux/selinux.o` and expose `out/security/selinux` through `KCFLAGS`.
 - Run #34 passed toolchain installation and device/BakaSU/DRM/panel/touch assertions, but `olddefconfig` dropped `CONFIG_SECURITY_SELINUX=y` because `CONFIG_SECURITY_NETWORK` was unset. The required network security hook option was enabled in the device fragment (commit `241c864a5bf86c0785cd930fb5e63a7328435bb8`).
 - Run #35 (workflow commit preceding this fix) passed LLVM 23.1.8, compiler identity/AArch64 probe, final merged config including SELinux, BakaSU, DRM MSM, both panels, and NVT/FTS touch assertions. It failed only because `security/selinux/selinux.o` is not a valid direct top-level target. No Image.gz or DTBs were produced.
-- Workflow commit `c381a6551a1838214efddd70ddb736979b5b584f` now builds the `security/selinux/genheaders` host tool and executes it to create both generated SELinux headers before the main kernel build; Run #36 is pending.
+- Workflow commit `c381a6551a1838214efddd70ddb736979b5b584f` attempted the `security/selinux/genheaders` Kbuild target; Run #36 disproved that target.
+- Run #36 (commit `c381a6551a1838214efddd70ddb736979b5b584f`) passed LLVM/toolchain and all final configuration assertions, then failed with `No rule to make target 'security/selinux/genheaders'`. It did not generate SELinux headers or compile kernel objects/DTBs.
+- Commit `4585bec111f161d87e9d800e4a4df8b738214b57` replaces the invalid Kbuild target with direct host compilation of `security/selinux/genheaders.c` using the SELinux include directory, then executes the generator for both headers. Run #37 will validate this path.
 - A pinned-source semantic review verified the Manual Hook function prototypes and key call placement for sys_read, setresuid, execveat/post_execveat, faccessat, stat return hooks, and reboot. `faccessat2` remains an explicit review item; no speculative patch was made.
 
 ## Evidence rule
