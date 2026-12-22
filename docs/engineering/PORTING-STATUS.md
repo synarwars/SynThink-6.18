@@ -667,3 +667,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Confirm the new `access`-table regression guard in the next CI run.
 - [ ] Continue compat-specific BakaSU stat/exec semantic review and resolve boot-chain/DTB selection and Tianma timing discrepancy before any flashable package is produced.
 - [ ] On-device boot, display, touch, suspend/resume, and BakaSU runtime validation remain untested. The CI artifact is a kernel image plus standalone DTBs, not a boot.img or recovery-flashable ZIP.
+
+
+## BakaSU execveat post-hook control-flow review (2026-12-22)
+
+- [x] Re-read the actual `do_execveat_common()` implementation in the current tree after CI #68. The pre-hook runs after the `IS_ERR(filename)` guard and before argument counting / binary preparation, allowing BakaSU to adjust fd, filename, argv, envp and flags before execution.
+- [x] Confirmed the post-hook is reached through the shared `out_ret` path after `bprm_execve()` and after the ordinary pre-execution failure paths that set `retval` (including allocation and argument-copy failures). It receives the final `retval` pointer.
+- [x] Confirmed the early `IS_ERR(filename)` return occurs before either Manual Hook; this path has no valid `struct filename *` to pass to the hook and is intentionally not treated as a missing post-hook call.
+- [ ] Continue semantic review against the exact pinned BakaSU implementation for hook return-value conventions, pointer lifetime/ownership after filename or argument rewriting, and compat-specific exec/stat routing. Static source placement is not runtime proof.
+- [ ] No source change was made in this review; do not claim the remaining semantic/compat review is complete.
