@@ -480,3 +480,10 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] CI #62 (run `51196825043`, commit `3f47417c3897`) is currently in progress; its hook-audit step and full compile/artifact stages have not yet been reported as completed.
 - [ ] Remaining BakaSU work: green CI for the final static checker, then runtime tests for su-path rewrite and native/AArch32 callers.
 - [ ] Remaining device work: resolve panel clock discrepancy against the actual known-good 4.9 runtime, produce boot image + DTBO package with verified header/partition compatibility, and test boot/display/touch on device. No current artifact is a flashable Android boot image.
+
+
+## CI #55 final configuration audit (2026-12-22)
+
+- [x] Inspected the actual archived `.config` rather than relying only on workflow grep output. Confirmed `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, `CONFIG_KALLSYMS_ALL=y`, `CONFIG_SECURITY_SELINUX=y`, `CONFIG_DRM_MSM=y`, both panel drivers built-in, and both configured touch drivers built-in.
+- [x] Confirmed the intended hook mode: tracepoint hook disabled, SUSFS disabled, automatic setuid/initrc LSM hooks disabled for Linux 6.18, and automatic input-handler hook enabled.
+- [ ] CI #62 static BakaSU syscall audit has passed; full compiler/build/artifact stages remain in progress at the latest poll. No compile result is claimed yet.
