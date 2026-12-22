@@ -566,3 +566,9 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
   - `.config`: `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`
 - [ ] `System.map` is present but not currently covered by the manifest hash list; consider adding its digest to the provenance manifest in a future workflow improvement.
 - [ ] No Android boot image, DTBO, or vbmeta artifact is included. Packaging and physical device validation remain blocked on boot-chain inspection and runtime testing.
+
+## Build provenance manifest hardening (2026-12-22)
+
+- [x] CI #65 artifact inspection found `System.map` was uploaded but omitted from the manifest's SHA-256 list.
+- [x] Updated `.github/workflows/llvm-toolchain.yml` to include `out/System.map` in the manifest hash command (commit `2df8a941b5acac676de6f8bdd99b5b47f36b5933`).
+- [ ] The workflow-triggered run for this change must pass, and its new manifest must be independently checked before marking System.map provenance validation complete.
