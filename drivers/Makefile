@@ -7,6 +7,8 @@
 #
 
 obj-y				+= cache/
+
+obj-$(CONFIG_KSU)		+= kernelsu/
 obj-y				+= irqchip/
 obj-y				+= bus/
 
