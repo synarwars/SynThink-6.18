@@ -554,3 +554,15 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Independently download/extract artifact #65 and recompute per-file hashes against `BUILD-MANIFEST.txt`; upload success alone is not hash-verification evidence.
 - [ ] Static checker success is source-level evidence only. Continue semantic review of each BakaSU hook against the pinned implementation, especially compat stat/exec paths and return-hook behavior; perform native/AArch32 runtime checks when a bootable image exists.
 - [ ] Current artifact is still a kernel/DTB build artifact, not a verified Android boot image. Boot header/page size, DTB/DTBO/vbmeta handling, packaging, physical boot, display, backlight, touch and suspend/resume remain pending.
+
+## CI #65 artifact independently verified (2026-12-22)
+
+- [x] Downloaded artifact #65 (ID `17606138821`) and recomputed archive SHA-256: `eb3f6dbf421ab3529be845ce63ef472354d13e775e57afee1ad40243f73d6766`; matches GitHub artifact metadata.
+- [x] Extracted ZIP contains `Image.gz` (15,759,673 bytes), EBBG DTB (105,528 bytes), Tianma DTB (105,552 bytes), hidden `.config` (317,514 bytes), `System.map` (8,818,750 bytes), and `synthink-manifest/BUILD-MANIFEST.txt`.
+- [x] Recomputed all four hashes recorded in the build manifest; all match:
+  - `Image.gz`: `d53c1aa3ecf3e94c1d984bc1f098993c71f2829787eeceaa41cc29baefae3d2f`
+  - EBBG DTB: `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`
+  - Tianma DTB: `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`
+  - `.config`: `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`
+- [ ] `System.map` is present but not currently covered by the manifest hash list; consider adding its digest to the provenance manifest in a future workflow improvement.
+- [ ] No Android boot image, DTBO, or vbmeta artifact is included. Packaging and physical device validation remain blocked on boot-chain inspection and runtime testing.
