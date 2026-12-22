@@ -124,6 +124,10 @@ def main() -> int:
     )
     access_body = syscall_body(source, "access", 2)
     require(
+        re.search(r"\\{\\s*int\\s+dfd\\s*=\\s*AT_FDCWD\\s*;\\s*#ifdef\\s+CONFIG_KSU_MANUAL_HOOK", access_body) is not None,
+        "access syscall must initialize dfd outside CONFIG_KSU_MANUAL_HOOK",
+    )
+    require(
         re.search(r"ksu_handle_faccessat\s*\(\s*&dfd\s*,\s*&filename\s*,\s*&mode\s*,\s*NULL\s*\)", access_body) is not None,
         "access syscall does not invoke BakaSU handler with AT_FDCWD and NULL flags",
     )
