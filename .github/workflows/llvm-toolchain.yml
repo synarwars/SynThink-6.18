@@ -20,6 +20,9 @@ on:
       - "kernel/sys.c"
       - "scripts/synthink/**"
       - "arch/arm64/configs/**"
+      - "arch/arm64/kernel/sys32.c"
+      - "arch/arm64/tools/syscall_32.tbl"
+      - "arch/arm64/tools/syscall_64.tbl"
       - "arch/arm64/boot/dts/qcom/**"
       - "Makefile"
 
