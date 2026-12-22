@@ -189,7 +189,7 @@ jobs:
           grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' out/.config
           echo "=== Build SELinux first and expose its generated headers to BakaSU ==="
           grep -qx "CONFIG_SECURITY_SELINUX=y" out/.config
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" security/selinux/
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" security/selinux/selinux.o
           test -s out/security/selinux/flask.h
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz dtbs
           test -s out/arch/arm64/boot/Image.gz
