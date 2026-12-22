@@ -414,7 +414,7 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Confirmed the pinned BakaSU syscall-hook manager registers native `__NR_faccessat` and AArch32 compat `faccessat`; its syscall-dispatch list does not separately register `faccessat2`. The direct manual call in `fs/open.c` is therefore an additional call path, not evidence that the BakaSU syscall dispatcher itself hooks `faccessat2`.
 - [ ] Still pending: inspect the actual `ksu_handle_faccessat` implementation and verify whether its optional `flags` pointer is intentionally consumed or ignored; test `AT_EACCESS`, `AT_SYMLINK_NOFOLLOW`, and invalid flag behavior against native and compat callers.
 - [ ] Still pending: verify AArch32 compat `faccessat2` routing on arm64; the current source audit has not yet established whether the compat syscall entry reaches the manual hook.
-- [ ] Still pending: CI #54 was cancelled by the newer workflow push; no successful build of the standalone `4d1e4e15` hook commit exists. CI #55 validates the later source state only if that commit is an ancestor (confirm ancestry before attributing validation).
+- [x] CI #54 itself was cancelled, but GitHub compare confirms `4d1e4e15` is the merge base/ancestor of CI #55 commit `bc4f76e5`; therefore CI #55 compiled the faccessat2 hook change together with the artifact fix.
 - [ ] Still pending: Android boot image + DTBO integration, bootloader selection/AVB compatibility, and on-device boot/display/touch validation.
 
 
