@@ -10,13 +10,19 @@ import re
 import sys
 
 
-def syscall_body(source: str, macro: str) -> str:
-    match = re.search(r"\b" + re.escape(macro) + r"\s*\(", source)
+def syscall_body(source: str, syscall: str, arity: int) -> str:
+    # Match the full SYSCALL_DEFINE<n>(name, ...) declaration rather than
+    # the bare syscall name, which also appears in comments and helper calls.
+    pattern = (
+        r"\\bSYSCALL_DEFINE" + str(arity) +
+        r"\\s*\\(\\s*" + re.escape(syscall) + r"\\s*,"
+    )
+    match = re.search(pattern, source)
     if not match:
-        raise ValueError(f"missing {macro}")
+        raise ValueError(f"missing SYSCALL_DEFINE{arity}({syscall}, ...)")
     brace = source.find("{", match.end())
     if brace < 0:
-        raise ValueError(f"missing body for {macro}")
+        raise ValueError(f"missing body for {syscall}")
     depth = 0
     for index in range(brace, len(source)):
         if source[index] == "{":
@@ -25,7 +31,7 @@ def syscall_body(source: str, macro: str) -> str:
             depth -= 1
             if depth == 0:
                 return source[brace + 1:index]
-    raise ValueError(f"unterminated body for {macro}")
+    raise ValueError(f"unterminated body for {syscall}")
 
 
 def require(condition: bool, message: str) -> None:
