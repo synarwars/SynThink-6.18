@@ -395,3 +395,11 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Artifact ZIP does not actually contain `.config`, although the manifest records its hash. Correct the workflow to publish `.config` as an artifact member (or explicitly remove the claim that it is included); preserve the manifest hash so configuration provenance remains auditable.
 - [ ] CI #54 remains the validation gate for the subsequent `faccessat2` source change; its result is not inferred from CI #53.
 
+
+
+## CI #55 — artifact configuration inclusion fix (2026-12-22)
+
+- [x] Identified why `.config` was absent from the CI #53 ZIP: GitHub Actions artifact upload excludes hidden files by default, while Kbuild writes the config as `out/.config`.
+- [x] Enabled `include-hidden-files: true` on the artifact upload step (commit `bc4f76e5c4157a2ab366c1e54c312ccd9de21b7e`). The upload path remains explicit; this change is intended to include the merged final config without changing kernel build inputs.
+- [ ] CI #55 (run `51195695715`, commit `bc4f76e5c4157a2ab366c1e54c312ccd9de21b7e`) is queued. Confirm the next artifact contains `.config` and that its SHA-256 matches the manifest.
+- [ ] CI #54 (run `51195442280`) is still listed as in progress at the time of this update; check whether it completes or is cancelled by the newer push. Do not infer its result.
