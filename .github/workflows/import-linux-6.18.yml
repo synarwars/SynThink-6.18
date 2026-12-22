@@ -42,7 +42,11 @@ jobs:
           curl --fail --location --retry 5 --retry-all-errors \
             "$SOURCE_URL" --output "/tmp/$ARCHIVE"
           test -s "/tmp/$ARCHIVE"
-          tar -tJf "/tmp/$ARCHIVE" | grep -q '^linux-6.18.70/Makefile$'
+          tar -tJf "/tmp/$ARCHIVE" > /tmp/linux-source-file-list.txt
+          grep -qx 'linux-6.18.70/Makefile' /tmp/linux-source-file-list.txt
+          grep -qx 'linux-6.18.70/README' /tmp/linux-source-file-list.txt
+          grep -qx 'linux-6.18.70/COPYING' /tmp/linux-source-file-list.txt
+          echo "Archive entries: $(wc -l < /tmp/linux-source-file-list.txt)"
           echo "Downloaded upstream Linux $LINUX_VERSION source archive."
 
       - name: Import the complete upstream source tree
