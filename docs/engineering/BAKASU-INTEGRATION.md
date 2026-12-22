@@ -54,3 +54,11 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - `faccessat2` is covered as an additional Linux 6.18 entry point; BakaSU's pinned handler does not consume its flags argument, and the original flags still reach `do_faccessat()`.
 - The expanded static checker now covers all current manual-hook families in their owning source files; its first CI execution is pending. Compat-specific stat/exec path review, artifact hash re-verification for CI #62, Android boot-image/DTBO packaging, and on-device boot/display/touch/BakaSU runtime tests remain pending.
 - No boot success or flash-ready package is claimed.
+
+
+## ARM64 access() syscall routing audit (2026-12-22)
+
+- [x] Checked both target syscall tables directly: `arch/arm64/tools/syscall_64.tbl` maps syscall 48 to `faccessat` and syscall 439 to `faccessat2`; `arch/arm64/tools/syscall_32.tbl` maps syscall 334 to `faccessat` and syscall 439 to `faccessat2`.
+- [x] Neither the native AArch64 nor AArch32 compat table exposes a syscall named `access`. The generic `SYSCALL_DEFINE2(access)` function in `fs/open.c` is therefore not a callable syscall entry for this target ABI; target userspace access checks route through the hooked `faccessat` entry (or `faccessat2`).
+- [x] Extended `scripts/synthink/check_bakasu_faccessat_hooks.py` to fail if either ARM64 syscall table starts exposing an unhooked `access` entry. This preserves the ABI-specific reason the generic helper is intentionally not hooked separately.
+- [ ] Confirm the new regression assertion in CI and keep runtime behavior testing on native/compat userspace pending until device boot.
