@@ -59,15 +59,15 @@ jobs:
           echo "=== Preinstalled compiler inventory ==="
           type -a clang clang++ ld.lld llvm-ar 2>/dev/null || true
           clang --version 2>/dev/null || true
-          dpkg-query -W -f='${binary:Package} ${Version}\n' 2>/dev/null | grep -Ei 'clang|llvm|lld' || true
+          dpkg-query -W -f='${binary:Package} ${Version}\\n' 2>/dev/null | grep -Ei 'clang|llvm|lld' || true
 
           mapfile -t OLD_LLVM_PACKAGES < <(
-            dpkg-query -W -f='${db:Status-Abbrev} ${binary:Package}\n' 2>/dev/null |
+            dpkg-query -W -f='${db:Status-Abbrev} ${binary:Package}\\n' 2>/dev/null |
             awk '$1 ~ /^ii/ {print $2}' |
             grep -E '^(clang(-[0-9]+)?(-.*)?|clang-tools(-[0-9]+)?(-.*)?|clang-tidy(-[0-9]+)?(-.*)?|clang-format(-[0-9]+)?(-.*)?|lld(-[0-9]+)?(-.*)?|llvm(-[0-9]+)?(-.*)?|libclang[^:]*|libllvm[0-9]+.*|liblldb[^:]*)' || true
           )
           if (("${#OLD_LLVM_PACKAGES[@]}" > 0)); then
-            printf 'Purging old compiler packages:\n%s\n' "${OLD_LLVM_PACKAGES[@]}"
+            printf 'Purging old compiler packages:\\n%s\\n' "${OLD_LLVM_PACKAGES[@]}"
             sudo apt-get purge -y "${OLD_LLVM_PACKAGES[@]}"
             sudo apt-get autoremove --purge -y
           else
@@ -78,7 +78,7 @@ jobs:
           sudo rm -f /usr/bin/clang* /usr/bin/ld.lld* /usr/bin/llvm-*
           sudo rm -f /usr/local/bin/clang* /usr/local/bin/ld.lld* /usr/local/bin/llvm-*
           hash -r
-          if dpkg-query -W -f='${db:Status-Abbrev} ${binary:Package}\n' 2>/dev/null |
+          if dpkg-query -W -f='${db:Status-Abbrev} ${binary:Package}\\n' 2>/dev/null |
              awk '$1 ~ /^ii/ {print $2}' |
              grep -Eq '^(clang(-[0-9]+)?(-.*)?|clang-tools(-[0-9]+)?(-.*)?|clang-tidy(-[0-9]+)?(-.*)?|clang-format(-[0-9]+)?(-.*)?|lld(-[0-9]+)?(-.*)?|llvm(-[0-9]+)?(-.*)?|libclang[^:]*|libllvm[0-9]+.*|liblldb[^:]*)'; then
             echo "ERROR: legacy Clang/LLVM packages remain installed."
@@ -138,9 +138,9 @@ jobs:
           grep -F "$LLVM_VERSION" /tmp/lld-version.txt
           llvm-ar --version
           clang --print-targets | grep -i aarch64
-          printf 'Active clang: %s\n' "$(command -v clang)"
-          printf 'Active linker: %s\n' "$(command -v ld.lld)"
-          printf 'int synthink_probe(void) { return 618; }\n' > /tmp/synthink-probe.c
+          printf 'Active clang: %s\\n' "$(command -v clang)"
+          printf 'Active linker: %s\\n' "$(command -v ld.lld)"
+          printf 'int synthink_probe(void) { return 618; }\\n' > /tmp/synthink-probe.c
           clang --target=aarch64-linux-gnu -O2 -c /tmp/synthink-probe.c -o /tmp/synthink-probe.o
           file /tmp/synthink-probe.o
 
@@ -167,7 +167,7 @@ jobs:
           scripts/kconfig/merge_config.sh -m -O out arch/arm64/configs/defconfig arch/arm64/configs/synthink_beryllium.config
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" olddefconfig
           echo "=== Final BakaSU / device configuration after olddefconfig ==="
-          grep -E '^(CONFIG_(KSU|KALLSYMS|DRM|BACKLIGHT|TOUCHSCREEN)|# CONFIG_KSU)' out/.config || true
+          grep -E '^(CONFIG_(KSU|KALLSYMS|DRM|BACKLIGHT|TOUCHSCREEN|QCOM_LLCC|QCOM_OCMEM)|# CONFIG_KSU)' out/.config || true
           echo "=== DRM_MSM tristate dependency inputs ==="
           grep -E '^(CONFIG_(ARCH_QCOM|COMMON_CLK|IOMMU_SUPPORT|OF|PM|QCOM_AOSS_QMP|QCOM_OCMEM|QCOM_LLCC|QCOM_COMMAND_DB|DRM_MSM))=' out/.config || true
           grep -qx 'CONFIG_KSU=y' out/.config
@@ -175,6 +175,8 @@ jobs:
           grep -qx 'CONFIG_KALLSYMS_ALL=y' out/.config
           grep -qx 'CONFIG_DRM=y' out/.config
           grep -qx 'CONFIG_BACKLIGHT_CLASS_DEVICE=y' out/.config
+          grep -qx 'CONFIG_QCOM_LLCC=y' out/.config
+          grep -qx 'CONFIG_QCOM_OCMEM=y' out/.config
           grep -qx 'CONFIG_DRM_MSM=y' out/.config
           grep -qx 'CONFIG_DRM_PANEL_EBBG_FT8719=y' out/.config
           grep -qx 'CONFIG_DRM_PANEL_NOVATEK_NT36672A=y' out/.config
