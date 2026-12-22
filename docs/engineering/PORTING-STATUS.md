@@ -590,3 +590,20 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Read the exact pinned `KernelSU/kernel/tools/manual_hook_check.mk` from BakaSU commit `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`. It requires `ksu_handle_faccessat` in `fs/open.c`, plus the existing setresuid, sys_read, execveat, stat and reboot hooks; it does not specify a separate `access` syscall hook.
 - [x] Confirmed the repository's hook audit is intentionally stricter than the upstream token-only check for faccessat/faccessat2: it checks call placement, pointer arguments, forwarding of adjusted flags, syscall table entries, and AArch32 shared-wrapper routing.
 - [ ] Runtime behavior of BakaSU manager/allowlist and root operations on the Android 13 ROM is not yet tested; static checks do not establish successful root operation on-device.
+
+
+## BakaSU access() alias coverage review (2026-12-22)
+
+- [x] Re-read the current Linux 6.18 `fs/open.c` access-family implementations rather than relying on token-presence checks.
+- [x] Confirmed `faccessat` and `faccessat2` invoke `ksu_handle_faccessat()` before entering `do_faccessat()`; the latter forwards the possibly adjusted pathname, dirfd, mode and flags.
+- [x] Confirmed the separate `SYSCALL_DEFINE2(access)` entry currently calls `do_faccessat(AT_FDCWD, filename, mode, 0)` directly and therefore does **not** pass through the BakaSU Manual Hook at the syscall entry.
+- [ ] Determine from the pinned BakaSU commit `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd` and its legacy integration whether `access()` is intentionally outside sucompat rewriting or whether this is a real coverage gap. Do not add a second hook or alter generic `do_faccessat()` until duplicate-call and credential/path semantics are checked.
+- [ ] If the pinned contract requires `access()` coverage, add a narrowly scoped manual hook and a dedicated checker assertion, then run full LLVM 23.1.8 CI. If it does not, document the intentional exclusion and add a regression assertion so the distinction stays explicit.
+- [ ] This is a source-level finding only; no runtime BakaSU behavior is claimed. Native/AArch32 runtime testing remains pending.
+
+## CI #66 provenance result (2026-12-22)
+
+- [x] CI #66 (run `51198264049`, commit `2df8a941b5acac676de6f8bdd99b5b47f36b5933`) completed successfully.
+- [x] Downloaded artifact `17605872530` and independently recomputed the five payload hashes; `Image.gz`, both Beryllium DTBs, `.config`, and `System.map` all match `BUILD-MANIFEST.txt` (details recorded in the preceding CI #66 entry).
+- [x] The workflow change that adds `System.map` to the manifest hash list is therefore validated by a successful build and matching artifact contents.
+- [ ] CI success and matching hashes do not validate Android boot-image/DTBO packaging or physical boot/display/touch behavior.
