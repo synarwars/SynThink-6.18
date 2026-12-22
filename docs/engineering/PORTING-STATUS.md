@@ -171,3 +171,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Obtain exact known-good 4.9 panel timing/DTB evidence before modifying the NT36672A pixel clock. The reported runtime mode string alone is insufficient to justify changing the mode.
 - [ ] Next source audit: verify complete DSI lane/format/mode flags, panel init command ordering, and backlight/DSI host graph against the known-good device tree. Then inspect boot image/DTBO packaging separately.
 - [ ] Device boot and actual display/backlight/touch/suspend-resume behavior remain unverified. Run #43 proves the source compiles and both DTBs are produced, not that the phone passes the POCO logo.
+
+## DSI host graph and lane audit (2026-12-22)
+
+- [x] Reviewed the common Beryllium DTS DSI host graph: `mdss_dsi0` and `mdss_dsi0_phy` are enabled; the panel node is connected to `mdss_dsi0_out` through reciprocal endpoints; the output declares data lanes <0 1 2 3>. Both FT8719 and NT36672A drivers configure four DSI lanes, so the lane count is consistent at source level.
+- [x] Confirmed common panel supply wiring: `vddio-supply` maps to the 1.8 V L14A regulator, `vddpos-supply` to LAB, and `vddneg-supply` to IBB. These names match both panel drivers' bulk regulator requests.
+- [x] Confirmed panel backlight is wired through the common `pmi8998_wled` backlight phandle. Actual WLED operation and brightness still require device validation.
+- [x] Confirmed the per-panel DTS overrides enable exactly one panel compatible and its corresponding touch compatible. Both touch nodes use IRQ GPIO 31, reset GPIO 32 active-low, I2C address 0x01 (Novatek) or 0x38 (FocalTech), and link back to the selected panel node.
+- [ ] DSI host graph and lane count are source-consistent, but this does not prove PHY clock rates, electrical lane mapping, panel command acceptance, backlight enable sequencing, or boot success. Those remain hardware/boot validation items.
+- [ ] Exact 4.9 display timing and boot-chain/DTBO comparison remain open. Do not change the current 6.18 timing based only on the 147160 runtime string.
