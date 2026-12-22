@@ -201,8 +201,8 @@ jobs:
 
           source = Path("fs/open.c").read_text()
           checks = (
-              (r"SYSCALL_DEFINE3\\(faccessat,.*?\\n\\}", "ksu_handle_faccessat(&dfd, &filename, &mode, NULL);"),
-              (r"SYSCALL_DEFINE4\\(faccessat2,.*?\\n\\}", "ksu_handle_faccessat(&dfd, &filename, &mode, &flags);"),
+              (r"SYSCALL_DEFINE3\(faccessat,.*?\n\}", "ksu_handle_faccessat(&dfd, &filename, &mode, NULL);"),
+              (r"SYSCALL_DEFINE4\(faccessat2,.*?\n\}", "ksu_handle_faccessat(&dfd, &filename, &mode, &flags);"),
           )
           for pattern, expected in checks:
               match = re.search(pattern, source, re.S)
