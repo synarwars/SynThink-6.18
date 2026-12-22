@@ -46,13 +46,13 @@ def main() -> int:
     )
     require(declaration is not None, "BakaSU faccessat handler declaration/signature missing")
 
-    faccessat = syscall_body(source, "SYSCALL_DEFINE3(faccessat")
+    faccessat = syscall_body(source, "faccessat", 3)
     require(
         re.search(r"ksu_handle_faccessat\s*\(\s*&dfd\s*,\s*&filename\s*,\s*&mode\s*,\s*NULL\s*\)", faccessat) is not None,
         "faccessat syscall does not invoke BakaSU handler with NULL flags",
     )
 
-    faccessat2 = syscall_body(source, "SYSCALL_DEFINE4(faccessat2")
+    faccessat2 = syscall_body(source, "faccessat2", 4)
     require(
         re.search(r"ksu_handle_faccessat\s*\(\s*&dfd\s*,\s*&filename\s*,\s*&mode\s*,\s*&flags\s*\)", faccessat2) is not None,
         "faccessat2 syscall does not invoke BakaSU handler with its flags pointer",
