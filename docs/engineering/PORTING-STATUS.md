@@ -1784,3 +1784,13 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [x] Root cause is missing CoreSight framework in the experiment config, not a KGSL C compilation error. Enabled `CONFIG_CORESIGHT=y` on the existing `kgsl-port-experiment` branch (commit `8814120a98cd4b11e4b96037aeedbb0f635405b4`).
 - [ ] Re-run combined KGSL + DRM MSM link. Keep KGSL out of main until complete link and subsequent runtime ownership/ABI checks pass.
 - [ ] No boot image or device boot evidence; POCO logo -> bootanimation -> homescreen remains unverified.
+
+
+## 2026-12-23 — CI #180 successful combined link; boot gate still open
+
+- [x] CI #180 (run `51266238703`, experiment commit `8814120a98cd4b11e4b96037aeedbb0f635405b4`) passed end-to-end. Enabling `CONFIG_CORESIGHT=y` resolved the CI #179 undefined CoreSight symbols.
+- [x] Combined kernel link passed with KGSL and DRM MSM symbols present; final `Image.gz`, EBBG/Tianma DTBs, `.config`, `System.map` and build manifest were uploaded as artifact `SynThink-6.18-beryllium-8814120a98cd4b11e4b96037aeedbb0f635405b4`.
+- [x] Static DTB checks passed for both panel/touch variants. This does not prove the device's actual panel variant or runtime display/touch behavior.
+- [ ] KGSL/DRM GPU-node single-owner binding, DRM DPU/DSI behavior with Adreno GPU registration skipped, KGSL GMU/ZAP firmware resolution, exact Beryllium OPP/bandwidth values, Android KGSL ioctl ABI and GPU HAL remain unvalidated.
+- [ ] The artifact is not a boot.img or flashable recovery ZIP. No physical boot test exists; reaching Android bootanimation and homescreen is not yet proven. Preserve the known-good 4.9 rollback path.
+- [ ] Continue on the existing experiment branch only; do not create branches, merge KGSL into main, or flash the experiment before the runtime and boot-chain gates pass. Progress details are maintained in `docs/engineering/`, not README.
