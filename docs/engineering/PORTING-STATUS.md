@@ -14,7 +14,7 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - [x] LLVM 23.1.8 previously passed version, linker, AArch64 target, generic ARM64 defconfig and prepare checks (Run #15); this did not compile the device kernel.
 - [x] Beryllium common DTS and EBBG/Tianma panel DTS files are present; both DTB targets are listed in the Qualcomm DTS Makefile.
 - [x] User-provided device partition/mount baseline is recorded in `docs/engineering/DEVICE-BASELINE.md`.
-- [x] BakaSU submodule is pinned to `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`; `drivers/kernelsu` links to `../KernelSU/kernel`.
+- [x] BakaSU submodule is pinned to the exact official v1.0.0 release commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; `drivers/kernelsu` links to `../KernelSU/kernel`. Older historical CI entries used a pre-release pin and must not be treated as v1.0.0 evidence.
 - [x] BakaSU Kconfig/Makefile integration is present.
 - [x] Manual Hook call sites are present in `fs/stat.c`, `fs/exec.c`, `fs/open.c`, `fs/read_write.c`, `kernel/reboot.c`, and `kernel/sys.c`; automatic input-handler hook is selected.
 - [x] EBBG/Novatek panel drivers and EDT FTS/NVT touch drivers are present in the source.
@@ -943,3 +943,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Re-reviewed `COMPAT_SYSCALL_DEFINE2(newfstat)` in `fs/stat.c`: it obtains native kernel metadata in `struct kstat` but copies to userspace as `struct compat_stat` through `cp_compat_stat()`.
 - [ ] Do not pass `struct compat_stat __user *` to `ksu_handle_newfstat_ret()` or `ksu_handle_fstat64_ret()`; those hooks are for different userspace layouts. A proper compat-aware return handler or a verified BakaSU-supported alternative is still required before claiming full legacy AArch32 fstat coverage.
 - [ ] Next engineering task: trace the v1.0.0 `sucompat`/stat hiding behavior and design a layout-correct compat return hook with regression checks, then rebuild CI.
+
+
+## CI #88 and compat-stat semantic follow-up (2026-12-23)
+
+- [x] CI #88 (run `51208977901`, commit `f27c35345f2d3be1d3f1e4cdb9562a4fbf73fcb2`) completed successfully. Every job step passed: corrected AArch32 compat-stat regression checker, removal of preinstalled distro Clang/LLVM, official LLVM 23.1.8 installation and AArch64 compiler verification, final ARM64/Beryllium/BakaSU config assertions, full `Image.gz dtbs` build, DTB identity/panel checks, manifest hash checks and artifact publication.
+- [x] CI #88 validates that `COMPAT_SYSCALL_DEFINE2(newfstat)` continues to copy metadata with `cp_compat_stat()` and is not accidentally wired to native `ksu_handle_newfstat_ret()` or stat64 return handlers. This is a regression guard; it intentionally does not add an ABI-incompatible cast or claim compat fstat hiding is implemented.
+- [x] Reviewed exact BakaSU v1.0.0 `kernel/feature/sucompat.c`: `ksu_handle_stat()` is pathname-based and rewrites the `/system/bin/su` pathname to the ksud shell path for eligible callers. The reviewed function has no fd-based `compat_stat` return transformation. The upstream `manual_hook_check.mk` checks for native `ksu_handle_newfstat_ret` and `ksu_handle_fstat64_ret` call sites by token presence; it does not specify a compat-layout return hook.
+- [ ] Do not infer from the upstream checker alone that legacy AArch32 fd-based `fstat` metadata hiding is required or already covered. Trace the intended v1.0.0 behavior and test compat stat calls before deciding whether a separate compat-layout hook is needed. Keep native ABI unchanged.
+- [ ] Boot-image/DTB/DTBO placement, AVB/vbmeta and recovery ZIP packaging remain unresolved. CI artifact is still `Image.gz` + two standalone DTBs + config/map/manifest, not a flashable boot image or ZIP.
+- [ ] Physical POCO F1 boot, panel, touchscreen, suspend/resume, BakaSU Manager/root and AArch32 compat runtime tests remain pending.
