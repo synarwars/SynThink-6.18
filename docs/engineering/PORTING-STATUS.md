@@ -1152,3 +1152,15 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] No boot.img or recovery ZIP exists yet. Do not flash the CI artifact or standalone kernel/DTB files.
 - [ ] Physical boot, display, touch, suspend/wake and BakaSU runtime testing remain pending; DT2W is not verified.
 - [ ] Keep all future completion/pending notes in `docs/engineering/`, never README.
+
+
+## CI #105 completed — full build and DTB validation passed (2026-12-23)
+
+- [x] CI #105 run `51219361570`, commit `bdf26e309d3e81ff8819c041f5162d8024585bf7`, succeeded through all workflow steps.
+- [x] Official LLVM 23.1.8 PGO toolchain was installed after purging preinstalled Clang/LLVM; compiler AArch64 support and final ARM64 configuration checks passed.
+- [x] Full kernel link and `Image.gz` build passed. Both compiled EBBG/Tianma DTBs passed panel/touchscreen wiring checks; manifest path/hash checks passed.
+- [x] Artifact `17614463175` published (17,422,864 bytes; SHA-256 `7d9aa20118380eaa8adc9c4a13bc6b22ea0fd1cee3173b0102522adae54eb8cc`). It contains six build outputs and is not a boot.img/recovery ZIP.
+- [ ] Download and independently verify the artifact payload hashes against `BUILD-MANIFEST.txt`.
+- [ ] Parse the real known-good boot image and matching DTBO; inspect ramdisk/fstab/init, cmdline/bootconfig, AVB/vbmeta and partition constraints before reconstructing boot.img or recovery ZIP.
+- [ ] Device boot, display, touch, suspend/wake and BakaSU runtime remain untested. DT2W is not verified.
+- [ ] Continue recording work in `docs/engineering/`; README remains untouched.
