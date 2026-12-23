@@ -11,6 +11,8 @@ on:
       - "drivers/gpu/kgsl"
       - "scripts/synthink/prepare_kgsl_in_tree.py"
       - "scripts/synthink/verify_kgsl_archive.py"
+      - "scripts/synthink/verify_kgsl_link.py"
+      - "scripts/synthink/verify_builtin_gpu_param.py"
       - "scripts/synthink/test_gpu_display_split.py"
       - "arch/arm64/configs/synthink_beryllium_kgsl_experiment.config"
       - ".github/workflows/kgsl-sdm845-link-check.yml"
@@ -27,7 +29,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
-      LLVM_VERSION: "23.1.8"
       LLVM_URL: "https://cdn.kernel.org/pub/tools/llvm/files/llvm-23.1.8-x86_64.tar.xz"
       LLVM_HOME: "/opt/llvm-23.1.8"
     steps:
@@ -80,16 +81,16 @@ jobs:
           out/genheaders out/security/selinux/flask.h out/security/selinux/av_permissions.h
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="$LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz dtbs
 
-      - name: Verify KGSL archive and final kernel link
+      - name: Verify KGSL archive, vmlinux and built-in GPU skip parameter
         shell: bash
         run: |
           set -euo pipefail
           python3 scripts/synthink/verify_kgsl_archive.py "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm"
-          test -s out/vmlinux
+          python3 scripts/synthink/verify_kgsl_link.py "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm"
+          python3 scripts/synthink/verify_builtin_gpu_param.py out/vmlinux "$LLVM_HOME/bin/llvm-nm"
           test -s out/arch/arm64/boot/Image.gz
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
-          grep -q 'msm.skip_gpu' drivers/gpu/drm/msm/adreno/adreno_device.c
           echo "PASS: KGSL + DRM MSM candidate linked. Compile/link evidence only; not runtime or flash readiness."
 
       - name: Upload compile/link-only evidence
