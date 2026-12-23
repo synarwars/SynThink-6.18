@@ -315,3 +315,16 @@ This section supersedes the earlier pending-run notes above where they conflict.
 - [x] Added an immediate decoded-size check before draining buffered LZMA output, avoiding a zero max_length request that could otherwise permit unbounded decompression.
 - [x] CI #128 was cancelled during checkout and did not execute parser tests or build steps.
 - [ ] CI #129 / run 51224246552 is the validation candidate for the corrected guard and accumulated parser suite.
+
+
+## CI #129 — parser suite and kernel artifact verified (2026-12-23)
+
+- [x] CI #129 / run `51224246552` completed successfully on commit `d86ba51578adb6a730e8e81512c82c203130e633`; all workflow steps passed, including the boot/vendor_boot/DTBO/ramdisk parser tests and full LLVM 23.1.8 kernel/DTB build.
+- [x] Artifact `17617836855` downloaded (17,422,811 bytes); archive SHA-256 `5faf33370ca18e2820c03c23300c1a391b2a831c8e80ac90e5eed20df386e28f`.
+- [x] Independently recomputed all five payload hashes; all match `BUILD-MANIFEST.txt`: Image.gz `e5022e834a54f0e9a1ae4121466352995124f58917774838e1d6c930f029ccaa`; EBBG DTB `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`; Tianma DTB `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`; .config `d82961da36d590b20dd5a714e58ab59379a34b78ae91087d8ef9cb0cfd2e9e02`; System.map `3f60fe9d39cc0ac4539903b3d08921a19b0bdaeb8de7a0bf88ce1c904c838dc9`.
+- [x] Effective config confirms 48-bit VA/PA, COMPAT, SELinux, built-in KSU, Manual Hook, automatic input hook and KALLSYMS_ALL.
+- [ ] Artifact still contains only Image.gz, two standalone DTBs, .config, System.map and manifest; it is not a boot.img/recovery ZIP.
+- [ ] The root DTS compatibles are `xiaomi,beryllium`/ `xiaomi,beryllium-ebbg` plus `qcom,sdm845`, while the previously observed legacy runtime DT used `qcom,sdm845-mtp`, `qcom,sdm845`, `qcom,mtp`. Do not blindly rewrite compatibles: bootloader/DTBO matching must be determined from the original boot image and DTBO table.
+- [ ] Tianma DTS identifies NT36672A and touch geometry 1080x2246; EBBG DTS identifies FT8719 and the same geometry. Source/build checks are not proof that the correct panel DTB is selected at runtime.
+- [ ] Boot animation and Android home-screen milestones are explicitly unverified until a correctly reconstructed image boots on the actual POCO F1. No promise of avoiding the POCO logo can be made from CI alone.
+- [ ] Preserve known-good 4.9 boot path and do not flash standalone Image.gz/DTB. Do not publish a flashable ZIP until original boot/ramdisk, DTBO selection, AVB and partition constraints are known.
