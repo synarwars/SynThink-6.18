@@ -1,0 +1,47 @@
+name: Beryllium stock boot evidence manifest gate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [kgsl-port-experiment]
+    paths:
+      - ".github/workflows/beryllium-stock-evidence.yml"
+      - "device-evidence/stock-boot-chain-manifest.json"
+      - "scripts/synthink/verify_stock_evidence_manifest.py"
+      - "scripts/synthink/test_stock_evidence_manifest.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beryllium-stock-evidence
+  cancel-in-progress: false
+
+jobs:
+  validate-stock-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact evidence revision
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+
+      - name: Run evidence manifest regression tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts.synthink.test_stock_evidence_manifest -v
+
+      - name: Validate captured stock boot-chain metadata
+        run: |
+          set -euo pipefail
+          python3 scripts/synthink/verify_stock_evidence_manifest.py device-evidence/stock-boot-chain-manifest.json
+
+      - name: Publish conservative evidence report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-beryllium-stock-evidence-${{ github.sha }}
+          path: device-evidence/stock-boot-chain-manifest.json
+          retention-days: 14
