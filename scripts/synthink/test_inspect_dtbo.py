@@ -33,6 +33,8 @@ def make_dtbo(version=0, corrupt=None):
     if corrupt == "overlap":
         struct.pack_into(">I", image, entries_offset + 4, 32)
     elif corrupt == "unaligned":
+        image.extend(bytes(page))
+        struct.pack_into(">I", image, 4, len(image))
         struct.pack_into(">I", image, entries_offset + 4, blob_offset + 1)
     elif corrupt == "bad_fdt_size":
         struct.pack_into(">I", image, blob_offset + 4, 0xFFFFFFFF)
