@@ -219,3 +219,10 @@ Keep production KGSL disabled until runtime single-owner and vendor-stack checks
 - [ ] This success is a source-preflight result only. It does not validate the actual Arrow boot image/vbmeta, KGSL runtime/HAL, or physical boot.
 - [ ] Production KGSL remains disabled while runtime acceptance requires KGSL node/sysfs binding. Resolve the downstream firmware/vendor ABI/GPU HAL and single-owner issue before changing production GPU policy.
 - [ ] POCO splash -> completed bootanimation -> HOME is still not verified on-device.
+
+
+## KGSL experiment CI #5 — 2026-12-23
+
+- [x] Extended the isolated KGSL compile/link workflow to run the compiled EBBG and Tianma DTBs through the same Beryllium panel/touch wiring validator used by the production LLVM build.
+- [ ] KGSL experiment run #5 (51318412273) is queued. It remains compile/link-only and must not be treated as a production/flash candidate.
+- [ ] Even if #5 passes, runtime ownership, GMU/SQE/ZAP firmware, Arrow vendor KGSL ABI/GPU HAL, GPU power/OPP/bandwidth, bootanimation and HOME remain unverified.
