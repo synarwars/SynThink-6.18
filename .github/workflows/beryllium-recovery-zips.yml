@@ -275,7 +275,6 @@ jobs:
             echo "zip_integrity=passed"
             echo "device_boot=not yet tested"
           } | tee "$OUT/FLASHABLE-ZIP-REPORT.txt"
-          cp "$ZIP" "$OUT/"
 
       - name: Upload verified flashable ZIP
         if: success()
