@@ -1,40 +1,46 @@
-# POCO F1 NVT / FTS recovery ZIP packaging
+# POCO F1 NVT / FTS separate flashable recovery ZIPs
 
 Updated: 2026-12-23
 
-## Requested split and DTB pairing
+## Reference workflow
 
-| ZIP variant | Display DTB | Touch node | Compatible | I2C address |
+The requested model is SynThink 5.4 Actions run 49801762133:
+- two independent matrix jobs: `build (NVT)` and `build (FTS)`
+- each job compiles its own kernel configuration
+- each job assembles its own AnyKernel3 recovery ZIP
+- each job publishes its own FLASHABLE artifact
+
+Reference: https://github.com/synarwars/SynThink-5.4/actions/runs/49801762133
+
+## Variant pairing
+
+| Variant | Panel DTB | Touchscreen compatible | I2C address | Driver config |
 |---|---|---|---|---|
-| NVT-Tianma | sdm845-xiaomi-beryllium-tianma.dtb | touchscreen@1 | novatek,nt36672a-ts | 0x01 |
-| FTS-EBBG | sdm845-xiaomi-beryllium-ebbg.dtb | touchscreen@38 | focaltech,ft8719 | 0x38 |
+| NVT | `sdm845-xiaomi-beryllium-tianma.dtb` | `novatek,nt36672a-ts` | `0x01` | `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y` |
+| FTS | `sdm845-xiaomi-beryllium-ebbg.dtb` | `focaltech,ft8719` | `0x38` | `CONFIG_TOUCHSCREEN_EDT_FT5X06=y` |
 
-The NVT pairing matches the known Tianma panel identity (nt36672a). The FTS pairing matches the EBBG / FT8719 device-tree variant. Do not interchange these DTBs.
+Correction after source inspection: mainline Linux 6.18's `drivers/input/touchscreen/edt-ft5x06.c` includes the `focaltech,ft8719` OF match and FT8719 chip data. The FTS build uses this existing driver; it does not need an unported 5.4 vendor driver. The NVT build uses `novatek-nvt-ts.c`.
 
-## CI packaging implementation
+## Implemented on main
 
-- Added `.github/workflows/beryllium-recovery-zips.yml`.
-- It consumes the exact Image.gz-dtb artifacts from a successful LLVM build on main.
-- It checks the panel/touch compatible strings and confirms the exact matching DTB bytes are appended to each Image.gz-dtb payload.
-- It clones upstream AnyKernel3, places the selected Image.gz-dtb at the package root, and uses AnyKernel3 dump/repack/write flow to preserve the installed boot ramdisk.
-- It targets the POCO F1 boot partition at `/dev/block/bootdevice/by-name/boot`.
-- It creates two independent ZIPs and validates each archive with `unzip -t` before publishing artifacts.
-- No README changes and no new branch.
+- `.github/workflows/beryllium-recovery-zips.yml` is now a two-entry matrix workflow: `NVT` and `FTS`.
+- Each matrix job starts from the same pinned main commit, configures its own touchscreen driver (selected driver built-in; alternate driver disabled), runs its own kernel and DTB build, and packages only its matching DTB with its own kernel gzip stream.
+- NVT pairs Tianma NT36672A with the Novatek driver.
+- FTS pairs EBBG FT8719 with the EDT/FocalTech FT8719 support.
+- Both jobs use pinned AnyKernel3 commit `41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`, the same package model as the 5.4 reference: `KERNEL=Image.gz-dtb`, `split_boot`, then `flash_boot`.
+- Each job validates its own DTB compatible, I2C address, resolution, selected config, ZIP integrity, and required AnyKernel3 entries.
+- Each job publishes a separate artifact:
+  - `SynThink-6.18.70-Beryllium-NVT-FLASHABLE`
+  - `SynThink-6.18.70-Beryllium-FTS-FLASHABLE`
+- Build diagnostics are uploaded separately per variant.
+- `check_beryllium_boot_config.py` now accepts `--panel-variant` to validate the selected controller without requiring the other controller in that build.
+- The old single-image artifact-to-ZIP workflow has been replaced; it no longer waits for another workflow's artifact or requires a manually supplied run ID.
+- No README changes. No extra branches.
 
-## Important driver status
+## Validation status
 
-The 6.18.70 Beryllium config currently has `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y`, and the Tianma DTS uses the matching `novatek,nt36672a-ts` compatible.
+The workflow and config-audit changes have been committed to `main`. The GitHub Actions matrix must complete successfully before either artifact is considered produced. A green ZIP/archive validation is not proof of physical boot. Neither splash-to-bootanimation nor HOME has been verified on the handset by this CI.
 
-The EBBG DTS declares `focaltech,ft8719`, but the current 6.18 tree does not contain a FocalTech FT8719 touchscreen driver or a `CONFIG_TOUCHSCREEN_FTS_MI` option. The FocalTech source exists in the older SynThinkV1-5.4 tree, but it uses older vendor-kernel interfaces and has not yet been ported or built against Linux 6.18. Therefore an FTS-EBBG ZIP can carry the correct EBBG DTB, but its touchscreen functionality is NOT validated and must not be represented as working. This is a source-level blocker, not a device-test blocker.
+## Safety notes
 
-## Build / package status
-
-- Recovery ZIP workflow committed on `main`.
-- The LLVM build was triggered by the workflow integration change; latest observed run at documentation time: #288 (run ID 51334903313), in progress.
-- Earlier package attempts were skipped because their triggering kernel build runs were cancelled; no ZIP artifact was produced by those skipped runs.
-- ZIP creation, archive integrity checks, and upload remain pending the successful build artifact.
-- No physical device boot test has been performed. CI packaging is not evidence of splash-to-bootanimation-to-HOME.
-
-## Flash safety
-
-Do not flash an FTS ZIP expecting touchscreen input until the FT8719 driver is ported, enabled, and verified in the built kernel. Do not treat either ZIP as proven to boot on hardware until handset testing is performed. The AnyKernel3 package preserves and repacks the installed boot ramdisk; it does not establish DTB bootloader selection or AVB compatibility by itself.
+The installer targets the non-A/B POCO F1 boot partition through AnyKernel3's `BLOCK=boot` and `IS_SLOT_DEVICE=0` configuration. AnyKernel3 splits and repacks the installed boot image so the existing ramdisk is retained. Do not claim successful handset boot until the user flashes the relevant variant and verifies bootanimation and HOME.
