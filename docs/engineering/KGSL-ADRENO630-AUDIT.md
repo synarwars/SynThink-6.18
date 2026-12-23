@@ -341,3 +341,9 @@ CI `51254717774` passed the corrected const UBWC field transformation and device
 ## 2026-12-23 — KGSL link-stage finding (experiment only)
 - CI #51257060386 reached final vmlinux linking and exposed duplicate A6xx global symbols between Qualcomm KGSL and DRM MSM. KGSL-side symbol namespacing is being tested only on the isolated experiment branch; it does not establish safe GPU ownership or runtime compatibility.
 - Keep DRM MSM enabled for DPU/DSI display. KGSL is not merge-ready; firmware, DT probe ownership, boot packaging, and physical boot-to-home validation remain open.
+
+
+## 2026-12-23 — Duplicate Adreno symbol evidence
+- CI #51257060386 compiled Qualcomm KGSL objects but final vmlinux linking failed because KGSL and DRM MSM each define the same global Adreno symbols: `adreno_zap_shader_load`, `a6xx_fenced_write`, `a6xx_gmu_gx_is_on`, `a6xx_gmu_sptprac_is_on`, `a6xx_gmu_wait_for_idle`, `a6xx_gmu_remove`, `a6xx_hfi_init`, `a6xx_hfi_start`, and `a6xx_hfi_stop`. LLD diagnostics explicitly point to both `drivers/gpu/drm/msm/adreno` and `drivers/gpu/kgsl` definitions.
+- The experiment CI has been narrowed to compile/archive KGSL objects independently, without linking them into vmlinux. This is compile validation only, not an integration or boot pass. `scripts/synthink/verify_kgsl_archive.py` checks archive completeness.
+- Required architecture decision remains open: maintain DRM MSM DPU/DSI while selecting a non-conflicting Adreno GPU implementation, or prove a safe KGSL module route and its Android loading/packaging. Do not merge KGSL or disable DRM_MSM until this is solved.
