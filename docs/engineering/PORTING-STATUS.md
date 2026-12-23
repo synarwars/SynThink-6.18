@@ -1688,3 +1688,10 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [x] Experiment preparation script has been updated to use a const UBWC config pointer and safely convert `ERR_PTR` to NULL, with a pre-build assertion.
 - [ ] Retest run `51250800578` remains pending. KGSL is not yet validated and no GPU-ready kernel artifact exists.
 - [ ] Shared GPU-node ownership between KGSL and DRM MSM, vendor firmware load, Android KGSL ioctl/sysfs ABI, boot image packaging, and physical POCO F1 boot-to-homescreen remain open gates. No flashable package is approved.
+
+## GPU ownership blocker — 2026-12-23
+
+- [x] Source audit confirmed the same Beryllium GPU DT node (`qcom,adreno-630.2`, `qcom,adreno`) matches both the pinned Qualcomm KGSL driver and DRM MSM's GPU component table.
+- [ ] Resolve exclusive GPU node ownership without disabling DRM MSM's DPU/display support. Do not enable both GPU probes against the same node.
+- [ ] Validate KGSL GMU component binding and Android vendor KGSL ABI before any bootable image attempt.
+
