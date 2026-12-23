@@ -117,9 +117,15 @@ jobs:
               "kernel_format": "arm64 Image.gz",
               "panel_payloads": ["EBBG Image.gz-dtb", "Tianma Image.gz-dtb"],
               "bakasu": "built-in + Manual Hook enabled in .config",
+              "gpu_runtime_ready": False,
+              "gpu_runtime_blockers": [
+                  "Production artifact config does not establish the downstream /dev/kgsl-3d0 ABI.",
+                  "GMU/SQE/ZAP firmware loading and vendor KGSL ioctl/sysfs compatibility are not verified.",
+                  "DRM MSM presence alone is not proof that the Arrow Android 13 vendor GPU HAL can use it.",
+              ],
               "flashable_boot_img": False,
               "physical_boot_verified": False,
-              "acceptance_limit": "Artifact consistency only; does not prove bootloader acceptance, panel selection, bootanimation or HOME.",
+              "acceptance_limit": "PASS means kernel/DTB artifact consistency only. It is not GPU/HAL acceptance, bootloader acceptance, bootanimation completion or HOME.",
               "files": hashes,
           }
           Path("audit-report.json").write_text(json.dumps(report, indent=2) + "\n")
