@@ -1505,3 +1505,11 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [x] Current Beryllium DTS ZAP firmware override points to `qcom/sdm845/beryllium/a630_zap.mbn`, unlike the vendor inventory's `a630_zap.mdt`; candidate KGSL prioritizes this DTS override over its A630v2 fallback.
 - [x] Current upstream SDM845 OPP table (710, 675, 596, 520, 414, 342, 257 MHz) differs from ROM KGSL (844, 710, 596, 520, 414, 342, 257, 144 MHz).
 - [ ] Resolve ZAP firmware property, authoritative 844/144 MHz OPP values and DRM MSM GPU skip/DPU binding before any runtime image.
+
+## Qualcomm KGSL in-tree build-system correction (2026-12-23)
+
+- [x] A second source audit found the Qualcomm candidate's external-module Kbuild forces `CONFIG_QCOM_KGSL=m` when `ANDROID_BUILD_TOP` is unset. In an in-tree CI build this could silently omit KGSL from `Image.gz` despite `.config` showing `y`.
+- [x] Updated the isolated-branch adapter to remove only this external-build override, preserve the external wrapper, use the in-tree devfreq include path, and keep the ROM-observed `msm-adreno-tz` governor.
+- [x] Added a CI post-build gate requiring `out/drivers/gpu/kgsl/msm_kgsl.o` and the `kgsl_3d_init` symbol in `System.map`; a passing `.config` alone is no longer accepted as proof of KGSL linkage.
+- [x] CI #143 (`51236968918`, commit `82b2e8db4071064af1ab7d4f90a5f47f17d97cd0`) has passed the KGSL preparation and source-invariant stages; toolchain installation is underway. Compilation/linkage has not yet been validated.
+- [ ] Wait for CI #143's final KGSL object/link checks. Do not merge or flash the experiment until that gate passes and runtime binding/firmware/OPP blockers are addressed.
