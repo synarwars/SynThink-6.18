@@ -336,3 +336,8 @@ CI `51254717774` passed the corrected const UBWC field transformation and device
 ## 2026-12-23 — Latest KGSL compile follow-up
 - CI #51254717774 reached KGSL compilation and found the Linux 6.18 CoreSight callback API change. The isolated experiment branch now adapts the pinned source callback via commit `176feeec5117313597b00110282c58feba9cfece`; CI #51257060386 is the validation run.
 - This is recorded for traceability only. Do not merge KGSL yet: Adreno-vs-DRM MSM ownership, firmware handoff, linked-symbol validation, and physical Beryllium boot remain open gates.
+
+
+## 2026-12-23 — KGSL link-stage finding (experiment only)
+- CI #51257060386 reached final vmlinux linking and exposed duplicate A6xx global symbols between Qualcomm KGSL and DRM MSM. KGSL-side symbol namespacing is being tested only on the isolated experiment branch; it does not establish safe GPU ownership or runtime compatibility.
+- Keep DRM MSM enabled for DPU/DSI display. KGSL is not merge-ready; firmware, DT probe ownership, boot packaging, and physical boot-to-home validation remain open.
