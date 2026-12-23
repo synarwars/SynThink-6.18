@@ -65,3 +65,36 @@ Exact branch commit inspected: `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`
 ### Port decision
 
 Treat commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473` as the pinned source candidate for a controlled port experiment, not as an already compatible driver. Do not merge it into the device kernel config or claim KGSL support until the integration compiles, the SDM845 DT node binds, and the required Android userspace ABI is checked. Keep the existing upstream DRM MSM path separate; do not enable both drivers on the same GPU node without an explicit resource/ownership design.
+
+
+## Device diagnostic update — 2026-12-23 (user-provided)
+
+Latest command output from the currently running 4.9.337-Chimera-V4 Android 13 environment:
+
+- [x] GPU model: `Adreno630v2`.
+- [x] Power-level count: `8`; max index `0`; min index `7`.
+- [x] KGSL character device identity: `234:0` (`/dev/kgsl-3d0`).
+- [x] Sampled `clock_mhz`: `257` MHz. This is an instantaneous sample, not a maximum-frequency declaration.
+- [x] Vendor firmware inventory: `a630_gmu.bin`, `a630_sqe.fw`, `a630_zap.mdt`, `a630_zap.elf`, and `a630_zap.b00/.b01/.b02` under `/vendor/firmware`.
+- [x] No KGSL/GPU/Adreno-named entries were returned by the specific `/vendor/lib/modules` listing. This does not rule out modules in another vendor module directory; prior evidence already shows a bound KGSL platform driver.
+
+## Pinned Qualcomm source review — follow-up
+
+Reviewed the exact source candidate at commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473` in `qualcomm-linux/kgsl`:
+
+- [x] `Kconfig` defines `QCOM_KGSL`; it depends on `ARCH_QCOM` and either `NVMEM_QCOM_QFPROM` or `QCOM_QFPROM`, and selects `QCOM_MDT_LOADER`, `INTERVAL_TREE`, and `TRACE_GPU_MEM`.
+- [x] `adreno-gpulist.h` defines the A630v2 core and names the three matching firmware payloads `a630_sqe.fw`, `a630_gmu.bin`, and `a630_zap.mdt`.
+- [x] The source includes the KGSL UAPI header `include/uapi/linux/msm_kgsl.h` and its in-tree Kbuild object list includes the A6xx/GMU implementation.
+- [ ] This repository is structured as a Qualcomm external-module source drop: its top-level `Makefile` expects `KERNEL_SRC`, and its `Kbuild` includes Qualcomm-specific config and downstream dependency shims. It cannot safely be added by merely setting `CONFIG_QCOM_KGSL=y`.
+- [ ] The exact in-tree integration needs a deliberate Kbuild adaptation, dependency/header audit, QFPROM/NVMEM selection, devfreq governor decision, and a clean 6.18 compile. No source files have been copied or wired into the kernel yet.
+
+## Device-tree / firmware finding
+
+- [x] Upstream `sdm845.dtsi` has a shared `gpu@5000000` node compatible with `qcom,adreno-630.2`, with GPU registers, GMU, Adreno SMMU, OPP table, and graphics memory interconnect.
+- [x] Beryllium common DTS sets `&gpu { status = "okay"; }` and has a ZAP-shader firmware declaration at `qcom/sdm845/beryllium/a630_zap.mbn`.
+- [ ] That DTS firmware path/suffix is not the same string as the user's observed vendor firmware path/name `/vendor/firmware/a630_zap.mdt`. Verify firmware search paths and the separate ZAP remoteproc-vs-KGSL GMU requests before changing it; do not rename or copy files speculatively.
+- [ ] GPU node ownership must be resolved before enabling KGSL: do not bind KGSL and DRM MSM to the same hardware node simultaneously without an explicit ownership design.
+
+## Updated gate
+
+KGSL source candidate identified and A630v2 firmware naming cross-checked, but KGSL integration, compile, DT binding, Android ioctl/sysfs ABI, GPU/HAL operation, and device boot-to-home are all still **pending**. CI #131 (run `51226458670`) was cancelled during configuration/preparation and published no artifact.
