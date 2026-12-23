@@ -1049,3 +1049,10 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Added the validator to `.github/workflows/llvm-toolchain.yml` after DTB compilation and existing panel/root identity checks.
 - [ ] CI #96 (run `51210923188`, commit `3806ce0bfa8453622e7ae0a20c80a0efa1517f5f`) is pending; validator execution and complete kernel artifact publication are not yet confirmed. Runs #93-#95 were cancelled during rapid corrections.
 - [ ] Device runtime panel mode, display initialization, touch/IRQ, suspend/gesture, bootloader DTB/DTBO selection, and physical boot remain unverified.
+
+## Novatek touchscreen sequence fix (2026-12-23)
+
+- [x] Corrected `nvt_ts_start()` ordering: regulator enable -> reset deassert -> 100 ms controller startup wait -> IRQ enable. Previously IRQ was enabled while the controller was still held in reset.
+- [x] Added `scripts/synthink/check_novatek_touch_sequence.py` and invoked it in `.github/workflows/llvm-toolchain.yml`; shutdown order and IRQF_NO_AUTOEN/open-close wiring are guarded.
+- [ ] New source checker and full clean kernel/DTB build require CI success.
+- [ ] Touch input and suspend/resume require on-device testing. DT2W remains unsupported/unverified; no gesture implementation has been claimed.
