@@ -256,7 +256,7 @@
 
 	zap-shader {
 		memory-region = <&gpu_mem>;
-		firmware-name = "qcom/sdm845/beryllium/a630_zap.mbn";
+		/* Use KGSL A630v2 default: a630_zap.mdt from vendor firmware. */
 	};
 };
 

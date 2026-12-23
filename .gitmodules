@@ -1,3 +1,7 @@
 [submodule "KernelSU"]
 	path = KernelSU
 	url = https://github.com/Baka-SU/BakaSU.git
+
+[submodule "Qualcomm-KGSL"]
+	path = drivers/gpu/kgsl
+	url = https://github.com/qualcomm-linux/kgsl.git

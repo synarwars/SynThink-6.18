@@ -1,0 +1,106 @@
+name: KGSL SDM845 integration link check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".gitmodules"
+      - "drivers/gpu/Kconfig"
+      - "drivers/gpu/Makefile"
+      - "drivers/gpu/kgsl"
+      - "scripts/synthink/prepare_kgsl_in_tree.py"
+      - "scripts/synthink/verify_kgsl_archive.py"
+      - "scripts/synthink/test_gpu_display_split.py"
+      - "arch/arm64/configs/synthink_beryllium_kgsl_experiment.config"
+      - ".github/workflows/kgsl-sdm845-link-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kgsl-sdm845-link-check
+  cancel-in-progress: true
+
+jobs:
+  kgsl-link-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      LLVM_VERSION: "23.1.8"
+      LLVM_URL: "https://cdn.kernel.org/pub/tools/llvm/files/llvm-23.1.8-x86_64.tar.xz"
+      LLVM_HOME: "/opt/llvm-23.1.8"
+    steps:
+      - name: Checkout Linux source and pinned KGSL
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Verify pinned source and regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C drivers/gpu/kgsl rev-parse HEAD)" = "9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473"
+          python3 -m unittest scripts.synthink.test_gpu_display_split -v
+          python3 scripts/synthink/prepare_kgsl_in_tree.py
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ca-certificates ccache curl flex libelf-dev libssl-dev libxml2 libzstd1 liblzma5 zlib1g device-tree-compiler dwarves python3 rsync xz-utils
+
+      - name: Install pinned LLVM
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --retry-all-errors "$LLVM_URL" -o /tmp/llvm.tar.xz
+          xz -t /tmp/llvm.tar.xz
+          sudo mkdir -p "$LLVM_HOME"
+          sudo tar -xJf /tmp/llvm.tar.xz --strip-components=1 -C "$LLVM_HOME"
+          echo "$LLVM_HOME/bin" >> "$GITHUB_PATH"
+          echo "LLVM_HOME=$LLVM_HOME" >> "$GITHUB_ENV"
+
+      - name: Configure Beryllium KGSL compile/link candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          scripts/kconfig/merge_config.sh -m -O out arch/arm64/configs/defconfig arch/arm64/configs/synthink_beryllium_kgsl_experiment.config
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="$LLVM_HOME/bin/clang" olddefconfig
+          grep -qx 'CONFIG_QCOM_KGSL=y' out/.config
+          grep -qx 'CONFIG_QCOM_KGSL_UPSTREAM=y' out/.config
+          grep -qx 'CONFIG_CORESIGHT=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM=y' out/.config
+          grep -qx 'CONFIG_KSU=y' out/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
+          mkdir -p out/security/selinux
+          cc -O2 -Wall -Werror -Isecurity/selinux/include security/selinux/genheaders.c -o out/genheaders
+          out/genheaders out/security/selinux/flask.h out/security/selinux/av_permissions.h
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="$LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz dtbs
+
+      - name: Verify KGSL archive and final kernel link
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/synthink/verify_kgsl_archive.py "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm"
+          test -s out/vmlinux
+          test -s out/arch/arm64/boot/Image.gz
+          test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
+          test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
+          grep -q 'msm.skip_gpu' drivers/gpu/drm/msm/adreno/adreno_device.c
+          echo "PASS: KGSL + DRM MSM candidate linked. Compile/link evidence only; not runtime or flash readiness."
+
+      - name: Upload compile/link-only evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18-KGSL-link-candidate-${{ github.sha }}
+          path: |
+            out/arch/arm64/boot/Image.gz
+            out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
+            out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
+            out/.config
+            out/System.map
+          if-no-files-found: error
+          retention-days: 14
