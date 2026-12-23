@@ -1409,3 +1409,18 @@ CI #131 (run `51226458670`) was cancelled during final configuration preparation
 - [ ] Complete boot-chain extraction and exact boot.img/DTBO/AVB reconstruction; preserve the user's known-good boot image for rollback.
 - [ ] Before first flash, require full kernel+DTB build; final config audit (Binder, device-mapper/verity, ext4/fscrypt, SELinux, storage, KGSL/HWC); boot image structural validation; recovery ZIP backup/rollback checks.
 - [ ] After first boot, require evidence for bootanimation, SurfaceFlinger/HWC, launcher, touch, storage and root manager. If it stops at splash or black screen, capture ramoops/pstore and recovery logs before changing unrelated subsystems.
+
+
+## GPU / KGSL update — 2026-12-23
+
+- [x] Recorded the user's Adreno 630 v2 diagnostics from the working 4.9 ROM: 8 power levels (indices 0–7), KGSL device 234:0, sampled clock 257 MHz, and A630 GMU/SQE/ZAP firmware inventory.
+- [x] Confirmed that the existing upstream DRM MSM config is not equivalent to the Android vendor KGSL character-device ABI.
+- [x] Identified and reviewed Qualcomm KGSL source candidate commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`; A630v2 firmware requests match the vendor GMU/SQE/ZAP .mdt filenames.
+- [x] Reviewed SDM845 GPU/GMU/IOMMU/OPP node and Beryllium enablement; recorded the ZAP firmware path/suffix discrepancy for investigation.
+- [ ] Port Qualcomm KGSL into the Linux 6.18 in-tree build with adapted Kbuild/Kconfig and all upstream dependency shims; external-module Makefile cannot be assumed to work in-tree.
+- [ ] Resolve QFPROM/NVMEM dependencies, governor selection, GPU node ownership (KGSL vs DRM MSM), and firmware path semantics.
+- [ ] Build and validate KGSL, its 6.18 sysfs/ioctl ABI, and Android graphics HAL/userspace.
+- [ ] Build a structurally correct boot image/ZIP and test physical POCO F1 boot through bootanimation and homescreen. No boot-to-home success is claimed.
+- [x] CI #131 (run `51226458670`) was cancelled during configuration/preparation; no artifact was published and it is not a passing build.
+
+Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentionally unchanged.
