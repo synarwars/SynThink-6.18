@@ -55,3 +55,14 @@ The following must be extracted from the actual known-good boot image and its ma
 - [ ] Implement deterministic boot image reconstruction and structural verifier.
 - [ ] Build recovery ZIP with safe backup/rollback behavior.
 - [ ] Test boot, display and touch on the POCO F1.
+
+
+## CI #99 artifact verification and address-space audit (2026-12-23)
+
+- [x] CI #99 completed successfully (run `51211830423`, source `0eaea087631d460163dc0dd4bd6b28944645ddbb`); all ten workflow steps passed and artifact `17611974272` was published.
+- [x] Downloaded the artifact and independently recomputed the five payload SHA-256 values; all match `BUILD-MANIFEST.txt`. Archive digest: `dc0fff2787a161dc20c2362216874b2baaa9aa38bad98cd162904f8a4a4235ce`.
+- [x] Inspected the actual CI #99 `.config`: it selected 4K pages but also `ARM64_VA_BITS=52`, `ARM64_PA_BITS=52`, and `CONFIG_ARM64_LPA2=y`. The upstream Kconfig describes 52-bit VA as optional and reverts to 48-bit when unsupported, but this is unnecessary configuration risk for the older SDM845/Kryo 385 target and reduces pointer-authentication address bits on hardware that supports 52-bit VA.
+- [x] Updated `arch/arm64/configs/synthink_beryllium.config` in commit `02dc0332a83ccca35f905fe66d84d5564951145a` to request 48-bit VA and 48-bit PA, disabling 52-bit VA/PA and LPA2 for this device target.
+- [x] Updated the LLVM workflow in commit `4ebe67bfdeeca42851c8f59327cfd4bf7ffe71a0` to assert the final merged configuration is 48-bit VA/PA and LPA2-disabled after `olddefconfig`.
+- [ ] CI must prove that `merge_config.sh`/Kconfig retain the intended 48-bit selections and the complete kernel still builds. CI #99 remains valid for the previous 52-bit config only; it does not validate these newer commits.
+- [ ] Boot header, ramdisk, command line/bootconfig, DTBO and AVB metadata are still unavailable for local inspection in this workflow. Do not package or flash based on guessed values.
