@@ -1226,3 +1226,6 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [ ] Real-device boot image, vendor_boot (if applicable), DTBO, ramdisk/fstab/init, cmdline/bootconfig, AVB/vbmeta and partition layout still need direct inspection before packaging.
 - [ ] Physical POCO F1 boot/display/touch/suspend-wake and BakaSU runtime testing remain pending. DT2W is not verified.
 - [ ] Continue recording completion and pending items in `docs/engineering/`; README remains untouched.
+
+- [x] CI #112 was cancelled by the next push before checkout and is not counted as a pass.
+- [ ] CI #113 is running the vendor_boot NUL-string correction; await source test results and full build before closing this item.
