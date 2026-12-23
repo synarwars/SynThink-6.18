@@ -1768,3 +1768,11 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [ ] KGSL/DRM MSM single-owner architecture and full vmlinux link remain unresolved. Do not merge the experiment or treat the published display image as KGSL-enabled.
 - [ ] Boot image reconstruction still requires exact known-good boot/DTBO/AVB/ramdisk metadata. CI artifact is not a boot.img or recovery ZIP.
 - [ ] Physical test remains mandatory: POCO splash -> Android bootanimation -> launcher/home, including display, touch, GPU/HAL, storage, Binder and BakaSU runtime. No such device test has been recorded.
+
+
+## 2026-12-23 — Combined GPU link experiment queued
+
+- [x] CI #178 established that the pinned KGSL source compiles into an 84-member object archive; the prior published image deliberately had KGSL disabled.
+- [x] The existing `kgsl-port-experiment` workflow was advanced (commit `5483eb23b68ee58d00009a043211c13fd3c95d5b`) to retain `CONFIG_QCOM_KGSL=y` alongside `CONFIG_DRM_MSM=y` and attempt a complete combined `Image.gz`/vmlinux link. Post-link checks require both KGSL platform-probe and DRM MSM display symbols in `System.map`.
+- [ ] Await combined-link CI. This remains an isolated experiment on the already-existing branch; no new branch was created.
+- [ ] Even a successful link does not prove the two drivers safely arbitrate the same GPU DT node, nor that GMU/firmware, KGSL ioctl ABI, HWC/gralloc or runtime power management work. No flash is authorized.
