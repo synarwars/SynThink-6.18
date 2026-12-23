@@ -1390,3 +1390,22 @@ CI #131 (run `51226458670`) was cancelled during final configuration preparation
 - [ ] Integrate source with Kconfig/Kbuild and validate SDM845 dependencies, firmware lookup, KGSL ioctl/sysfs ABI and runtime. No driver files have been imported into the kernel tree yet.
 - [ ] Avoid binding DRM MSM and KGSL simultaneously to the same GPU node without resolving exclusive device ownership.
 - [x] Details and exact pin recorded in `docs/engineering/KGSL-ADRENO630-AUDIT.md`.
+
+## Adreno 630 / KGSL ROM baseline and 6.18 source audit (2026-12-23)
+
+- [x] Recorded user diagnostics from POCO F1 Android 13 / Linux 4.9.337-Chimera-V4: GPU `Adreno630v2`; KGSL device `234:0`; 8 power levels; `max_pwrlevel=0`, `min_pwrlevel=7`; current clock `257 MHz`.
+- [x] Confirmed firmware under `/vendor/firmware`: `a630_gmu.bin`, `a630_sqe.fw`, and `a630_zap.mdt/.elf/.b00/.b01/.b02`. No KGSL/GPU/Adreno module filename was found in `/vendor/lib/modules`; this does not prove the exact 4.9 build configuration.
+- [x] Audited tracked Linux 6.18 source: no downstream Qualcomm KGSL driver source or KGSL Kconfig symbol. `drivers/gpu/Makefile` includes upstream `drm/`; `drivers/gpu/drm/msm/adreno/a6xx_*` is DRM MSM, not the legacy KGSL character-device/sysfs ABI.
+- [x] Confirmed Beryllium config enables `CONFIG_DRM_MSM=y` but has no KGSL driver. Do not represent DRM MSM as a drop-in KGSL replacement.
+- [ ] **Blocking Android GPU compatibility item:** integrate a Linux-6.18-compatible SDM845/Adreno 630 KGSL implementation, or prove this ROM's userspace/HAL operates with DRM MSM and required interfaces. Do not invent `CONFIG_QCOM_KGSL`; no such symbol exists in the current tree.
+- [ ] Port/review KGSL dependencies against SDM845 DTS: GMU, clocks, regulators, interconnect/LLCC, IOMMU, power domains, firmware names/loading and memory carveouts.
+- [ ] Define and test ROM-required KGSL ABI, including `/dev/kgsl-3d0`, `gpu_model`, `gpu_available_frequencies`, `gpuclk`, `gpubusy`, power-level controls and devfreq. Preserve observed 8-level ordering (0=max, 7=min) unless source proves otherwise.
+- [ ] Check final merged CI `.config` and build/link logs after a KGSL implementation is selected; no KGSL build or runtime validation exists yet.
+- [ ] Physical GPU/HWC validation remains pending. Do not claim Android bootanimation or launcher compatibility until SurfaceFlinger/HWC/GPU operation is confirmed on-device.
+
+## Boot-success gate — splash to Android launcher (2026-12-23)
+
+- [x] User requirement recorded: boot must proceed beyond POCO splash to Android bootanimation and launcher/homescreen; avoiding a logo hang is a release gate.
+- [ ] Complete boot-chain extraction and exact boot.img/DTBO/AVB reconstruction; preserve the user's known-good boot image for rollback.
+- [ ] Before first flash, require full kernel+DTB build; final config audit (Binder, device-mapper/verity, ext4/fscrypt, SELinux, storage, KGSL/HWC); boot image structural validation; recovery ZIP backup/rollback checks.
+- [ ] After first boot, require evidence for bootanimation, SurfaceFlinger/HWC, launcher, touch, storage and root manager. If it stops at splash or black screen, capture ramoops/pstore and recovery logs before changing unrelated subsystems.
