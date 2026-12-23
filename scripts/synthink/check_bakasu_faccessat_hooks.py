@@ -237,6 +237,21 @@ def main() -> int:
     for name, arity, pattern in stat_checks:
         require_call(syscall_body(stat_source, name, arity), pattern, name)
 
+    # AArch32 legacy newfstat writes struct compat_stat, not native
+    # struct stat. Do not pass its pointer to the native BakaSU return hook.
+    compat_newfstat = function_body(
+        stat_source,
+        r"COMPAT_SYSCALL_DEFINE2\\s*\\(\\s*newfstat\\s*,",
+        "compat newfstat",
+    )
+    require_call(compat_newfstat, r"vfs_fstat\\s*\\(\\s*fd\\s*,\\s*&stat\\s*\\)", "compat newfstat source stat")
+    require_call(compat_newfstat, r"cp_compat_stat\\s*\\(\\s*&stat\\s*,\\s*statbuf\\s*\\)", "compat newfstat compat layout copy")
+    require(
+        "ksu_handle_newfstat_ret" not in compat_newfstat
+        and "ksu_handle_fstat64_ret" not in compat_newfstat,
+        "compat newfstat must not pass struct compat_stat to native/stat64 return hooks",
+    )
+
     # statx is the modern path-based metadata syscall. Apply the same
     # BakaSU path rewrite before getname_maybe_null() resolves the pathname.
     statx_body = syscall_body(stat_source, "statx", 5)
@@ -268,7 +283,7 @@ def main() -> int:
     reboot_body = syscall_body(reboot_source, "reboot", 4)
     require_call(reboot_body, r"ksu_handle_sys_reboot\s*\(\s*magic1\s*,\s*magic2\s*,\s*cmd\s*,\s*&arg\s*\)", "reboot")
 
-    print("BakaSU audit passed: all Manual Hook call sites plus access/faccessat/faccessat2 and AArch32 execve/execveat/setresuid16 routing.")
+    print("BakaSU audit passed: Manual Hook call sites, access/faccessat/faccessat2, AArch32 execve/execveat/setresuid routing, and compat_stat layout safety (compat return hook remains intentionally unimplemented).")
     return 0
 
 
