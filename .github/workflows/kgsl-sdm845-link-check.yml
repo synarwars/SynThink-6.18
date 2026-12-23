@@ -14,6 +14,8 @@ on:
       - "scripts/synthink/verify_kgsl_link.py"
       - "scripts/synthink/verify_builtin_gpu_param.py"
       - "scripts/synthink/test_gpu_display_split.py"
+      - "scripts/synthink/check_beryllium_config_safety.py"
+      - "scripts/synthink/test_beryllium_config_safety.py"
       - "arch/arm64/configs/synthink_beryllium_kgsl_experiment.config"
       - ".github/workflows/kgsl-sdm845-link-check.yml"
 
@@ -44,7 +46,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C drivers/gpu/kgsl rev-parse HEAD)" = "9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473"
-          python3 -m unittest scripts.synthink.test_gpu_display_split -v
+          python3 -m unittest scripts.synthink.test_gpu_display_split scripts.synthink.test_beryllium_config_safety -v
+          python3 scripts/synthink/check_beryllium_config_safety.py
           python3 scripts/synthink/prepare_kgsl_in_tree.py
 
       - name: Install build dependencies
