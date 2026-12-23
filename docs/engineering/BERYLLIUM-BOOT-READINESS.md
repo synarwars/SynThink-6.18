@@ -270,3 +270,16 @@ Keep production KGSL disabled until runtime single-owner and vendor-stack checks
 - [x] Prior known-good Beryllium/Arrow DTB diagnostics recorded different raw values: board-id `1157627904 0` and msm-id `1090584576 16777728`.
 - [ ] The existing DTB CI only validates the source's self-declared IDs and compatible strings; it does not prove those IDs are accepted by this device's Qualcomm bootloader. The different raw encodings need a proper format-aware comparison before any boot image is approved.
 - [ ] Do not blindly rewrite the IDs based only on decimal values: establish whether these are legacy downstream bootloader IDs versus upstream qcom ID bindings, and verify the actual selected DTB path/layout. Until resolved, bootloader DTB selection remains a release blocker.
+
+
+## 2026-12-23 — Latest main CI and DTB identity gate
+
+- [x] LLVM/kernel build #268 (run `51323352199`) completed SUCCESS on `main`; all 13 job steps passed, including the final merged boot-critical configuration check after `olddefconfig`, kernel/DTB compilation and artifact publication (`17659606687`, 49,897,930 bytes).
+- [x] Preboot source readiness #8 (run `51323352231`) completed SUCCESS; all source regression tests, BakaSU/Novatek checks, production-vs-experiment boundary and readiness report publication passed.
+- [x] Independent kernel artifact acceptance #21 (run `51326518229`) completed SUCCESS; all seven steps passed, including artifact download, ARM64 Image.gz validation, EBBG/Tianma DTB integrity and exact Image.gz-dtb concatenation.
+- [x] Added `scripts/synthink/audit_beryllium_dtb_identity.py` and regression tests to compare compiled Tianma DTB root `qcom,board-id` and `qcom,msm-id` against the DTB embedded in the known-good stock boot image. The audit deliberately does not assume upstream and legacy decimal encodings are interchangeable.
+- [x] Added `.github/workflows/beryllium-dtb-identity-audit.yml`, triggered after successful main LLVM builds. It downloads the exact build artifact and publishes a separate identity report.
+- [ ] The known-good stock boot image is not present at `device-evidence/boot-known-good.img` in the current repository checkout; the new workflow will report `BLOCKED_REFERENCE_MISSING` until an already-available repository copy exists. No additional upload is requested.
+- [ ] The observed legacy stock identity (`1157627904 0`, `1090584576 16777728`) still differs from current upstream-style DTB IDs (`69 0`, `321 131073`). Do not approve a boot image until the actual binary comparison resolves this.
+- [ ] No stock boot/vbmeta pair was available for cryptographic AVB verification or candidate boot repack preservation. No recovery ZIP/flash approval.
+- [ ] Physical POCO F1 acceptance remains unverified: splash -> completed bootanimation -> foreground HOME with display, touch and GPU runtime active. A green source/build/artifact gate is not a handset boot test.
