@@ -862,3 +862,18 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Added a regression assertion for the statx hook and adjusted flags. Checker commit 093c62d02cd575690d8187227d9d95710dc5f346.
 - [ ] CI is pending for this change; no build validation claimed yet.
 - [ ] AArch32 fstat (fd-based compat_stat return layout), statx compat execution, and all on-device BakaSU behavior remain open. Do not pass struct compat_stat to native/stat64 return hooks.
+
+
+## CI #84 — statx BakaSU hook build validation (2026-12-23)
+
+- [x] CI #84 (run 51204167419, commit 093c62d02cd575690d8187227d9d95710dc5f346) completed successfully; all workflow steps passed, including the BakaSU source checker, LLVM 23.1.8 verification, ARM64 config validation, Image.gz + both DTB build, DTB identity/panel checks, manifest validation, and artifact upload.
+- [x] Downloaded artifact 17607878657 (17,443,063 bytes; archive SHA-256 1ee20a681f08102e14d860f048c946f1e954fffbee6a0e74d868c7e2fe10725b). Independently recalculated all five payload hashes; each matches BUILD-MANIFEST.txt:
+  - Image.gz: 137137cf47ab4757f74fcd39c7c98b77d07bb60019c8ce7c638759458243fd50
+  - EBBG DTB: 64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488
+  - Tianma DTB: 9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3
+  - .config: 6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0
+  - System.map: d98b3acfa14c9a5da10e4710cfb99e29f22748f3ca2d92e8645829ad85eb5496
+- [x] Inspected artifact .config: ARM64, CONFIG_COMPAT, SELinux, CONFIG_KSU=y, CONFIG_KSU_MANUAL_HOOK=y, CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y, CONFIG_KALLSYMS_ALL=y are enabled; SUSFS remains disabled.
+- [ ] AArch32 legacy fstat returning struct compat_stat is not yet covered by a layout-aware BakaSU return hook. Keep this explicitly open; do not reuse native/stat64 pointer handlers.
+- [ ] Boot image header/DTB/DTBO placement, AVB/vbmeta and recovery package remain unresolved. Artifact is Image.gz + DTBs + config/map/manifest, not a flashable boot image or recovery ZIP.
+- [ ] Physical POCO F1 boot, panel, touchscreen, suspend/resume and BakaSU manager/root tests remain pending.
