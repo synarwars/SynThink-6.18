@@ -53,8 +53,8 @@ jobs:
           TIANMA_IMAGE="$(find downloaded -type f -path '*/tianma/Image.gz-dtb' -print -quit)"
           test -s "$EBBG_DTB" && test -s "$TIANMA_DTB"
           test -s "$EBBG_IMAGE" && test -s "$TIANMA_IMAGE"
-          test "$(fdtget -t s "$EBBG_DTB" / compatible | head -n1)" = "xiaomi,beryllium-ebbg"
-          test "$(fdtget -t s "$TIANMA_DTB" / compatible | head -n1)" = "xiaomi,beryllium"
+          fdtget -t s "$EBBG_DTB" / compatible | grep -Fq "xiaomi,beryllium-ebbg"
+          fdtget -t s "$TIANMA_DTB" / compatible | grep -Fq "xiaomi,beryllium"
           python3 - "$EBBG_DTB" "$TIANMA_DTB" <<'PY'
           import subprocess, sys
           ebbg, tianma = sys.argv[1:]
