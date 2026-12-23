@@ -40,6 +40,39 @@ def c_string(data: bytes) -> str:
     return data.split(b"\0", 1)[0].decode("utf-8", errors="replace")
 
 
+def detect_payload_format(payload: bytes, kind: str) -> str:
+    """Identify common kernel/ramdisk container signatures without decompressing."""
+    signatures = (
+        (b"\x1f\x8b", "gzip"),
+        (b"\x04\x22\x4d\x18", "lz4-frame"),
+        (b"\x02\x21\x4c\x18", "lz4-legacy"),
+        (b"\xfd7zXZ\x00", "xz"),
+        (b"\x28\xb5\x2f\xfd", "zstd"),
+    )
+    for magic, label in signatures:
+        if payload.startswith(magic):
+            return label
+    if kind == "ramdisk" and payload.startswith((b"070701", b"070702")):
+        return "cpio-newc"
+    if kind == "kernel" and len(payload) >= 0x3c and payload[0x38:0x3c] == b"ARM\x64":
+        return "arm64-Image"
+    if kind == "kernel" and payload.startswith(b"\x7fELF"):
+        return "elf"
+    return "unknown"
+
+
+def decode_os_version(value: int) -> dict:
+    """Decode the packed Android boot header OS version field."""
+    return {
+        "raw": value,
+        "major": (value >> 25) & 0x7f,
+        "minor": (value >> 18) & 0x7f,
+        "patch": (value >> 11) & 0x7f,
+        "year": 2000 + ((value >> 4) & 0x7f),
+        "month": value & 0x0f,
+    }
+
+
 def checked_region(name: str, offset: int, size: int, total: int) -> dict:
     if size < 0 or offset < 0 or offset + size > total:
         raise BootImageError(
@@ -85,9 +118,11 @@ def inspect_image(data: bytes) -> dict:
         name = c_string(data[48:64])
         cmdline = c_string(data[64:576])
         extra_cmdline = c_string(data[608:1632])
+        os_version = u32(data, 44)
         result.update({
             "header_size": header_size,
             "page_size": page_size,
+            "os_version": decode_os_version(os_version),
             "name": name,
             "kernel_addr": kernel_addr,
             "ramdisk_addr": ramdisk_addr,
@@ -155,9 +190,11 @@ def inspect_image(data: bytes) -> dict:
         kernel_size = u32(data, 8)
         ramdisk_size = u32(data, 12)
         page_size = MODERN_PAGE_SIZE
+        os_version = u32(data, 16)
         result.update({
             "header_size": header_size,
             "page_size": page_size,
+            "os_version": decode_os_version(os_version),
             "cmdline": c_string(data[44:1580]),
             "note": "v3/v4 boot image stores DTB in vendor_boot; this parser does not inspect vendor_boot.",
         })
@@ -178,6 +215,14 @@ def inspect_image(data: bytes) -> dict:
                 )
     if not result["components"].get("kernel", {}).get("size"):
         raise BootImageError("kernel_size is zero")
+
+    for component in ("kernel", "ramdisk"):
+        region = result["components"].get(component)
+        if region:
+            start, end = region["offset"], region["end"]
+            result.setdefault("payload_formats", {})[component] = detect_payload_format(
+                data[start:end], component
+            )
     return result
 
 
