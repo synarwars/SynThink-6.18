@@ -1093,3 +1093,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - Latest main documentation commit: `584382630e3a35218f6bc343a5576c8c24f8ef4b`. Engineering notes remain under `docs/engineering/`; README was not changed.
 - Boot packaging work is now tracked in [BOOT-CHAIN-AUDIT.md](BOOT-CHAIN-AUDIT.md). Do not assemble a boot image or recovery ZIP until the original boot header, ramdisk, DTBO selection and AVB constraints are confirmed.
 - Immediate engineering gates: (1) boot-chain extraction/reconstruction, (2) package structural verification, (3) on-device boot/display/touch, (4) BakaSU runtime and suspend/wake tests. CI success is not a substitute for these gates.
+
+
+## CI #99 passed; SDM845 address-space configuration tightened (2026-12-23)
+
+- [x] CI #99 (run `51211830423`, source commit `0eaea087631d460163dc0dd4bd6b28944645ddbb`) completed successfully: all ten workflow steps passed, including source checkers, LLVM 23.1.8 install, final config, Image.gz + both DTBs, compiled-DTB wiring checks, manifest validation and artifact publication.
+- [x] Downloaded artifact `17611974272`; archive SHA-256 `dc0fff2787a161dc20c2362216874b2baaa9aa38bad98cd162904f8a4a4235ce`. Independently verified all five payload hashes against the embedded manifest.
+- [x] Artifact audit found the generic upstream ARM64 defconfig had selected 52-bit VA/PA and LPA2 with 4K pages. Added explicit 48-bit VA/PA selection and disabled 52-bit/LPA2 in `arch/arm64/configs/synthink_beryllium.config` (commit `02dc0332a83ccca35f905fe66d84d5564951145a`).
+- [x] Added post-`olddefconfig` CI assertions for 48-bit VA/PA and LPA2 disabled (workflow commit `4ebe67bfdeeca42851c8f59327cfd4bf7ffe71a0`).
+- [ ] The 48-bit address-space change requires a fresh complete CI build. The successful CI #99 artifact predates this change and must not be presented as validating it.
+- [ ] Boot image reconstruction, DTBO/AVB audit, recovery ZIP and physical boot/display/touch validation remain pending. DT2W is not implemented/verified.
