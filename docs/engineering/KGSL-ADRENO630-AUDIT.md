@@ -230,3 +230,13 @@ The experiment build is compile-only and must never be packaged or flashed. The 
 - [x] CI #149 (run `51245794506`) is running against that correction. Checkout, pinned KGSL preparation and source-invariant checks passed; full build and post-link diagnostics are pending.
 - [ ] Require CI #149 archive-member and final-symbol evidence before marking KGSL compile/link validated.
 - [ ] This remains compile-only. Do not flash or merge: DRM MSM/KGSL binding, vendor firmware lookup, OPP/voltage/bandwidth values, and Android KGSL/HWC compatibility remain unverified. Physical boot to bootanimation and homescreen has not occurred.
+
+## CI #149 diagnosis and KGSL Kconfig dependency correction — 2026-12-23
+
+- [x] CI #149 (`51245794506`, commit `1ca5931beea0a456a07ec2f44e52b3e9910b1d6b`) completed the ARM64 link and generated `Image.gz`, `vmlinux`, and an empty `drivers/gpu/kgsl/built-in.a`; strict verifier correctly rejected it.
+- [x] Root cause: the KGSL Kconfig option depends on `NVMEM_QCOM_QFPROM || QCOM_QFPROM`. The fragment requested `CONFIG_NVMEM_QCOM_QFPROM=y` but omitted parent `CONFIG_NVMEM=y`; the QFPROM symbol is inside `if NVMEM`, so Kconfig discarded it and consequently discarded `CONFIG_QCOM_KGSL=y`.
+- [x] Added `CONFIG_NVMEM=y` and `CONFIG_QCOM_KGSL_UPSTREAM=y` to the isolated experiment config. The upstream `drivers/video/Kconfig` already sources `drivers/gpu/Kconfig`; a temporary duplicate source insertion was reverted, so no duplicate Kconfig registration remains.
+- [x] Workflow now explicitly fails early and prints relevant final .config lines if any required NVMEM/QFPROM/KGSL/upstream/governor setting is absent. Commit `0576495122e08b7820361a7480617dab1fdb40ac`.
+- [ ] Re-run CI against the latest experiment commit; verify final .config first, then actual KGSL objects and linked symbols.
+- [ ] Do not mark KGSL validated until nonempty object archive and symbols are confirmed. DRM/KGSL GPU-node ownership, ZAP firmware path, OPP/voltage/bandwidth, KGSL ioctl/sysfs ABI and Android HWC remain unresolved.
+- [ ] No flashable boot image/ZIP and no physical test through POCO splash → Android bootanimation → launcher. Experiment artifacts remain non-flashable.
