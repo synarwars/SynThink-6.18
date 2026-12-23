@@ -283,3 +283,15 @@ Keep production KGSL disabled until runtime single-owner and vendor-stack checks
 - [ ] The observed legacy stock identity (`1157627904 0`, `1090584576 16777728`) still differs from current upstream-style DTB IDs (`69 0`, `321 131073`). Do not approve a boot image until the actual binary comparison resolves this.
 - [ ] No stock boot/vbmeta pair was available for cryptographic AVB verification or candidate boot repack preservation. No recovery ZIP/flash approval.
 - [ ] Physical POCO F1 acceptance remains unverified: splash -> completed bootanimation -> foreground HOME with display, touch and GPU runtime active. A green source/build/artifact gate is not a handset boot test.
+
+
+## Stock DTB evidence reconciliation and audit correction — 2026-12-23
+
+- [x] Inspected the checked-in stock boot-chain manifest: stock boot header is v1, page size 4096, with kernel and ramdisk sizes recorded. A v1 header has no dedicated DTB component field; the previous workflow's assumption that a DTB could be extracted from this boot image was too strong.
+- [x] Added the previously recorded raw device DTB identity to `device-evidence/stock-boot-chain-manifest.json`: board-id `1157627904 0`; msm-id `1090584576 16777728`. The manifest labels these as prior device diagnostics, not as values extracted from its boot.img.
+- [x] Corrected the DTB audit to use a declared DTB component only when present, otherwise compare against the separately labelled recorded device identity. It reports the evidence source and never reports flash approval.
+- [x] Updated the DTB identity workflow to check out current audit code/manifest on main while downloading DTBs from the exact successful build run.
+- [ ] The built DTB currently declares board-id `69 0` and msm-id `321 131073`, which do not exactly match the recorded legacy values. The new audit should surface this as a failing identity comparison; do not silently normalize or rewrite either encoding.
+- [ ] There is also a boot-image fingerprint discrepancy in the records: prior supplied-image notes record SHA256 prefix `535ff601dc3c...`, while the checked-in manifest lists `daeabf584cbb...`. They must not be treated as the same image until independently reconciled. No binary is available in the current repository checkout to resolve this.
+- [ ] DTBO dump is recorded as all-zero/structurally invalid; bootloader DTBO selection remains unknown.
+- [ ] AVB signature verification, candidate boot repack, GPU/HAL runtime, and physical logo -> bootanimation -> HOME remain unverified. Flash approval remains false.
