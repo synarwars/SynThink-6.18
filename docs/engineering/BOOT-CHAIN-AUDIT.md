@@ -66,3 +66,12 @@ The following must be extracted from the actual known-good boot image and its ma
 - [x] Updated the LLVM workflow in commit `4ebe67bfdeeca42851c8f59327cfd4bf7ffe71a0` to assert the final merged configuration is 48-bit VA/PA and LPA2-disabled after `olddefconfig`.
 - [ ] CI must prove that `merge_config.sh`/Kconfig retain the intended 48-bit selections and the complete kernel still builds. CI #99 remains valid for the previous 52-bit config only; it does not validate these newer commits.
 - [ ] Boot header, ramdisk, command line/bootconfig, DTBO and AVB metadata are still unavailable for local inspection in this workflow. Do not package or flash based on guessed values.
+
+## Address-space configuration handoff (2026-12-23)
+
+- [x] Audited CI #99's actual configuration and found it used 52-bit VA/PA with LPA2 enabled; that artifact is a historical compile baseline, not the intended final SDM845 configuration.
+- [x] Updated the Beryllium config fragment to select 48-bit VA/PA and disable 52-bit VA/PA/LPA2. The workflow now checks the resolved numeric Kconfig values (`CONFIG_ARM64_VA_BITS=48`, `CONFIG_ARM64_PA_BITS=48`) and rejects enabled 52-bit/LPA2 symbols.
+- [x] CI #101 (run `51213776414`) failed in the newly added config assertion stage before compilation. Its log shows the source/BakaSU checks and `olddefconfig` completed; it is not a kernel compile or device boot failure.
+- [x] Replaced the fragile individual choice-symbol text assertions with semantic checks of the final numeric values in commit `bee7144ae281ba2f458b63c74429ddc64c82e29b`.
+- [ ] CI #102 (run `51214309355`, commit `bee7144ae281ba2f458b63c74429ddc64c82e29b`) is running. The effective 48-bit config, full Image.gz/DTB build, validators and artifact are not yet confirmed.
+- [ ] Boot header/ramdisk/DTBO/AVB extraction, recovery ZIP, and physical boot/display/touch/BakaSU runtime tests remain open. Do not use CI #99's old config artifact as a flashable package.
