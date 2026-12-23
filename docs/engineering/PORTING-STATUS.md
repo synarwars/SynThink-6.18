@@ -1720,3 +1720,8 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [x] CI run `51254717774` passed KGSL prep and device/source invariants; compiler cleanup is currently running. Full compile and archive/link validation are pending.
 - [ ] GPU node ownership must be resolved: current SDM845 DT exposes a single `qcom,adreno` GPU node, while KGSL and DRM MSM both have Adreno platform support. Do not blindly disable DRM MSM because the same DRM stack provides DPU/DSI display needed for bootanimation and homescreen.
 - [ ] No bootable image/ZIP or physical POCO boot-to-homescreen evidence exists yet.
+
+
+## 2026-12-23 — Latest isolated KGSL compile follow-up
+- Isolated KGSL experiment commit `176feeec5117313597b00110282c58feba9cfece` adds a Linux 6.18 CoreSight source-enable callback compatibility transform after CI #51254717774 exposed the new `coresight_path` parameter requirement.
+- Experiment CI #51257060386 is running; KGSL remains not merge-ready. No KGSL ownership solution or device boot validation is complete. Main branch remains free of the experimental KGSL integration.
