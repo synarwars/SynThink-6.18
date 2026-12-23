@@ -1,0 +1,64 @@
+name: Beryllium bootloader DTB identity audit
+
+on:
+  workflow_run:
+    workflows: ["Prepare optimized LLVM toolchain for Linux 6.18"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: beryllium-dtb-identity-audit
+  cancel-in-progress: false
+
+jobs:
+  compare-stock-dtb-identity:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact build source
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 1
+
+      - name: Install Device Tree inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends device-tree-compiler
+
+      - name: Download DTBs from the exact successful kernel build
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: SynThink-6.18-beryllium-*
+          merge-multiple: true
+          path: incoming
+
+      - name: Compare Tianma build DTB with known-good stock boot image
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/dtb-identity
+          mapfile -t candidates < <(find incoming -type f -name 'sdm845-xiaomi-beryllium-tianma.dtb')
+          test "${#candidates[@]}" -eq 1
+          python3 scripts/synthink/audit_beryllium_dtb_identity.py \
+            --reference-boot device-evidence/boot-known-good.img \
+            --candidate-dtb "${candidates[0]}" \
+            --output out/dtb-identity/report.json \
+            --allow-missing-reference
+
+      - name: Publish stock-vs-build DTB identity report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-beryllium-dtb-identity-${{ github.event.workflow_run.id }}
+          path: out/dtb-identity/report.json
+          if-no-files-found: warn
+          retention-days: 14
