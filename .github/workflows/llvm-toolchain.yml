@@ -372,7 +372,53 @@ jobs:
               raise SystemExit(f"Expected 5 payload hashes, found {checked}")
           PY
           ccache --show-stats
-          echo "LLVM $LLVM_VERSION passed BakaSU-enabled beryllium Image.gz + DTB build."
+          echo "=== Assemble panel-specific Image.gz-dtb payloads (no panel auto-selection) ==="
+          python3 - <<'PY'
+          from pathlib import Path
+          import gzip
+          import hashlib
+          import struct
+
+          root = Path("out/arch/arm64/boot")
+          kernel = root / "Image.gz"
+          variants = {
+              "ebbg": root / "dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb",
+              "tianma": root / "dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb",
+          }
+          kernel_bytes = kernel.read_bytes()
+          # A valid gzip stream is required before appending a flattened DT.
+          gzip.decompress(kernel_bytes)
+          outputs = []
+          for panel, dtb_path in variants.items():
+              dtb = dtb_path.read_bytes()
+              if len(dtb) < 40 or struct.unpack(">I", dtb[:4])[0] != 0xD00DFEED:
+                  raise SystemExit(f"{panel}: invalid FDT magic/header")
+              target = Path("out/synthink-package") / panel / "Image.gz-dtb"
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(kernel_bytes + dtb)
+              payload = target.read_bytes()
+              if payload[:2] != b"\\x1f\\x8b":
+                  raise SystemExit(f"{panel}: combined image lost gzip header")
+              offset = len(kernel_bytes)
+              if struct.unpack(">I", payload[offset:offset+4])[0] != 0xD00DFEED:
+                  raise SystemExit(f"{panel}: appended DTB does not start at expected offset")
+              if payload[offset:] != dtb:
+                  raise SystemExit(f"{panel}: appended DTB differs from validated DTB")
+              digest = hashlib.sha256(payload).hexdigest()
+              outputs.append((panel, target, len(payload), digest))
+              print(f"PASS: {panel} Image.gz-dtb bytes={len(payload)} sha256={digest}")
+          manifest = Path("out/synthink-package/PACKAGE-MANIFEST.txt")
+          manifest.write_text(
+              "target=POCO F1 / beryllium / SDM845\\n"
+              "format=gzip-kernel concatenated with one validated flattened device tree\\n"
+              "warning=build payload only; not an Android boot.img or flashable recovery ZIP\\n"
+              + "".join(f"{panel}={path.as_posix()} size={size} sha256={digest}\\n"
+                        for panel, path, size, digest in outputs),
+              encoding="utf-8",
+          )
+          PY
+          ccache --show-stats
+          echo "LLVM $LLVM_VERSION passed BakaSU-enabled beryllium Image.gz + DTB build and panel-specific Image.gz-dtb assembly."
 
       - name: Publish Beryllium kernel build artifacts
         uses: actions/upload-artifact@v4
@@ -383,6 +429,9 @@ jobs:
           retention-days: 14
           path: |
             out/arch/arm64/boot/Image.gz
+            out/synthink-package/ebbg/Image.gz-dtb
+            out/synthink-package/tianma/Image.gz-dtb
+            out/synthink-package/PACKAGE-MANIFEST.txt
             out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
             out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
             out/.config
