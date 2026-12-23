@@ -7,6 +7,15 @@ Device target: Xiaomi POCO F1 (beryllium), Qualcomm SDM845
 
 This is the active engineering ledger. Update it alongside implementation and CI evidence. Do not use README for progress tracking.
 
+## Current engineering snapshot (2026-12-23)
+
+- [x] Exact official BakaSU v1.0.0 source pin remains `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; built-in Manual Hook configuration is validated in CI #86 and #88.
+- [x] CI #88 artifact `17611886000` independently verified: archive SHA-256 `98a39564a852db2a048fb6f3ac3436e6d2ac3da887b47d0053d9e5822947869a`; all five payload hashes match the embedded manifest. The artifact is Image.gz + two standalone DTBs + config/map/manifest, not a flashable boot image or recovery ZIP.
+- [x] AArch32 fd-stat source decision: retain the ABI-matching `fstat64` hook; do not add a `struct compat_stat` hook solely for legacy `fstat` based on the exact v1.0.0 Android-specific source comment. Runtime tracing on the target Android 13 userspace remains the confirmation gate.
+- [ ] CI #92 (run `51210081297`, source commit `b544954b639c35952bd838d544f59f9ae6ecfd3a`) is in progress. Its corrected syscall-table checker has passed; LLVM/toolchain, full kernel/DTB build and artifact publication are pending.
+- [ ] Boot image header/DTB/DTBO placement, AVB/vbmeta packaging and recovery ZIP are not complete. No bootability or flash readiness is claimed.
+- [ ] Physical POCO F1 boot, panel/display, touch/DT2W, suspend/resume, and BakaSU Manager/root runtime validation remain pending.
+
 ## Confirmed complete
 
 - [x] Upstream Linux v6.18.70 source tree is present.
