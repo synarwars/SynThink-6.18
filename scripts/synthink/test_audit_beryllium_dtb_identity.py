@@ -11,7 +11,7 @@ class BerylliumDtbIdentityTests(unittest.TestCase):
                "qcom,msm-id": ["1090584576", "16777728"]}
         self.assertEqual(compare_identities(ids, ids), [])
 
-    def test_different_upstream_encoded_ids_are_not_assumed_equivalent(self):
+    def test_upstream_encoded_ids_are_not_assumed_equivalent(self):
         stock = {"qcom,board-id": ["1157627904", "0"],
                  "qcom,msm-id": ["1090584576", "16777728"]}
         upstream = {"qcom,board-id": ["69", "0"],
