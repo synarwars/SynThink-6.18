@@ -129,3 +129,14 @@ Reference: AOSP [Boot image header](https://source.android.com/docs/core/archite
 - [ ] The parser tests use synthetic fixtures only. The original known-good POCO F1 boot image has not been parsed in this workspace; no header version, offsets, ramdisk layout, cmdline or bootconfig values are claimed.
 - [ ] Still required before packaging: inspect the actual boot image and ramdisk/fstab/init, match DTBO metadata/overlay selection, inspect AVB/vbmeta and boot partition constraints, then structurally validate a reconstructed boot image and recovery package.
 - [ ] Physical POCO F1 boot/display/touch/suspend-wake and BakaSU Manager/root runtime remain untested. DT2W is not verified.
+
+
+## CI #105 — complete LLVM build verified (2026-12-23)
+
+- [x] CI #105 / run `51219361570`, source commit `bdf26e309d3e81ff8819c041f5162d8024585bf7`, completed successfully. All workflow steps passed: boot-image inspector unit tests and BakaSU/Novatek source checks; removal of preinstalled Clang/LLVM; installation and AArch64 verification of official PGO LLVM 23.1.8; ARM64 configuration; full kernel link and `Image.gz`; both panel DTBs; compiled-DTB wiring checks; manifest verification and artifact upload.
+- [x] Build log confirms successful final link (`vmlinux`), `System.map`, `Image`, and `Image.gz`. Both compiled panel/touch paths passed: EBBG FT8719 at I2C 0x38 and Tianma NT36672A at I2C 0x01, including GPIO, regulator, pinctrl and 1080x2246 checks.
+- [x] Artifact `17614463175`, name `SynThink-6.18-beryllium-bdf26e309d3e81ff8819c041f5162d8024585bf7`, size 17,422,864 bytes. GitHub-reported archive SHA-256: `7d9aa20118380eaa8adc9c4a13bc6b22ea0fd1cee3173b0102522adae54eb8cc`; retention expires 2027-01-06.
+- [x] Artifact file list confirmed by workflow upload log: six files — `Image.gz`, EBBG DTB, Tianma DTB, `.config`, `System.map`, and `BUILD-MANIFEST.txt`.
+- [ ] Independently download/extract artifact and recompute each payload hash against its manifest; archive digest alone is not payload-level verification.
+- [ ] The artifact is not an Android `boot.img` or recovery ZIP. Do not flash the standalone kernel or DTBs.
+- [ ] Actual known-good POCO F1 boot image parsing, ramdisk/fstab/init, bootconfig/cmdline, DTBO/AVB audit, recovery packaging and physical boot/display/touch/suspend/BakaSU runtime remain pending. Synthetic parser tests are not device-image evidence.
