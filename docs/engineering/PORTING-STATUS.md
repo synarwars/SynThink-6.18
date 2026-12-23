@@ -1105,3 +1105,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Boot image reconstruction, DTBO/AVB audit, recovery ZIP and physical boot/display/touch validation remain pending. DT2W is not implemented/verified.
 - [x] CI #100 (run `51213764103`, config commit `02dc0332a83ccca35f905fe66d84d5564951145a`) was cancelled during checkout when the subsequent workflow change triggered CI #101; it did not reach any source/config/build checks and is not validation evidence.
 - [ ] CI #101 (run `51213776414`, workflow commit `4ebe67bfdeeca42851c8f59327cfd4bf7ffe71a0`) is pending runner execution at the latest poll; await its final config assertions and full build.
+
+
+## CI #101 address-width assertion failure and correction (2026-12-23)
+
+- [x] CI #101 (run `51213776414`, workflow commit `4ebe67bfdeeca42851c8f59327cfd4bf7ffe71a0`) reached LLVM installation and `olddefconfig`; the resolved BakaSU v1.0.0 Manual Hook and display/touch options were present.
+- [x] The job exited immediately after printing the final configuration, before kernel compilation. This is a configuration-assertion failure, not a compiler, BakaSU source-check, DTB, or boot failure.
+- [x] Replaced fragile checks for individual choice-symbol text with semantic checks of the resolved numeric `CONFIG_ARM64_VA_BITS=48` and `CONFIG_ARM64_PA_BITS=48`, while explicitly rejecting enabled 52-bit VA/PA and LPA2. Workflow correction commit: `bee7144ae281ba2f458b63c74429ddc64c82e29b`.
+- [ ] Await the automatically triggered CI rerun. Do not treat the 48-bit change as validated until the full build, DTB validation, manifest and artifact publication pass.
+- [ ] Boot image reconstruction, DTBO/AVB audit, recovery ZIP, device boot/display/touch and BakaSU runtime tests remain pending.
