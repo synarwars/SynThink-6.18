@@ -25,7 +25,7 @@ jobs:
       - name: Checkout matching source revision
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          ref: main
           fetch-depth: 1
 
       - name: Install archive and DTB validation tools
