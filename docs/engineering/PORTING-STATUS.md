@@ -1679,3 +1679,12 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 
 CI #158 (run `51250663526`) stopped before compiler setup because the preparation script's mutable-pointer check falsely matched the substring inside the corrected `const struct` declaration. The source compile did not run in #158. The assertion is now exact-line/tab-prefixed on `kgsl-port-experiment`; the next CI run must prove the fix and compile the candidate. No KGSL merge or flashable artifact is approved.
 
+
+
+## Latest KGSL port experiment — 2026-12-23
+
+- [x] Isolated Qualcomm KGSL compile experiment is tracked separately; it is not merged into `main`.
+- [x] CI #156 (run `51248720121`) reached KGSL source compilation and exposed a Linux 6.18 UBWC const-pointer API mismatch in pinned Qualcomm source; build failed before artifact publication.
+- [x] Experiment preparation script has been updated to use a const UBWC config pointer and safely convert `ERR_PTR` to NULL, with a pre-build assertion.
+- [ ] Retest run `51250800578` remains pending. KGSL is not yet validated and no GPU-ready kernel artifact exists.
+- [ ] Shared GPU-node ownership between KGSL and DRM MSM, vendor firmware load, Android KGSL ioctl/sysfs ABI, boot image packaging, and physical POCO F1 boot-to-homescreen remain open gates. No flashable package is approved.
