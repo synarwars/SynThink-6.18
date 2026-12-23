@@ -1424,3 +1424,16 @@ CI #131 (run `51226458670`) was cancelled during final configuration preparation
 - [x] CI #131 (run `51226458670`) was cancelled during configuration/preparation; no artifact was published and it is not a passing build.
 
 Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentionally unchanged.
+
+
+## CI #132 — LLVM 23.1.8 build and Adreno 630 evidence (2026-12-23)
+
+- [x] CI #132 (run `51229497789`, commit `7731682cd1506b98d0603a9395271f8ce1a84190`) completed successfully. All workflow steps passed, including source-invariant tests, LLVM 23.1.8 installation, final Kconfig preparation, full ARM64 `Image.gz` build, both Beryllium DTBs, DTB identity/panel/touch checks, manifest verification and artifact publication.
+- [x] Artifact `17621493087` downloaded and inspected. Archive SHA-256: `ec8dd84e1b18559d3c142e263b23e55a158243cb9185a3e238936388fedc207b`. Manifest SHA-256 entries for Image.gz, EBBG DTB, Tianma DTB, .config and System.map were inspected; the archive contains exactly these six files including the manifest.
+- [x] Effective artifact .config confirms built-in Android Binder IPC/BinderFS and binder devices, device mapper, dm-verity, ext4, fscrypt, SELinux, DRM MSM, BakaSU Manual Hook, and the expected kernel feature configuration.
+- [x] Effective artifact .config does **not** contain `CONFIG_QCOM_KGSL`; no KGSL driver was compiled. This is consistent with the source-tree audit and remains a GPU/HAL compatibility blocker for the observed ROM KGSL userspace.
+- [x] Latest user ROM diagnostic recorded: Adreno630v2; 8 KGSL power levels; max index 0/min index 7; KGSL device 234:0; sampled 257 MHz; firmware `a630_gmu.bin`, `a630_sqe.fw`, `a630_zap.mdt/.elf/.b00/.b01/.b02`; no matching KGSL/GPU/Adreno module filename listed under `/vendor/lib/modules`.
+- [ ] CI #132 artifact is a kernel `Image.gz` plus two standalone DTBs, .config, System.map and manifest. It is **not** a boot.img or recovery ZIP and is not ready to flash.
+- [ ] No physical 6.18 boot test has been performed. POCO splash -> Android bootanimation -> launcher/home remains unverified. Do not claim boot success or ask the user to flash this artifact.
+- [ ] Next blocking work: controlled integration/build audit of the pinned Qualcomm KGSL candidate (`9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`), including Linux 6.18 Kbuild/API compatibility, SDM845 dependencies, firmware/DT matching and Android KGSL ioctl/sysfs ABI. Do not enable KGSL and DRM MSM against the same GPU node without a deliberate ownership design.
+- [ ] Boot-chain extraction/packaging, boot.img/DTBO/AVB verification, GPU/HWC runtime, panel/backlight/touch, storage, SELinux and BakaSU Manager/root tests remain pending. Preserve the known-good 4.9.337-Chimera-V4 rollback path.
