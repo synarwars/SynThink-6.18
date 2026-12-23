@@ -57,10 +57,11 @@ jobs:
           fetch-depth: 1
           submodules: recursive
 
-      - name: Verify BakaSU faccessat and faccessat2 manual hooks
+      - name: Verify boot image inspector tests and device source invariants
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
           python3 scripts/synthink/check_bakasu_faccessat_hooks.py
           python3 scripts/synthink/check_novatek_touch_sequence.py
 
