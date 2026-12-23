@@ -1776,3 +1776,11 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [x] The existing `kgsl-port-experiment` workflow was advanced (commit `5483eb23b68ee58d00009a043211c13fd3c95d5b`) to retain `CONFIG_QCOM_KGSL=y` alongside `CONFIG_DRM_MSM=y` and attempt a complete combined `Image.gz`/vmlinux link. Post-link checks require both KGSL platform-probe and DRM MSM display symbols in `System.map`.
 - [ ] Await combined-link CI. This remains an isolated experiment on the already-existing branch; no new branch was created.
 - [ ] Even a successful link does not prove the two drivers safely arbitrate the same GPU DT node, nor that GMU/firmware, KGSL ioctl ABI, HWC/gralloc or runtime power management work. No flash is authorized.
+
+
+## 2026-12-23 — CI #179 link failure diagnosed; CoreSight dependency enabled
+
+- [x] CI #179 compiled the complete 84-object KGSL archive, then failed during `LD vmlinux.o` because `coresight_unregister`, `coresight_get_platform_data`, and `coresight_register` were undefined.
+- [x] Root cause is missing CoreSight framework in the experiment config, not a KGSL C compilation error. Enabled `CONFIG_CORESIGHT=y` on the existing `kgsl-port-experiment` branch (commit `8814120a98cd4b11e4b96037aeedbb0f635405b4`).
+- [ ] Re-run combined KGSL + DRM MSM link. Keep KGSL out of main until complete link and subsequent runtime ownership/ABI checks pass.
+- [ ] No boot image or device boot evidence; POCO logo -> bootanimation -> homescreen remains unverified.
