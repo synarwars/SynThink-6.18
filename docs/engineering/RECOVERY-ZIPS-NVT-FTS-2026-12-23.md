@@ -39,7 +39,7 @@ Correction after source inspection: mainline Linux 6.18's `drivers/input/touchsc
 
 ## Validation status
 
-The workflow and config-audit changes have been committed to `main`. The GitHub Actions matrix must complete successfully before either artifact is considered produced. A green ZIP/archive validation is not proof of physical boot. Neither splash-to-bootanimation nor HOME has been verified on the handset by this CI.
+The workflow and config-audit changes have been committed to `main`. Matrix run #20 (run ID `51335951168`) was started before a final packaging cleanup. The corrected workflow is queued as run ID `51336075087` on commit `db73951636fbdacc63cc7e769ff1ffb2ee770a3e`. The GitHub Actions matrix must complete successfully before either artifact is considered produced. A green ZIP/archive validation is not proof of physical boot. Neither splash-to-bootanimation nor HOME has been verified on the handset by this CI.
 
 ## Safety notes
 
