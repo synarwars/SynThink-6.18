@@ -1,0 +1,49 @@
+# Adreno 630 / KGSL compatibility audit — POCO F1
+
+Audit date: 2026-12-23
+Target: Xiaomi POCO F1 (beryllium), SDM845, Android 13
+Status: **GPU userspace compatibility is an open blocker; no KGSL port is integrated.**
+
+## Device evidence supplied by the user
+
+Captured from the currently working Linux 4.9.337-Chimera-V4 ROM/kernel:
+
+- KGSL GPU model: `Adreno630v2`.
+- KGSL power-level count: `8`; max level index `0`, min level index `7`.
+- KGSL device node identity: `234:0` (the device node is `/dev/kgsl-3d0`).
+- Current sampled GPU clock: `257 MHz`.
+- Vendor firmware files present:
+  - `/vendor/firmware/a630_gmu.bin`
+  - `/vendor/firmware/a630_sqe.fw`
+  - `/vendor/firmware/a630_zap.mdt`, `a630_zap.elf`, `a630_zap.b00`, `a630_zap.b01`, `a630_zap.b02`
+- The user's search under `/vendor/lib/modules` returned no KGSL/GPU/Adreno module names. This suggests the running ROM driver may be built-in, but the command alone does not prove the complete module layout.
+- Earlier device evidence also showed `/sys/class/kgsl/kgsl-3d0`, a bound `kgsl-3d` platform device, `msm-adreno-tz` devfreq governor, and KGSL sysfs ABI files.
+
+## Source-tree audit
+
+- [x] The current Linux 6.18 tree contains upstream `drivers/gpu/drm/msm/adreno/` including A6xx GPU and GMU support, with A630-specific code paths.
+- [x] The device config enables `CONFIG_DRM_MSM=y`, `CONFIG_QCOM_LLCC=y`, and `CONFIG_QCOM_OCMEM=y`.
+- [x] No `drivers/gpu/msm/` Qualcomm KGSL driver tree or KGSL Kconfig symbol was found in the recursive source-tree inventory.
+- [x] The device config explicitly documents that mainline DRM MSM is not a drop-in replacement for the downstream KGSL character-device ABI.
+- [ ] No compatible SDM845 KGSL driver has been ported or integrated.
+- [ ] No proof yet that this Android 13 ROM's gralloc/HWC/GL stack can operate on the upstream DRM MSM render-node/DRM interfaces instead of KGSL.
+- [ ] No 6.18 GPU runtime test has occurred.
+
+## Firmware and Device Tree cautions
+
+The device vendor partition contains split Qualcomm A630 firmware artifacts (`a630_gmu.bin`, `a630_sqe.fw`, and ZAP MDT/ELF/Bxx files). The upstream DRM MSM firmware lookup and DT bindings must be audited against the exact vendor filenames and firmware packaging before boot testing. Do not rename or copy firmware speculatively.
+
+The Beryllium common DTS currently has an A630 ZAP firmware declaration in its remoteproc/firmware area. That declaration must not be assumed to satisfy the DRM MSM A6xx GMU/SQE firmware requests. Inspect the complete GPU/GMU node, OPP table, clocks, power domains, interconnects, IOMMU and firmware names before changing DTS.
+
+## Engineering decision / next steps
+
+1. Keep KGSL/HAL compatibility explicitly **not complete**.
+2. Identify the exact vendor Android GPU userspace expectations (KGSL ioctl/sysfs and HWC/gralloc implementation) from the ROM's vendor configuration and libraries; do not infer compatibility from the GPU model alone.
+3. Evaluate a maintained SDM845 KGSL source port against Linux 6.18 APIs and this device's downstream KGSL ABI. A source drop is not accepted until it builds and its ABI is checked.
+4. Separately audit upstream DRM MSM A630 DT/firmware support as a possible alternative only if the ROM userspace stack is demonstrably DRM-compatible.
+5. Do not claim Android boot-to-home readiness, create a flashable package, or ask the user to flash a GPU-incomplete build.
+6. Preserve the known-good 4.9.337-Chimera-V4 boot path.
+
+## Current CI note
+
+CI #131 (run `51226458670`) was cancelled during ARM64 configuration/preparation. It did not publish a build artifact and provides no validation of the current source/configuration.
