@@ -94,7 +94,10 @@ jobs:
           test -s out/arch/arm64/boot/Image.gz
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
-          echo "PASS: KGSL + DRM MSM candidate linked. Compile/link evidence only; not runtime or flash readiness."
+          python3 scripts/synthink/check_beryllium_dtb.py \
+            out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb \
+            out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
+          echo "PASS: KGSL + DRM MSM candidate linked and both panel/touch DTBs validated. Compile/link evidence only; not runtime or flash readiness."
 
       - name: Upload compile/link-only evidence
         uses: actions/upload-artifact@v4
