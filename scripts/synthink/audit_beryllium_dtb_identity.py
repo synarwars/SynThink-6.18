@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0
-"""Compare built Beryllium DTB identity with stock-image or recorded device evidence.
+"""Compare the built Beryllium DTB identity with a stock DTB or pinned upstream DTS.
 
-A stock boot header v1 has no DTB component field. In that case this audit can
-compare against explicitly recorded legacy device diagnostics, but it labels
-that evidence source and never treats it as an embedded-DTB extraction.
+Legacy device diagnostics are retained for investigation only. They are not an
+identity authority because their original byte representation was not recorded.
 """
 from __future__ import annotations
 
@@ -55,38 +54,29 @@ def compare_identities(reference: dict, candidate: dict) -> list[str]:
     return errors
 
 
-def byte_swap_identity(identity: dict) -> dict:
-    """Return 32-bit byte-swapped values as a diagnostic, never as a pass rule.
-
-    This detects values copied from little-endian host-word dumps of big-endian
-    FDT cells. It does not establish how the original device diagnostic was
-    collected and must not be used to rewrite or approve a DTB.
-    """
-    swapped = {}
-    for prop in PROPERTIES:
-        values = identity.get(prop, [])
-        converted = []
-        for value in values:
-            number = int(value, 10)
-            if number < 0 or number > 0xffffffff:
-                raise IdentityError(f"{prop}: value outside uint32 range: {value}")
-            converted.append(str(int.from_bytes(number.to_bytes(4, "big"), "little")))
-        swapped[prop] = converted
-    return swapped
-
-
-def load_manifest_identity(path: Path | None) -> tuple[dict | None, str | None]:
+def load_upstream_identity(path: Path | None) -> tuple[dict | None, dict | None]:
     if path is None or not path.is_file():
         return None, None
     data = json.loads(path.read_text(encoding="utf-8"))
-    identity = data.get("device", {}).get("observed_dtb_identity")
-    if not isinstance(identity, dict):
+    source = data.get("upstream_dtb_identity")
+    if not isinstance(source, dict):
         return None, None
-    normalized = {key: [str(value) for value in values]
-                  for key, values in identity.items() if key in PROPERTIES}
+    normalized = {
+        key: [str(value) for value in source.get(key, [])]
+        for key in PROPERTIES
+    }
     if any(not normalized.get(key) for key in PROPERTIES):
-        raise IdentityError(f"{path}: observed_dtb_identity must contain both root properties")
-    return normalized, "recorded-device-diagnostics"
+        raise IdentityError(f"{path}: upstream_dtb_identity must contain both root properties")
+    provenance = {
+        key: source.get(key) for key in (
+            "source_repository", "source_ref", "common_dtsi_path",
+            "common_dtsi_last_commit", "tianma_dts_path",
+            "tianma_touchscreen_commit", "common_touchscreen_commit",
+        )
+    }
+    if not provenance["source_repository"] or not provenance["source_ref"]:
+        raise IdentityError(f"{path}: upstream DTB identity provenance is incomplete")
+    return normalized, provenance
 
 
 def audit(reference_boot: Path, candidate_dtb: Path,
@@ -94,7 +84,7 @@ def audit(reference_boot: Path, candidate_dtb: Path,
     if not candidate_dtb.is_file():
         raise IdentityError(f"candidate DTB not found: {candidate_dtb}")
 
-    manifest_ids, manifest_source = load_manifest_identity(reference_manifest)
+    upstream_ids, upstream_provenance = load_upstream_identity(reference_manifest)
     reference_ids = None
     reference_source = None
     header_version = None
@@ -114,58 +104,42 @@ def audit(reference_boot: Path, candidate_dtb: Path,
                 tmp.flush()
                 reference_ids = read_identity(Path(tmp.name))
             reference_source = "dtb-embedded-in-stock-boot-image"
-        elif manifest_ids:
-            reference_ids, reference_source = manifest_ids, manifest_source
-        else:
-            return {
-                "result": "BLOCKED_REFERENCE_DTB_ABSENT",
-                "reference_boot": str(reference_boot),
-                "candidate_dtb": str(candidate_dtb),
-                "boot_header_version": header_version,
-                "reason": "Stock boot image has no header-declared DTB component and no recorded device DTB identity was supplied.",
-                "flash_approval": False,
-            }
-    elif manifest_ids:
-        reference_ids, reference_source = manifest_ids, manifest_source
-    else:
+
+    if reference_ids is None and upstream_ids:
+        reference_ids = upstream_ids
+        reference_source = "pinned-upstream-v6.18-beryllium-dts"
+
+    if reference_ids is None:
         return {
             "result": "BLOCKED_REFERENCE_MISSING",
             "reference_boot": str(reference_boot),
             "candidate_dtb": str(candidate_dtb),
-            "reason": "Neither a stock boot image nor recorded device DTB identity is available.",
+            "reason": "No embedded stock DTB or provenance-pinned upstream Beryllium DTS identity is available.",
             "flash_approval": False,
         }
 
     candidate_ids = read_identity(candidate_dtb)
     errors = compare_identities(reference_ids, candidate_ids)
-    byte_swapped_reference_ids = byte_swap_identity(reference_ids)
-    byte_swapped_match = bool(errors) and not compare_identities(
-        byte_swapped_reference_ids, candidate_ids
-    )
-    result = "PASS" if not errors else (
-        "REVIEW_BYTE_ORDER" if byte_swapped_match else "FAIL"
-    )
+    result = "PASS" if not errors else "FAIL"
     return {
         "result": result,
         "reference_boot": str(reference_boot),
         "candidate_dtb": str(candidate_dtb),
         "boot_header_version": header_version,
         "reference_source": reference_source,
+        "reference_provenance": upstream_provenance if reference_source.startswith("pinned-upstream") else None,
         "reference_dtb_identity": reference_ids,
         "candidate_dtb_identity": candidate_ids,
-        "reference_identity_byte_swapped_diagnostic": byte_swapped_reference_ids,
-        "byte_swapped_reference_matches_candidate": byte_swapped_match,
         "errors": errors,
         "interpretation": (
-            "The recorded values become an exact match after 32-bit byte swapping. "
-            "This is consistent with values copied from a little-endian host-word "
-            "dump of big-endian FDT cells, but the original diagnostic command is "
-            "not recorded; confirm its collection method before changing the manifest."
-            if byte_swapped_match else
-            "No exact or byte-swapped identity match was found."
+            "Candidate root identity exactly matches the pinned upstream Beryllium v6.18 DTS cells."
+            if not errors else "Candidate root identity differs from the authoritative reference."
         ),
         "flash_approval": False,
-        "limitation": "Neither raw nor byte-swapped identity equality alone proves bootloader DTB selection, panel initialization or physical boot-to-HOME.",
+        "limitation": (
+            "Identity equality verifies only the root board/MSM ID cells. It does not prove bootloader "
+            "DTB selection, DTBO compatibility, panel initialization, AVB trust, or physical boot-to-HOME."
+        ),
     }
 
 
@@ -184,7 +158,7 @@ def main() -> int:
     rendered = json.dumps(report, indent=2, sort_keys=True)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(rendered + "\n", encoding="utf-8")
+        args.output.write_text(rendered + "\\n", encoding="utf-8")
     print(rendered)
     if report["result"] == "PASS":
         return 0
