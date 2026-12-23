@@ -1817,3 +1817,6 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [x] Confirmed DRM MSM is linked as composite `msm.o`; `msm.skip_gpu=1` is the expected built-in parameter namespace derived from that object, not a runtime-tested boot argument.
 - [ ] CI #182 is running the new source regression tests for GPU skip and independent display component paths.
 - [ ] No physical boot test; bootanimation and homescreen remain unverified.
+
+
+- [x] CI #182 has passed checkout, pinned KGSL preparation, and the full source-invariant unittest step including the new GPU/display split regression tests. LLVM/toolchain and kernel build stages are still running; final result pending.
