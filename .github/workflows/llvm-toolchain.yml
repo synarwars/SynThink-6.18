@@ -275,8 +275,18 @@ jobs:
           TIANMA_TOUCH_NODE="$(find_compatible_node "$TIANMA_DTB" "novatek,nt36672a-ts")"
           test -n "$EBBG_TOUCH_NODE"
           test -n "$TIANMA_TOUCH_NODE"
-          test "$(fdtget -t s "$EBBG_DTB" "$EBBG_TOUCH_NODE" status)" = "okay"
-          test "$(fdtget -t s "$TIANMA_DTB" "$TIANMA_TOUCH_NODE" status)" = "okay"
+          assert_node_enabled() {
+            local dtb="$1" node="$2" label="$3" status
+            # Device Tree defines a node with no status property as enabled.
+            if fdtget -p "$dtb" "$node" | grep -qx 'status'; then
+              status="$(fdtget -t s "$dtb" "$node" status)"
+              test "$status" = "okay"
+            else
+              echo "PASS: $label has no status property; default Device Tree state is enabled."
+            fi
+          }
+          assert_node_enabled "$EBBG_DTB" "$EBBG_TOUCH_NODE" "EBBG touchscreen"
+          assert_node_enabled "$TIANMA_DTB" "$TIANMA_TOUCH_NODE" "Tianma touchscreen"
           test "$(fdtget -t u "$EBBG_DTB" "$EBBG_TOUCH_NODE" reg)" = "56"
           test "$(fdtget -t u "$TIANMA_DTB" "$TIANMA_TOUCH_NODE" reg)" = "1"
           for pair in "$EBBG_DTB:$EBBG_TOUCH_NODE" "$TIANMA_DTB:$TIANMA_TOUCH_NODE"; do
