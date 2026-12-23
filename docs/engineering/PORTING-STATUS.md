@@ -1287,3 +1287,15 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [ ] CI #126 / run `51224011130` is queued on current main commit `37444533b726ca032fda95a4c76425e60232714e`; wait for generic source tests, LLVM setup, full kernel/DTB build and artifact publication. Earlier rapid-push runs were superseded/cancelled and are not passes.
 - [ ] Real POCO F1 boot.img, ramdisk, DTBO and AVB/vbmeta still have not been parsed in this execution workspace. The user's known-good image remains the required reference; do not substitute another image or infer its layout.
 - [ ] Boot.img reconstruction, recovery ZIP, physical boot/display/touch/suspend-wake, DT2W and BakaSU Manager/root runtime remain pending. No CI artifact is flashable. README remains untouched.
+
+
+## Boot payload and ramdisk parser handoff — 2026-12-23
+
+- [x] Added signature-only kernel/ramdisk payload identification to the Android boot-image inspector and packed Android OS-version decoding, with synthetic tests.
+- [x] Added read-only ramdisk CPIO inspection with gzip/XZ/LZMA-alone support, file metadata and hashes, init/fstab discovery, CPIO bounds checks, CRC validation and malformed archive handling.
+- [x] Fixed the boot payload test's escaped signature bytes; current validation target is source commit `37444533b726ca032fda95a4c76425e60232714e`.
+- [x] CI #119–#123 and #125 were superseded/cancelled; none is treated as a successful test. CI #124 is still in progress and CI #126 is pending.
+- [ ] Wait for CI #126 to complete all source tests and full kernel/DTB build before closing parser validation.
+- [ ] No actual POCO F1 boot image or ramdisk has been parsed. Real ramdisk compression may be LZ4 or another format not currently decoded; do not infer its contents.
+- [ ] Boot image reconstruction, DTBO overlay matching, AVB/vbmeta, recovery ZIP, physical boot/display/touch/suspend-wake and BakaSU runtime remain pending. DT2W remains unverified.
+- [ ] All progress remains in `docs/engineering/`; README untouched.
