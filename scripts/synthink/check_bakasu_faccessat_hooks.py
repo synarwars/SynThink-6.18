@@ -237,6 +237,16 @@ def main() -> int:
     for name, arity, pattern in stat_checks:
         require_call(syscall_body(stat_source, name, arity), pattern, name)
 
+    # statx is the modern path-based metadata syscall. Apply the same
+    # BakaSU path rewrite before getname_maybe_null() resolves the pathname.
+    statx_body = syscall_body(stat_source, "statx", 5)
+    require_call(
+        statx_body,
+        r"if\s*\(\s*filename\s*\)\s*ksu_handle_stat\s*\(\s*&dfd\s*,\s*&filename\s*,\s*&ksu_flags\s*\)",
+        "statx",
+    )
+    require_call(statx_body, r"flags\s*=\s*ksu_flags\s*;", "statx adjusted flags forwarding")
+
     reboot_source = Path("kernel/reboot.c").read_text(encoding="utf-8")
     reboot_body = syscall_body(reboot_source, "reboot", 4)
     require_call(reboot_body, r"ksu_handle_sys_reboot\s*\(\s*magic1\s*,\s*magic2\s*,\s*cmd\s*,\s*&arg\s*\)", "reboot")
