@@ -1750,3 +1750,9 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - The verifier correction is committed only on `kgsl-port-experiment` (`781b869cf7c36783f75ec3bd02ae3cb5ecdeb1de`); its rerun is CI `51260318784`. No KGSL driver code has been merged into `main`.
 - **Current gate:** confirm the corrected archive check; then solve the duplicate DRM MSM/KGSL Adreno symbol ownership before attempting a complete link. Preserve DRM MSM DPU/DSI display support.
 - **Boot gate remains open:** no validated 6.18 boot image/flashable ZIP and no physical confirmation of POCO splash → Android bootanimation → launcher. Do not flash compile-only artifacts.
+ 
+### 2026-12-23 — KGSL validation workflow sequencing
+- CI `51260318784` confirms the corrected verifier passed: required KGSL core, Adreno 630, GMU and sysfs archive members are present; 589 KGSL-named defined-symbol lines were observed.
+- The job then failed because the experiment path skipped the kernel/DTB build while later steps still required `Image.gz` and both Beryllium DTBs. This is a workflow sequencing defect, not a KGSL compiler error.
+- Updated `.github/workflows/llvm-toolchain.yml` on `kgsl-port-experiment` (`dbf5f1d23b5600e7c0eaaa566365ba597fedcdf9`): first compile/archive KGSL in isolation, then disable `CONFIG_QCOM_KGSL` and separately build the DRM MSM display kernel plus both panel DTBs. The manifest will explicitly state that KGSL is not linked into this image.
+- **Pending:** CI validation of this two-stage workflow; resolve duplicate Adreno symbol ownership before any combined link; verify firmware and boot-chain compatibility; produce a properly packaged boot image only after these gates; physical boot through bootanimation and launcher. This image is a display-stack validation build, not the final Android GPU-ready kernel.
