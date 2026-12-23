@@ -137,3 +137,21 @@ Candidate: `qualcomm-linux/kgsl`, branch `gfx-kernel.le.0.0`, commit `9ae39989ab
 - [x] CI #132 (run `51229497789`, commit `7731682cd1506b98d0603a9395271f8ce1a84190`) completed successfully. LLVM 23.1.8 compiled and linked `vmlinux`, produced `Image.gz`, built both EBBG/Tianma DTBs, passed the compiled-DTB panel/touch validators and uploaded artifact `17621493087` (SHA-256 `ec8dd84e1b18559d3c142e263b23e55a158243cb9185a3e238936388fedc207b`).
 - [x] CI #132 validates the current non-KGSL upstream DRM MSM baseline only; the artifact contains Image.gz, two DTBs, `.config`, `System.map` and manifest. It is not a boot image or recovery ZIP and does not validate GPU/HAL or physical boot.
 - [ ] Add KGSL only in an isolated port branch, then require a separate full build and inspect final `.config`, symbol/link map, DTB binding and firmware requests before considering a merge.
+
+
+## Qualcomm KGSL candidate — deeper Kconfig, DTS and ABI review (2026-12-23)
+
+Pinned candidate reviewed at `qualcomm-linux/kgsl` commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`:
+
+- [x] Candidate `adreno-gpulist.h` has `adreno_gpu_core_a630v2` (GPU revision A630, core 6.3.0) and exact firmware requests `a630_sqe.fw`, `a630_gmu.bin`, `a630_zap.mdt`. These three names match files in the user's vendor firmware directory.
+- [x] Candidate Kconfig defines `QCOM_KGSL`, depending on `ARCH_QCOM` and `NVMEM_QCOM_QFPROM || QCOM_QFPROM`; Linux 6.18 source provides `NVMEM_QCOM_QFPROM`. The candidate also exposes `QCOM_KGSL_UPSTREAM` to stub downstream dependencies.
+- [x] Candidate source includes KGSL power-control sysfs implementations for `gpu_available_frequencies`, `gpuclk`, `gpubusy`, `max_pwrlevel`, `min_pwrlevel`, and `num_pwrlevels`, plus `gpu_model` in the Adreno sysfs code. This is promising ABI overlap, but the full sysfs/ioctl contract still needs comparison against the actual ROM vendor blobs.
+- [x] Linux 6.18 `sdm845.dtsi` GPU node has `compatible = "qcom,adreno-630.2", "qcom,adreno"`, the GPU register resources, Adreno SMMU, OPP table and `qcom,gmu` link; the common Beryllium DTS enables `&gpu`. This is a plausible binding path for the candidate's `qcom,adreno` probe check, not a successful binding test.
+- [!] **Frequency-table mismatch:** upstream SDM845 GPU OPPs currently list 710/675/596/520/414/342/257 MHz, while the running ROM reported 844/710/596/520/414/342/257/144 MHz. The 844 MHz top and 144 MHz bottom are absent from the current upstream DTS OPP table. Do not copy ROM frequencies blindly; reconcile voltage/OPP/bandwidth data and the exact A630 silicon limits first.
+- [!] **Governor mismatch:** candidate `config/gki_k2c.conf` selects `simple_ondemand` unless `CONFIG_QCOM_SCM_ADDON=y`; the current ROM reports `msm-adreno-tz`. Candidate Kbuild can compile its own MSM Adreno-TZ governor when selected, but default build behavior does not match the ROM. Decide and validate this deliberately rather than assuming governor parity.
+- [!] Candidate repository README documents integration via Qualcomm `meta-qcom` recipe. Its Kbuild is written as a standalone external-module build and includes a broad downstream-dependency stub directory. It is not a ready-made in-tree Linux-stable patch. Direct in-tree wiring, include paths, stubs, and all Linux 6.18 API adaptations need an isolated build experiment.
+- [ ] Import no candidate files into the production Beryllium build until the above dependencies and Kbuild integration are resolved. No KGSL source is currently in SynThink-6.18.
+- [ ] Validate candidate against SDM845 GPU/GMU clocks, regulators, power domains, interconnect/bandwidth, IOMMU/SMMU, reserved memory and ZAP firmware-loader path. Existing `zap-shader` declaration points to `qcom/sdm845/beryllium/a630_zap.mbn`, whereas the vendor inventory contains split MDT/ELF/Bxx files; do not assume these are interchangeable.
+- [ ] Keep DRM MSM and KGSL ownership mutually exclusive for the same GPU node unless a reviewed design proves otherwise.
+
+**Decision:** the Qualcomm candidate is materially relevant and contains the correct A630v2 firmware/core identity and much of the KGSL ABI surface, but it is **not yet port-ready or build-validated** for this kernel. The OPP table, governor defaults, DTS/firmware contract and Kbuild integration are now explicit blockers to resolve before adding it to the device config.
