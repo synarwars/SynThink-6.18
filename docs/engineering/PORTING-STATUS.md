@@ -1843,3 +1843,18 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [ ] Device Tree source and static DTB checks do not establish which EBBG/Tianma panel overlay the bootloader selects. Exact boot image and DTBO matching is still a blocker.
 - [ ] The kernel build artifact is still not a flashable boot image. The original boot/ramdisk and matching DTBO/AVB metadata have not been parsed in this workspace; no recovery ZIP should be produced from guessed layout.
 - [ ] No physical 6.18 boot test exists. Final acceptance remains POCO splash → Android bootanimation → launcher/home with working display/backlight/touch, storage, Binder, GPU composition and BakaSU. A logo-only boot is failure.
+
+
+## Authoritative continuation status — 2026-12-23 (supersedes stale branch notes)
+
+- Active branch: `main` only. The current GitHub branch listing has only `main`; historical notes naming KGSL experiment branches are historical and must not be followed or recreated.
+- Main kernel build #248 / run `51309852988`: SUCCESS; artifact `17653047533` contains Image.gz, both Beryllium panel DTBs, panel-specific Image.gz-dtb payloads, config, System.map and manifests. This is not a flashable boot.img.
+- Independent artifact audit #1 / run `51310467807`: SUCCESS; downloaded and validated the #248 artifact, including ARM64 kernel format, DTB identity/concatenation, production config and checksums.
+- Boot/AVB audit #39 / run `51311116313`: SUCCESS; source tests and optional stock-image audit steps passed. It does not certify physical boot.
+- KGSL config guard: `scripts/synthink/check_beryllium_config_safety.py` and `test_beryllium_config_safety.py` now enforce production KGSL isolation until runtime acceptance. First test attempt exposed import-path error; corrected using importlib file loading. KGSL run #4 / `51311116329` passed the source/config regression stage; full compile/link is still running.
+- Main LLVM build #251 / `51311116245` passed the complete source/unit test stage and BakaSU/Novatek source checks; toolchain setup/build still running at last check.
+- Production config keeps KGSL disabled and DRM MSM enabled. The isolated KGSL experiment config is compile/link-only; do not flash it solely because it links.
+- Outstanding: finish LLVM #251 and KGSL #4; verify subsequent artifact audit; complete safe boot.img + vbmeta AVB/ramdisk integration without inventing header/layout; finish KGSL runtime ownership, firmware/GMU/SQE/ZAP, Android KGSL ABI/GPU HAL and power/bandwidth; then staged device boot.
+- Physical release acceptance is only achieved when the POCO F1 demonstrably passes POCO splash, completes Android bootanimation, resolves and foregrounds HOME, and has working display/backlight/touch, Binder, storage, GPU composition and BakaSU. No such physical 6.18 evidence is recorded yet.
+- User has explicitly said no more file uploads will be supplied. Continue independent source, CI, artifact, config, and packaging-tool work; never stop those tasks because an optional file is absent from a checkout.
+- ROM reference layout is Arrow-v13.1-beryllium-EXTENDED with `boot.img` and `vbmeta.img`; a separate `dtbo.img` is not a required input.
