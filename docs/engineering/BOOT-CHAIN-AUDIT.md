@@ -101,3 +101,16 @@ The following must be extracted from the actual known-good boot image and its ma
 - [ ] Parse the user's original known-good boot image to establish header version, page size, kernel/ramdisk/DTB layout, command line and bootconfig. The source image is not available in this execution workspace, so no values are inferred.
 - [ ] Inspect original ramdisk/fstab, matching DTBO table/overlay selection, AVB/vbmeta and boot partition capacity before implementing a repacker.
 - [ ] Recovery ZIP, safe backup/rollback, physical boot/display/touch, suspend/wake and BakaSU runtime tests remain pending. DT2W is not implemented/verified.
+
+## Read-only Android boot image inspection tooling (2026-12-23)
+
+- [x] Added \`scripts/synthink/inspect_android_bootimg.py\`, a read-only parser for Android boot header versions 0–4. It reports the header version, declared header/page sizes, kernel and ramdisk offsets/sizes, legacy second-stage/recovery-DTBO/DTB regions where declared, command line, image SHA-256 and bounds errors.
+- [x] The tool does not extract, modify, repack or flash images. It does not guess DTB placement for v0, does not inspect vendor_boot, DTBO, AVB/vbmeta or ramdisk contents, and cannot establish which image the POCO F1 bootloader actually accepts.
+- [x] Added synthetic unit fixtures covering v0–v4, bad magic, truncation, invalid page size and component overrun in \`scripts/synthink/test_inspect_android_bootimg.py\`.
+- [x] Added the unit-test invocation to the LLVM CI source-validation stage so future commits exercise the parser.
+- [ ] The new unit tests are awaiting CI execution. Until they pass, treat the parser as newly added, not validated.
+- [ ] Run the inspector against the user's original known-good boot image when it is available in the working environment; preserve the original file and use the JSON report as evidence. No actual device image values have been inferred.
+- [ ] Ramdisk/fstab/init, bootconfig, DTBO table/selection, AVB/vbmeta, boot partition size and recovery compatibility still require separate inspection.
+- [ ] Repacking, recovery ZIP, physical boot/display/touch and BakaSU runtime tests remain blocked on those device-specific facts.
+
+Reference: AOSP [Boot image header](https://source.android.com/docs/core/architecture/bootloader/boot-image-header) documents the versioned v0–v4 header layouts. Android version alone is not used here to select a header; the parser reads the actual header version field.
