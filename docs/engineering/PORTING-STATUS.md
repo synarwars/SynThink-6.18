@@ -12,7 +12,7 @@ This is the active engineering ledger. Update it alongside implementation and CI
 - [x] Exact official BakaSU v1.0.0 source pin remains `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; built-in Manual Hook configuration is validated in CI #86 and #88.
 - [x] CI #88 artifact `17611886000` independently verified: archive SHA-256 `98a39564a852db2a048fb6f3ac3436e6d2ac3da887b47d0053d9e5822947869a`; all five payload hashes match the embedded manifest. The artifact is Image.gz + two standalone DTBs + config/map/manifest, not a flashable boot image or recovery ZIP.
 - [x] AArch32 fd-stat source decision: retain the ABI-matching `fstat64` hook; do not add a `struct compat_stat` hook solely for legacy `fstat` based on the exact v1.0.0 Android-specific source comment. Runtime tracing on the target Android 13 userspace remains the confirmation gate.
-- [ ] CI #92 (run `51210081297`, source commit `b544954b639c35952bd838d544f59f9ae6ecfd3a`) is in progress. Its corrected syscall-table checker has passed; LLVM/toolchain, full kernel/DTB build and artifact publication are pending.
+- [x] CI #92 (run `51210081297`, source commit `b544954b639c35952bd838d544f59f9ae6ecfd3a`) completed successfully, including corrected AArch32 syscall-table checks, LLVM 23.1.8 build, Image.gz, both DTBs and artifact publication.
 - [ ] Boot image header/DTB/DTBO placement, AVB/vbmeta packaging and recovery ZIP are not complete. No bootability or flash readiness is claimed.
 - [ ] Physical POCO F1 boot, panel/display, touch/DT2W, suspend/resume, and BakaSU Manager/root runtime validation remain pending.
 
@@ -1041,3 +1041,11 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Boot image header/DTB/DTBO placement, AVB/vbmeta integration and recovery ZIP packaging remain incomplete. CI artifact is still Image.gz + two DTBs + config/map/manifest, not directly flashable.
 - [ ] Physical boot, panel initialization, touch input, DT2W/gesture suspend-resume, BakaSU Manager/root and runtime AArch32 checks remain pending.
 
+
+
+## Device-tree wiring validator added (2026-12-23)
+
+- [x] Added `scripts/synthink/check_beryllium_dtb.py` to validate the actual compiled EBBG/Tianma DTBs, including exact panel-to-touchscreen phandle association and I2C bus enablement.
+- [x] Added the validator to `.github/workflows/llvm-toolchain.yml` after DTB compilation and existing panel/root identity checks.
+- [ ] CI #96 (run `51210923188`, commit `3806ce0bfa8453622e7ae0a20c80a0efa1517f5f`) is pending; validator execution and complete kernel artifact publication are not yet confirmed. Runs #93-#95 were cancelled during rapid corrections.
+- [ ] Device runtime panel mode, display initialization, touch/IRQ, suspend/gesture, bootloader DTB/DTBO selection, and physical boot remain unverified.
