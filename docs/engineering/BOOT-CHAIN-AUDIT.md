@@ -364,3 +364,13 @@ This section supersedes the earlier pending-run notes above where they conflict.
 - [ ] A splash/logo-only boot is a failed test. No flashable boot image or recovery ZIP is currently approved.
 
 This gate is independent of Binder, storage, panel, touch and BakaSU checks: all must pass together for a boot-to-home result.
+
+## Latest 6.18 continuation / boot release gate (2026-12-23)
+
+- [x] The separate `kgsl-port-experiment` branch now carries the pinned Qualcomm KGSL source as an isolated in-tree compile experiment. It is deliberately not merged to `main` because GPU driver binding and vendor runtime compatibility are unresolved.
+- [x] CI #149 exposed an actual integration defect: transformed rules were written to `Makefile` while the original higher-priority `Kbuild` remained active, leaving the KGSL archive empty. The preparation script now transforms the active `Kbuild` and preserves the external original as `Kbuild.external` (commit `3b22e866aca5af886b39ff11831aed82e9f825d1`).
+- [ ] CI #154 (run `51248180532`) must complete and prove KGSL object archive membership and final linked symbols. A successful `Image.gz` build without KGSL is not sufficient for Android vendor graphics.
+- [ ] Actual supplied known-good boot image and matching DTBO have not been parsed in this execution workspace. Do not infer header version, kernel/ramdisk compression, cmdline, bootconfig, AVB or selected panel overlay from synthetic parser tests.
+- [ ] Before any flashable output: inspect original boot and DTBO, verify ramdisk init/fstab and encryption/verity, confirm exact board/MSM/panel identity and bootloader handoff, reconstruct a compatible boot image, and verify partition/AVB constraints.
+- [ ] No boot.img or recovery ZIP is approved. Preserve working 4.9.337-Chimera-V4 rollback. Do not flash standalone `Image.gz` or DTBs.
+- [ ] Final acceptance requires a physical POCO F1 boot through POCO splash → Android bootanimation → launcher/home, with display/backlight/touch, Binder/storage, SELinux and vendor GPU composition functioning. Until that test occurs, the no-stuck-logo requirement is not verified.
