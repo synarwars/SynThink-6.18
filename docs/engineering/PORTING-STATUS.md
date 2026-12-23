@@ -1084,3 +1084,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Determine the exact POCO F1 boot image header version, page size, kernel/ramdisk/DTB layout, cmdline and boot signature/AVB expectations from the known-good boot image and matching DTBO before packaging.
 - [ ] Produce a correctly assembled boot image and recovery ZIP only after the boot-chain facts above are confirmed. Do not flash the current standalone Image.gz/DTBs.
 - [ ] Physical boot, display, touchscreen, suspend/resume, BakaSU Manager/root and runtime AArch32 checks remain outstanding.
+
+
+## Current handoff summary (2026-12-23)
+
+- Latest verified source build: CI #99, run `51211830423`, commit `0eaea087631d460163dc0dd4bd6b28944645ddbb` — success.
+- Latest artifact: `17611974272`; archive and five payload hashes independently verified against its manifest.
+- Latest main documentation commit: `584382630e3a35218f6bc343a5576c8c24f8ef4b`. Engineering notes remain under `docs/engineering/`; README was not changed.
+- Boot packaging work is now tracked in [BOOT-CHAIN-AUDIT.md](BOOT-CHAIN-AUDIT.md). Do not assemble a boot image or recovery ZIP until the original boot header, ramdisk, DTBO selection and AVB constraints are confirmed.
+- Immediate engineering gates: (1) boot-chain extraction/reconstruction, (2) package structural verification, (3) on-device boot/display/touch, (4) BakaSU runtime and suspend/wake tests. CI success is not a substitute for these gates.
