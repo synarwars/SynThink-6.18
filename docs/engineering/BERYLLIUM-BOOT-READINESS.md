@@ -167,3 +167,20 @@ Only `main` is active. Older references in historical entries to `kgsl-port-expe
 - [ ] LLVM/kernel build #259 / run `51315769255` is still running at last check; no artifact result claimed yet.
 - [ ] Stock `boot.img`, `vbmeta.img`, candidate boot and selected kernel are not available at the default checkout evidence paths, so image-pair and byte-preservation checks have not been performed on the user's actual ROM files.
 - [ ] AVB cryptographic signature/rollback verification, KGSL runtime and actual POCO splash -> completed bootanimation -> HOME remain unverified. Flash/release gate stays closed.
+
+
+## 2026-12-23 — Latest CI verification and remaining boot gates
+
+- [x] Boot/AVB audit #47, run `51315825541`, completed SUCCESS on `main`; all seven job steps passed, including pinned KGSL source preparation, full Python regression discovery, optional stock boot/vbmeta inspection, candidate argument checks and audit artifact publication (`17653719121`, 360 bytes).
+- [x] LLVM/kernel build #259, run `51315769255`, completed SUCCESS; all ten build steps passed, including preinstalled Clang/LLVM purge, LLVM 23.1.8 installation, AArch64 toolchain verification, ARM64 configuration and kernel artifact publication (`17654929343`, 49,173,176 bytes).
+- [x] Runtime boot-to-HOME validator workflow trigger cleaned up: removed duplicate test path entry. The workflow still requires captured device evidence and deliberately blocks acceptance when evidence is absent.
+- [ ] Independent artifact-acceptance workflow result for build #259 must be checked separately; the kernel build's own green status is not the artifact-gate result.
+- [ ] The 360-byte boot/AVB report is a status artifact, not proof that real stock `boot.img`/`vbmeta.img` bytes were present or cryptographically verified. AVB signature/key-chain verification remains pending.
+- [ ] No candidate Android `boot.img` has passed the stock-ramdisk/header/cmdline preservation gate; no recovery-flashable ZIP is approved.
+- [ ] KGSL runtime ownership, A630v2 GMU/SQE/ZAP firmware, vendor KGSL ioctl/sysfs ABI, GPU HAL/gralloc/HWC and power/interconnect validation remain pending.
+- [ ] Panel selection (EBBG vs Tianma), DSI/backlight, touch, storage/Binder and SELinux must be verified on the actual device.
+- [ ] Physical acceptance remains BLOCKED until a captured POCO F1 / beryllium session running 6.18.70 proves Android bootanimation completed and the resolved HOME activity is foreground, with active display and touchscreen. A successful Actions build or POCO splash is not sufficient.
+
+### Current decision
+
+Keep production KGSL disabled until runtime single-owner and vendor-stack checks pass. Keep all changes on `main`; do not create branches. Continue source, build, static validation and packaging-tool work independently, but do not publish or recommend flashing a candidate until the boot-chain and runtime gates pass.
