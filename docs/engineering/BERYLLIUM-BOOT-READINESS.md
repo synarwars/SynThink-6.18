@@ -403,3 +403,12 @@ Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above
 - [x] Corrected both root compatible lists; the prior DTS omitted the generic Beryllium fallback, which can break consumers that match the generic device string.
 - [x] Extended the NVT/FTS CI DTB validation to require the correct panel-specific root compatible plus both generic fallbacks.
 - [ ] Validate the correction in the next completed NVT/FTS run; no physical boot claim is made.
+
+## 2026-12-23 — Correct single-DTB Kbuild invocation
+
+- [x] Retrieved the complete failed NVT and FTS job logs from run `51362009380`.
+- [x] Confirmed both variants successfully produced `out/arch/arm64/boot/Image.gz`; both then failed because the workflow invoked the DTB target from inside `arch/arm64/boot/dts` as `qcom/<name>.dtb`, which this tree's Kbuild did not expose as a standalone target.
+- [x] Fixed `.github/workflows/beryllium-recovery-zips.yml` to invoke the canonical top-level target `arch/arm64/boot/dts/qcom/<name>.dtb` while retaining the isolated NVT/FTS config and post-build FDT compatibility/address checks. Fix commit: `eb68778e8e79fd0157091fb2a7cc89c0da9604e2`.
+- [ ] Verify the new main workflow run reaches DTB generation, FDT checks, Image.gz-dtb assembly and ZIP packaging for both panel variants.
+- [ ] Measure actual ccache hit rate and total build duration after the archive/cache changes; do not claim a speedup until the new run completes.
+- [ ] A CI artifact is not proof of boot. Keep physical acceptance open until the device passes POCO splash, completes Android bootanimation and reaches HOME.
