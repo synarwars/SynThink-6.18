@@ -220,3 +220,13 @@ The experiment build is compile-only and must never be packaged or flashed. The 
 - Run #148 was superseded/cancelled before compilation and produced no evidence.
 - Existing branch verifier commit `1ca5931b` expanded symbol checks across `vmlinux`, `vmlinux.unstripped`, and `System.map`, while retaining the nonempty archive and KGSL/Adreno object-member requirements.
 - Run #149 / `51245794506` was pending at the latest poll; no result is claimed.
+
+## CI #145 exact failure and current verifier rerun (2026-12-23)
+
+- [x] Re-inspected the complete CI #145 log (run `51241722312`, commit `7ca847f2abb28e186d61886c07209a79e53c0ef4`). The kernel completed its ARM64 link and generated `Image.gz` and `drivers/gpu/kgsl/built-in.a`.
+- [x] The actual failing command was `llvm-ar t out/drivers/gpu/kgsl/built-in.a | grep -qx 'msm_kgsl.o'`. The archive was created, but the hard-coded member name did not match the archive's composite-object layout. This was a verifier failure after link, not evidence of a C compile error or a kernel-link failure.
+- [x] The experiment branch's latest verifier is `scripts/synthink/verify_kgsl_link.py`. It enumerates archive members and accepts KGSL/Adreno-named objects, then checks KGSL-defined symbols in linked `vmlinux`, `vmlinux.unstripped`, and `System.map`. It fails closed if evidence is absent.
+- [x] Verifier correction commit: `1ca5931beea0a456a07ec2f44e52b3e9910b1d6b`.
+- [x] CI #149 (run `51245794506`) is running against that correction. Checkout, pinned KGSL preparation and source-invariant checks passed; full build and post-link diagnostics are pending.
+- [ ] Require CI #149 archive-member and final-symbol evidence before marking KGSL compile/link validated.
+- [ ] This remains compile-only. Do not flash or merge: DRM MSM/KGSL binding, vendor firmware lookup, OPP/voltage/bandwidth values, and Android KGSL/HWC compatibility remain unverified. Physical boot to bootanimation and homescreen has not occurred.
