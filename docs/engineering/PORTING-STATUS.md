@@ -1175,3 +1175,10 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 
 - [x] CI #106 (run `51221113180`) was cancelled by the subsequent push and is not counted as a pass.
 - [ ] CI #107 (run `51221121166`) is currently in progress; checkout started, and the new regression tests have not yet reported a result.
+
+
+## CI #105 artifact integrity independently verified (2026-12-23)
+
+- [x] Downloaded CI #105 artifact `17614463175`; local archive SHA-256 matches GitHub digest.
+- [x] Extracted six files and recomputed the five payload SHA-256 hashes; all match `BUILD-MANIFEST.txt` (Image.gz, EBBG/Tianma DTBs, .config and System.map).
+- [x] Artifact integrity is confirmed; packaging and physical device validation remain separate pending gates.
