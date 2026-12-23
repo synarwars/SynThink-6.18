@@ -3,7 +3,9 @@
 ## Pinned source
 
 - Upstream: https://github.com/Baka-SU/BakaSU
-- Exact revision: `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`
+- Release: `v1.0.0` (official, non-prerelease GitHub release).
+- Exact release tag commit: `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`.
+- The earlier integration pin `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd` was seven commits newer than the v1.0.0 tag; it has been superseded. The `KernelSU` gitlink is now pinned to the exact v1.0.0 tag commit.
 - Imported as a Git submodule at `/KernelSU`; `drivers/kernelsu` resolves to `KernelSU/kernel`.
 - Integration mode: built-in kernel (`CONFIG_KSU=y`), Manual Hook.
 - Manager: separate BakaSU Manager APK; it is not built into the kernel.
@@ -109,3 +111,13 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [x] Extended the regression checker to verify that statx snapshots its flags, calls the path hook before getname_maybe_null(), and forwards adjusted dirfd/flags to do_statx().
 - [x] Added a separate assertion for the fd-only statx branch, which must remain available when filename is NULL.
 - [ ] CI validation for checker commit 799570022fc9fb8628d8a03883ddecc9cab37dad is pending.
+
+
+## BakaSU v1.0.0 release pin correction (2026-12-23)
+
+- [x] Verified the official GitHub release tag `v1.0.0` is a published, non-prerelease release; the exact tag resolves to commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`.
+- [x] Compared the previous project pin `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd` against the release tag: the old pin was seven commits ahead of the v1.0.0 tag, so it was not an exact release pin.
+- [x] Updated the `KernelSU` submodule gitlink to the exact v1.0.0 release commit in project commit `68b622b99127093d32b6feb281295cca03a09b49`.
+- [x] Updated the CI submodule SHA assertion to require the v1.0.0 commit. CI must re-run to prove the exact release source still passes the full hook audit and build.
+- [ ] Verify all manual-hook APIs and build behavior against the exact v1.0.0 source in the next CI run; do not rely solely on the older-pin CI results.
+- [ ] AArch32 legacy fstat return layout, boot-image packaging, and physical device tests remain open.
