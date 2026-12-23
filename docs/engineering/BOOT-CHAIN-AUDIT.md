@@ -340,3 +340,15 @@ This section supersedes the earlier pending-run notes above where they conflict.
 - [ ] Verify actual ROM fstab and encryption/verity policy from the original boot ramdisk/vbmeta. dm-verity is enabled in the kernel but must not be forced at runtime if the ROM boot chain does not use it.
 - [ ] Root DTB compatibles remain `xiaomi,beryllium` / `xiaomi,beryllium-ebbg` + `qcom,sdm845`, while the old 4.9 runtime DT reported `qcom,sdm845-mtp`, `qcom,sdm845`, `qcom,mtp`. Board ID `69 0` and MSM ID `321 131073` match the reported legacy values, but the compatible-list difference is still an investigation item; do not rewrite it without original bootloader/DTBO evidence.
 - [ ] Device-level acceptance remains mandatory: POCO splash -> Android bootanimation -> launcher/home screen, with working display/backlight/touch and no bootloop. CI success is not boot success.
+
+ 
+## KGSL / Adreno 630 vendor ABI audit (2026-12-23)
+
+- [x] Device diagnostics supplied by the user confirm the running ROM's kernel exposes `/dev/kgsl-3d0`, `/sys/class/kgsl/kgsl-3d0`, and a bound `kgsl-3d` platform driver at `5000000.qcom,kgsl-3d0`.
+- [x] Runtime GPU identity is `Adreno630v2`; reported frequency table: 844, 710, 596, 520, 414, 342, 257 and 144 MHz. The governor is `msm-adreno-tz`.
+- [x] The same ROM also exposes `/dev/dri/card0`; this does not prove its vendor EGL/graphics stack can operate without KGSL.
+- [x] Current SynThink-6.18 tree contains upstream MSM DRM/Adreno A6xx but no downstream KGSL driver source. Mainline DRM's UAPI and KGSL's character-device ioctl/UAPI are distinct interfaces.
+- [ ] Treat KGSL as a blocking vendor compatibility item. Determine the exact ROM vendor EGL/GLES/Vulkan/Gralloc/Composer expectations and port a coherent SDM845 KGSL implementation with matching firmware, GMU, power, clock, interconnect, IOMMU and DT integration before claiming graphics readiness.
+- [ ] Never add a fictitious `CONFIG_KGSL` option or mark DRM MSM as KGSL-equivalent. Do not change panel timings or root DT compatibles as a workaround for a GPU ABI gap.
+- [ ] User-provided AVC denials for `com.franco.kernel` reading `gpubusy` and devfreq are app-domain SELinux denials; they do not establish a KGSL driver fault and do not justify permissive SELinux.
+- [ ] Boot-to-home acceptance still requires physical validation of both display pipeline and vendor GPU composition. No physical SynThink-6.18 boot or flashable recovery package exists yet.
