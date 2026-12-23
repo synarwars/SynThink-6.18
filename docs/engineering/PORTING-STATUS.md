@@ -1522,3 +1522,14 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] Fix the nested Kbuild object selection and prove msm_kgsl.o plus kgsl_3d_init in the linked image/System.map, then rerun the isolated build.
 - [ ] Existing upstream main build remains the non-KGSL baseline; keep the KGSL experiment isolated and do not merge/flash until compile, firmware, OPP, DT ownership and vendor ABI gates pass.
 - [ ] No 6.18 physical boot test. Acceptance remains POCO splash -> Android bootanimation -> launcher/home with display, touch and GPU composition working. A CI artifact or successful kernel link is not proof of these milestones.
+
+## Latest continuation — Adreno 630 / KGSL (2026-12-23)
+
+- [x] Recorded the latest user diagnostic from the working 4.9.337-Chimera-V4 ROM in `KGSL-ADRENO630-AUDIT.md`: Adreno630v2, 8 power levels (max index 0/min index 7), device 234:0, sampled 257 MHz, and A630 GMU/SQE/ZAP firmware inventory.
+- [x] Rechecked repository branches: `main`, `kgsl-port-experiment`, and `kgsl-port-v2` exist. No additional branch should be created; keep KGSL isolated until validation.
+- [x] Inspected experiment CI #144 (run `51239162465`, commit `5286e26c6ce3f17801f4dc27848082e8ada032df`). LLVM setup, Kconfig preparation, and ARM64 kernel link completed and `Image.gz` was generated.
+- [ ] CI #144 failed at the KGSL post-link assertion. The log does not yet establish whether the expected composite object/archive member or a linked KGSL symbol is absent. Instrument the build output and archive/symbol inspection before changing Kbuild.
+- [ ] Qualcomm KGSL port is not yet validated as an in-tree Linux 6.18 driver; no runtime KGSL ABI, firmware probe, HWC/gralloc, or GPU performance validation.
+- [ ] No boot.img or recovery ZIP is available/validated from this experiment. Do not flash it.
+- [ ] POCO F1 physical boot to Android bootanimation and launcher/homescreen remains untested. The known-good 4.9.337-Chimera-V4 rollback path must be preserved.
+
