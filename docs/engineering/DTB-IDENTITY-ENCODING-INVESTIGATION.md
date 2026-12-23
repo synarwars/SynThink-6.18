@@ -31,7 +31,8 @@ Do not change the recorded raw evidence, DTS values, or pass criteria until the 
 - [x] Preboot gate #15: SUCCESS.
 - [x] Artifact acceptance #27: SUCCESS.
 - [x] Previous DTB audit #6: ran both panel variants and reported the raw mismatch.
-- [ ] New byte-order diagnostic regression and updated report must complete in CI.
+- [x] New byte-order diagnostic regression passed in build #276's source/image-inspector test step and boot/AVB source audit #54.
+- [ ] Wait for build #276 and its dependent dual-panel DTB report using the updated summary classification.
 - [ ] Verify the actual bootloader-selected DTB and overlay path from a valid stock boot/DTBO evidence source.
 - [ ] Reconcile the stock boot SHA-256 discrepancy and invalid all-zero DTBO capture.
 - [ ] AVB signature/trust/rollback verification against actual stock images remains pending.
