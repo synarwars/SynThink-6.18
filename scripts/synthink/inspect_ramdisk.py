@@ -15,6 +15,7 @@ import json
 import lzma
 import sys
 import zlib
+import zlib
 from pathlib import Path
 
 CPIO_MAGICS = (b"070701", b"070702")
