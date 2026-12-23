@@ -237,3 +237,11 @@ Keep production KGSL disabled until runtime single-owner and vendor-stack checks
 - [ ] LLVM build #265 and preboot source gate #5 are queued/pending for the updated UFS gate. Confirm their final conclusions before marking this config fix CI-validated.
 - [ ] Still open outside KGSL: compare compiled reserved-memory/bootloader handoff and DT identity against actual Arrow boot evidence; validate DSI panel timing/backlight/reset and touchscreen IRQ at runtime; confirm UFS enumeration and first-stage mounts; validate initramfs/boot header/cmdline and AVB; confirm Binder/SELinux/services reach launcher.
 - [ ] No physical POCO 6.18.70 session has yet proved logo -> completed bootanimation -> HOME. No flash approval.
+
+
+## Boot-critical config CI regression and rerun — 2026-12-23
+
+- [x] The first broad boot-chain regression run #48 (51319236528) caught a defect in the newly added test fixture (the fixture used human-readable descriptions as config values). The production checker was not the failing code.
+- [x] Corrected the test fixture in commit 4244e43444cf200a0823bcd71e84dcac4ae99514 so it now generates valid final .config entries, including the quoted Binder devices value.
+- [ ] Reruns on the corrected commit: preboot source gate #6 (51319418861), LLVM build #266 (51319418809), and boot/AVB regression #49 (51319418763) are queued; record final results after completion.
+- [ ] Qualcomm UFS is now explicitly built-in in the Beryllium fragment; only a successful final merged-config check in LLVM build #266 will confirm the override survived olddefconfig.
