@@ -78,3 +78,12 @@ Workflow change: `ee2c72f63988eba5ce4f3a5f8d623e987d3acf1e`. The new checks are 
 - [ ] CI #96 (run `51210923188`) must complete the full build and execute the new validator; earlier runs #93-#95 were cancelled during rapid checker/workflow corrections and are not evidence.
 - [ ] This remains structural DTB validation. It does not validate panel command sequencing, I2C controller electrical behavior, touch firmware/IRQ operation, screen-on, calibration, suspend wake or DTBO selection on the phone.
 - [ ] The observed legacy Tianma runtime mode reported by the user (147160) still differs from the in-tree driver clock (161331 kHz). Do not alter timings based only on this discrepancy; reconcile against the actual bootloader-selected DTB/DTBO and runtime DRM mode before changing the mode.
+
+## Novatek touchscreen resume/start ordering correction (2026-12-23)
+
+- [x] Source audit found `nvt_ts_start()` enabled the IRQ before releasing the controller from reset. That ordering could expose a stale/invalid interrupt while the touchscreen was still held in reset.
+- [x] Changed the start sequence to enable the regulators, release reset, wait 100 ms (matching the controller startup delay already used during probe), then enable the IRQ.
+- [x] Kept shutdown ordering as IRQ disable, reset assertion, then regulator disable.
+- [x] Added `scripts/synthink/check_novatek_touch_sequence.py` and wired it into the LLVM CI workflow to guard both sequences and the `IRQF_NO_AUTOEN`/input open-close callback wiring.
+- [ ] Full CI validation of the source checker and complete kernel build is pending. Hardware touch, interrupt, suspend/resume and wake testing remain required.
+- [ ] This change does not implement double-tap-to-wake. The in-tree NVT driver currently does not provide a verified gesture-wake protocol for this panel/controller; do not claim DT2W support until implemented and tested.
