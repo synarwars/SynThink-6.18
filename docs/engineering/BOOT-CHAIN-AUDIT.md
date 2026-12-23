@@ -195,3 +195,6 @@ This section supersedes the earlier entries above that say CI #107 is pending, r
 - [ ] The parser is based on AOSP's published `vendor_boot_img_hdr_v3/v4` and v4 ramdisk table definitions: https://android.googlesource.com/platform/system/tools/mkbootimg/+/refs/heads/main/include/bootimg/bootimg.h . It is not yet tested against a real vendor_boot image.
 - [ ] The POCO F1 device facts previously collected show static partitions and no `super`; do not assume a modern vendor_boot partition exists. Confirm the actual boot/vendor_boot partition map before using this parser or creating a modern boot package.
 - [ ] This tool does not parse DTBO tables, AVB/vbmeta, generic bootconfig semantics, ramdisk contents or bootloader selection policy. It never writes or repacks images.
+
+- [x] CI #108 / run `51221766748` was cancelled by the subsequent test-file push; it is not validation evidence.
+- [ ] CI #109 / run `51221772628`, source commit `3576a49bb49c3d540ed7461d8fdcac4876ec72af`, is currently in progress. Checkout has started; source-validation tests and build stages are pending.
