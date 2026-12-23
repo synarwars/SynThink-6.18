@@ -1443,7 +1443,8 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [x] CI #132 (run `51229497789`, commit `7731682cd1506b98d0603a9395271f8ce1a84190`) succeeded: LLVM 23.1.8 kernel link, `Image.gz`, EBBG/Tianma DTBs, compiled-DTB panel/touch validators and artifact upload. Artifact `17621493087`, SHA-256 `ec8dd84e1b18559d3c142e263b23e55a158243cb9185a3e238936388fedc207b`.
 - [x] CI #132 is upstream DRM MSM only; it does not include KGSL and is not a boot image/ZIP or hardware test.
 - [x] Reviewed pinned Qualcomm KGSL candidate `qualcomm-linux/kgsl` commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`: QCOM_KGSL Kconfig, external-module Kbuild, A6xx/GMU code, upstream compatibility stubs and A630 firmware names are present.
-- [ ] Port candidate into an isolated branch and resolve QFPROM, firmware path, devfreq governor, DTS ownership, and Linux 6.18 API/build dependencies before any main-branch integration.
+- [x] Created isolated branch `kgsl-port-experiment` and pinned Qualcomm KGSL as submodule `drivers/gpu/kgsl` at `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`; main remains free of the imported driver.
+- [ ] Resolve QFPROM, firmware path, devfreq governor, DTS ownership, external-module-to-in-tree Kbuild adaptation and Linux 6.18 API dependencies before enabling or integrating KGSL.
 - [ ] Boot-chain reconstruction, recovery ZIP, first boot, Android bootanimation and launcher validation remain pending.
 
 
@@ -1457,3 +1458,9 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] Candidate is a standalone KGSL source tree with downstream dependency stubs and meta-qcom integration guidance, not an already integrated Linux-stable patch. In-tree Kconfig/Kbuild and Linux 6.18 API compile remain unproven.
 - [ ] Do not enable KGSL in production config or bind KGSL and DRM MSM to the same GPU node until the port builds and device ownership/DT/firmware is validated.
 - [x] Detailed candidate, DTS, OPP, governor and ABI findings are recorded in `docs/engineering/KGSL-ADRENO630-AUDIT.md`.
+
+## Isolated KGSL source import (2026-12-23)
+
+- [x] Created `kgsl-port-experiment` from main and added `.gitmodules` plus a gitlink at `drivers/gpu/kgsl`, pinned to Qualcomm commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`.
+- [x] Verified GitHub tree metadata reports `drivers/gpu/kgsl` as mode `160000`, type `commit`, with the exact pinned SHA. Main branch has not imported or enabled this driver.
+- [ ] Convert candidate Kbuild from its external-module assumptions to safe in-tree integration, resolve QFPROM and vendor-stub dependencies, and build before changing device config.
