@@ -267,6 +267,24 @@ jobs:
           echo "Tianma panel node: $TIANMA_PANEL_NODE"
           test "$(fdtget -t s "$EBBG_DTB" "$EBBG_PANEL_NODE" compatible)" = "ebbg,ft8719"
           test "$(fdtget -t s "$TIANMA_DTB" "$TIANMA_PANEL_NODE" compatible)" = "tianma,fhd-video novatek,nt36672a"
+          echo "=== Validate compiled DTB touchscreen nodes and I2C addresses ==="
+          EBBG_TOUCH_NODE="$(find_compatible_node "$EBBG_DTB" "focaltech,ft8719")"
+          TIANMA_TOUCH_NODE="$(find_compatible_node "$TIANMA_DTB" "novatek,nt36672a-ts")"
+          test -n "$EBBG_TOUCH_NODE"
+          test -n "$TIANMA_TOUCH_NODE"
+          test "$(fdtget -t s "$EBBG_DTB" "$EBBG_TOUCH_NODE" status)" = "okay"
+          test "$(fdtget -t s "$TIANMA_DTB" "$TIANMA_TOUCH_NODE" status)" = "okay"
+          test "$(fdtget -t u "$EBBG_DTB" "$EBBG_TOUCH_NODE" reg)" = "56"
+          test "$(fdtget -t u "$TIANMA_DTB" "$TIANMA_TOUCH_NODE" reg)" = "1"
+          for pair in "$EBBG_DTB:$EBBG_TOUCH_NODE" "$TIANMA_DTB:$TIANMA_TOUCH_NODE"; do
+            IFS=: read -r dtb node <<< "$pair"
+            test "$(fdtget -t u "$dtb" "$node" touchscreen-size-x)" = "1080"
+            test "$(fdtget -t u "$dtb" "$node" touchscreen-size-y)" = "2246"
+            test "$(fdtget -t s "$dtb" "$node" pinctrl-names)" = "default sleep"
+            echo "Touchscreen node validated: $node"
+          done
+          echo "EBBG FocalTech FT8719 I2C address: 0x38"
+          echo "Tianma Novatek NT36672A I2C address: 0x01"
           mkdir -p out/synthink-manifest
           {
             echo "repository=synarwars/SynThink-6.18"
