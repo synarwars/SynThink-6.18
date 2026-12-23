@@ -155,3 +155,10 @@ Pinned candidate reviewed at `qualcomm-linux/kgsl` commit `9ae39989ab1fe8e2bbcbd
 - [ ] Keep DRM MSM and KGSL ownership mutually exclusive for the same GPU node unless a reviewed design proves otherwise.
 
 **Decision:** the Qualcomm candidate is materially relevant and contains the correct A630v2 firmware/core identity and much of the KGSL ABI surface, but it is **not yet port-ready or build-validated** for this kernel. The OPP table, governor defaults, DTS/firmware contract and Kbuild integration are now explicit blockers to resolve before adding it to the device config.
+
+## Isolated source import checkpoint (2026-12-23)
+
+- [x] The source candidate is now pinned in the separate SynThink branch `kgsl-port-experiment` as submodule `drivers/gpu/kgsl`, exact gitlink `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`.
+- [x] `.gitmodules` points to `https://github.com/qualcomm-linux/kgsl.git`; recursive checkout is already enabled in the existing LLVM workflow.
+- [x] Main branch is intentionally not importing or enabling KGSL while Kbuild/API/firmware/DTS ownership risks remain unresolved.
+- [ ] Next port step: adapt in-tree Kbuild/Kconfig and perform an isolated compile; no GPU node binding or config enablement yet.
