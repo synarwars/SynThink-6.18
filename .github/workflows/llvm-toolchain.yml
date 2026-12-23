@@ -397,7 +397,7 @@ jobs:
               target.parent.mkdir(parents=True, exist_ok=True)
               target.write_bytes(kernel_bytes + dtb)
               payload = target.read_bytes()
-              if payload[:2] != b"\\x1f\\x8b":
+              if payload[:2] != b"\x1f\x8b":
                   raise SystemExit(f"{panel}: combined image lost gzip header")
               offset = len(kernel_bytes)
               if struct.unpack(">I", payload[offset:offset+4])[0] != 0xD00DFEED:
@@ -409,10 +409,10 @@ jobs:
               print(f"PASS: {panel} Image.gz-dtb bytes={len(payload)} sha256={digest}")
           manifest = Path("out/synthink-package/PACKAGE-MANIFEST.txt")
           manifest.write_text(
-              "target=POCO F1 / beryllium / SDM845\\n"
-              "format=gzip-kernel concatenated with one validated flattened device tree\\n"
-              "warning=build payload only; not an Android boot.img or flashable recovery ZIP\\n"
-              + "".join(f"{panel}={path.as_posix()} size={size} sha256={digest}\\n"
+              "target=POCO F1 / beryllium / SDM845\n"
+              "format=gzip-kernel concatenated with one validated flattened device tree\n"
+              "warning=build payload only; not an Android boot.img or flashable recovery ZIP\n"
+              + "".join(f"{panel}={path.as_posix()} size={size} sha256={digest}\n"
                         for panel, path, size, digest in outputs),
               encoding="utf-8",
           )
