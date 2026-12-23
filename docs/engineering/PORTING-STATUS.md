@@ -1653,3 +1653,16 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [x] Checkout, pinned KGSL preparation, boot-image inspector/BakaSU/Novatek invariant tests, legacy LLVM purge and build dependency installation passed.
 - [ ] LLVM 23.1.8 installation is in progress; ARM64 config/build and the strict KGSL archive/symbol verifier have not run yet.
 - [ ] No bootable image, recovery ZIP, or physical POCO F1 boot validation is available from this run.
+
+
+## KGSL in-tree build failure diagnosis and next experiment — 2026-12-23
+
+- [x] CI #149 (run 51245794506, commit 1ca5931beea0a456a07ec2f44e52b3e9910b1d6b) completed the ARM64 kernel link and generated Image.gz, vmlinux, and an empty drivers/gpu/kgsl/built-in.a.
+- [x] The strict verifier correctly caught that no KGSL objects were compiled. This is a real integration/build-system failure, not a verifier naming issue.
+- [x] Confirmed the Qualcomm submodule Kconfig declares QCOM_KGSL tristate with ARCH_QCOM and QFPROM dependency; CI's final .config assertions confirm CONFIG_QCOM_KGSL=y, NVMEM_QCOM_QFPROM=y and the msm-adreno-tz governor.
+- [x] Confirmed top-level drivers/gpu/Makefile recurses into kgsl/ and the experiment preparation script converts the external Kbuild into an in-tree Makefile. The remaining uncertainty is how the composite object rule is interpreted during recursive Kbuild.
+- [x] For the isolated compile experiment only, commit b04b971710b9ca5b6cb144d0dc5a25c45449e121 changes the prepared composite rule to obj-y += msm_kgsl.o. CI still independently requires CONFIG_QCOM_KGSL=y; this isolates whether the upstream tristate rule is the reason the archive is empty.
+- [x] CI #156 (run 51248720121) was triggered on the updated experiment branch; it is pending at last check.
+- [ ] Inspect CI #156: require actual KGSL source compile lines, non-empty KGSL archive members and final linked KGSL symbols. If compile errors arise, fix source compatibility rather than weakening checks.
+- [ ] Keep branch isolated. Do not merge or flash. This forced obj-y is diagnostic only until the full Kconfig/Kbuild integration is understood and validated.
+- [ ] Firmware path, GPU DT ownership (KGSL vs DRM MSM), OPP/regulator/interconnect values, vendor ioctl/sysfs ABI, HWC/gralloc, boot image/ramdisk/DTBO/AVB and physical boot remain unresolved. No bootanimation or homescreen test exists.
