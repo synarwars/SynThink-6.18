@@ -300,3 +300,11 @@ This section supersedes the earlier pending-run notes above where they conflict.
 - [ ] CI #126 / run `51224011130` is queued after the latest test fixture correction; no new full validation result is available yet.
 - [ ] Synthetic tests do not establish the actual POCO F1 boot format. Parse the previously supplied known-good boot image and matching DTBO before selecting header/layout or overlay.
 - [ ] No boot.img or recovery ZIP is produced. Keep flash packaging blocked until ramdisk/fstab/init, cmdline/bootconfig, DTBO selection, AVB/vbmeta and partition constraints are established.
+
+
+## Ramdisk decompression resource guard (2026-12-23)
+
+- [x] Added a 512 MiB maximum decoded-size guard for gzip, XZ and LZMA-alone ramdisk inputs. The parser rejects output beyond the limit and rejects truncated compressed streams instead of allocating unbounded output.
+- [x] Removed a duplicate zlib import and added a regression test that lowers the limit and verifies both gzip and XZ decompression are stopped.
+- [ ] Await CI source-validation and full kernel/DTB build for this guard.
+- [ ] This is a parser safety limit, not a claim about the actual POCO F1 ramdisk size or compression. The real supplied boot image remains unparsed.
