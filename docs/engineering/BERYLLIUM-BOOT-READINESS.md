@@ -202,3 +202,11 @@ Keep production KGSL disabled until runtime single-owner and vendor-stack checks
 - [x] Independent Beryllium kernel artifact acceptance run `51316349044` completed SUCCESS; all seven listed job steps passed, including download from the successful LLVM build, ARM64 Image.gz integrity, EBBG/Tianma DTB validation, exact Image.gz-dtb concatenation, required config checks and artifact publication (`17656245870`, 941 bytes).
 - [ ] This artifact gate is static artifact consistency only. It does not construct or validate Android boot.img, verify vbmeta signatures, or prove physical bootanimation/HOME.
 - [ ] The next runtime validator run `51316591006` and LLVM build run `51316580523` are still in progress at this update; inspect their final results before closing the current cycle.
+
+
+## Preboot source gate added — 2026-12-23
+
+- [x] Added `.github/workflows/beryllium-preboot-source-gate.yml` on `main`. It runs the full `scripts/synthink` regression suite, BakaSU Manual Hook checks, Novatek touch sequencing, shell collector syntax and production-vs-experiment KGSL configuration guard.
+- [x] The workflow publishes a separate preboot readiness report and explicitly keeps `flash_approval=false`, `bootanimation_verified=false` and `home_verified=false` until actual device evidence exists.
+- [ ] Production GPU mismatch remains an open engineering gate: production config keeps KGSL disabled, while runtime acceptance requires a bound KGSL device/sysfs node plus DRM display. Do not mark GPU/HOME readiness or enable KGSL in production without resolving firmware, vendor ABI, GPU HAL and single-owner validation.
+- [ ] Actual stock/candidate boot image byte-preservation, vbmeta trust verification, recovery package validation and physical boot-to-HOME remain pending.
