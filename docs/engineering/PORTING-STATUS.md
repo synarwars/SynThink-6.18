@@ -953,3 +953,16 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Do not infer from the upstream checker alone that legacy AArch32 fd-based `fstat` metadata hiding is required or already covered. Trace the intended v1.0.0 behavior and test compat stat calls before deciding whether a separate compat-layout hook is needed. Keep native ABI unchanged.
 - [ ] Boot-image/DTB/DTBO placement, AVB/vbmeta and recovery ZIP packaging remain unresolved. CI artifact is still `Image.gz` + two standalone DTBs + config/map/manifest, not a flashable boot image or ZIP.
 - [ ] Physical POCO F1 boot, panel, touchscreen, suspend/resume, BakaSU Manager/root and AArch32 compat runtime tests remain pending.
+
+
+## CI #88 artifact integrity and configuration verification (2026-12-23)
+
+- [x] Downloaded artifact `17611886000` (17,440,543 bytes); archive SHA-256 `98a39564a852db2a048fb6f3ac3436e6d2ac3da887b47d0053d9e5822947869a`.
+- [x] Independently recalculated all five payload SHA-256 values against `synthink-manifest/BUILD-MANIFEST.txt`; all match:
+  - Image.gz: `1cafd1c73f5ae4b3277019c873f7180cd91f6a06916fc028fd8b195414773046`
+  - EBBG DTB: `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`
+  - Tianma DTB: `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`
+  - .config: `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`
+  - System.map: `e111bbd48edb465a60f29014d40041acd3d45031f10ca759211d8a1730668847`
+- [x] Independently inspected the artifact config: ARM64, COMPAT, SELinux, built-in KSU, Manual Hook, automatic input-handler hook and KALLSYMS_ALL are enabled; SUSFS is disabled.
+- [ ] The artifact still contains no boot.img, dtbo image or recovery ZIP. Packaging/boot-chain inspection and physical boot validation are not complete.
