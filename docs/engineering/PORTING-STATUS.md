@@ -1307,3 +1307,11 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [x] Added regression coverage proving gzip and XZ output above the configured ceiling is rejected.
 - [ ] CI validation of the latest parser guard/test commits is pending.
 - [ ] Actual POCO F1 boot.img/ramdisk/DTBO/AVB inspection, boot reconstruction and recovery ZIP remain pending. No physical boot/display/touch/suspend-wake or BakaSU runtime test has been performed. README remains untouched.
+
+
+## Latest ramdisk guard correction — CI #129 pending (2026-12-23)
+
+- [x] Reviewed the bounded LZMA decompression loop and added an immediate size-limit rejection before attempting to drain buffered decoder output; this prevents a zero-length max_length call from being interpreted as an unbounded decode.
+- [x] CI #128 / run 51224188500 was cancelled during checkout by this follow-up source correction; it did not run the test or build steps and is not validation evidence.
+- [ ] CI #129 / run 51224246552, source commit d86ba51578adb6a730e8e81512c82c203130e633, is pending runner execution. Wait for the complete parser suite and kernel/DTB build.
+- [ ] All real-device boot-chain and runtime gates remain open. README remains untouched.
