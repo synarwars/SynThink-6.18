@@ -1565,3 +1565,14 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] Re-run the isolated KGSL build and inspect the verifier output. Do not weaken the proof or mark KGSL validated if the archive is empty, has no KGSL/Adreno objects, or vmlinux has no KGSL symbols.
 - [ ] KGSL remains isolated and is not merged into `main`. The firmware/OPP/resource and DRM-vs-KGSL ownership audits remain open.
 - [ ] No boot.img or recovery ZIP exists; no POCO F1 bootanimation or launcher test has been performed. Never flash compile-only output. Preserve the known-good 4.9.337-Chimera-V4 rollback.
+
+
+## CI #145 completed result — 2026-12-23
+
+- [x] Run #145 (51241722312, commit 7ca847f2abb28e186d61886c07209a79e53c0ef4) completed with failure after the full ARM64 kernel link. The log shows vmlinux, Image.gz, and drivers/gpu/kgsl/built-in.a were generated; artifact publication was skipped.
+- [x] LLVM 23.1.8 installation, compiler/AArch64 probe, Kconfig checks, BakaSU hook checks, and kernel link all completed before the failure.
+- [x] The failure occurred in the post-link KGSL assertion. The run's inline check expected a literal msm_kgsl.o member in built-in.a; that predicate is too narrow to establish whether Kbuild archived the composite or its constituent objects. The run did not print archive members, so the exact archive contents remain unverified.
+- [x] The experiment branch now contains a diagnostic verifier that enumerates archive members and KGSL-named defined symbols in vmlinux; its result has not yet been run/confirmed.
+- [ ] Re-run the experiment using the diagnostic verifier and inspect the actual archive members and final linked symbols. Do not weaken the evidence gate.
+- [ ] KGSL remains isolated on kgsl-port-experiment; no merge to main, no GPU probe, and no Android KGSL/HAL validation.
+- [ ] Boot image/DTBO/AVB packaging, recovery ZIP, and physical boot to bootanimation and launcher remain pending. No compile-only artifact is flashable. Preserve the known-good 4.9.337-Chimera-V4 rollback.
