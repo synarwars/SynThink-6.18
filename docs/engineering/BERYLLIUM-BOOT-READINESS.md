@@ -111,3 +111,16 @@ Only `main` is active. Older references in historical entries to `kgsl-port-expe
 - [x] Confirmed the workflow no longer treats a separate `dtbo.img` as a required ROM package component.
 - [ ] Main LLVM build #253 / run `51313931163` still running at last check; its result and dependent artifact audit are not yet recorded as passed.
 - [ ] AVB cryptographic signature/descriptor validation, safe boot repackaging and physical boot-to-HOME remain incomplete.
+
+
+## 2026-12-23 — Main build #253 and artifact audit #6 verified
+
+- [x] Main LLVM/kernel build #253 / run `51313931163` completed SUCCESS. All 13 steps passed: source invariants and image-inspector tests, removal of preinstalled Clang/LLVM, official PGO LLVM installation, AArch64 compiler validation, config/ccache preparation, kernel build and artifact publication.
+- [x] Build artifact `17654592866` uploaded: 49,169,895 bytes; SHA-256 `f1b8d8ca1a6ca16addf891dddbf79206cadd2a54f1e4c3868f8e959fee2ca265`. Contains build outputs; it is not a flashable boot.img or recovery ZIP.
+- [x] Independent artifact acceptance #6 / run `51314468940` completed SUCCESS. All seven steps passed: exact source checkout, artifact download, ARM64 Image.gz validation, EBBG/Tianma DTB and exact panel Image.gz-dtb concatenation, required BakaSU/DRM/panel/touch config and checksum report.
+- [x] Stock evidence gate #9 / run `51313931267` passed the boot.img + vbmeta.img-only manifest contract without granting flash approval.
+- [x] Boot/AVB source audit #40 / run `51313931156` passed the source and inspector regression suite.
+- [ ] Build #253 and artifact audit #6 prove kernel build and artifact integrity only; they do not prove bootloader acceptance, ramdisk preservation, AVB compatibility, Android init, bootanimation, SurfaceFlinger or HOME.
+- [ ] Next gate: parse the stock boot.img header, page size, kernel/ramdisk/DTB layout and cmdline; preserve ramdisk; generate a candidate only after matching format; verify vbmeta/AVB metadata and rollback constraints before marking flashable.
+- [ ] Keep release gate closed until device evidence confirms POCO splash -> completed bootanimation -> HOME/launcher foreground and working display/touch/GPU/BakaSU runtime.
+
