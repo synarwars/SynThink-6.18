@@ -1833,3 +1833,13 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [ ] Physical boot test remains outstanding: POCO splash → Android bootanimation → launcher/homescreen. No claim of successful boot is made until this is tested on the device.
 - [ ] Remaining release blockers: validate DRM MSM DPU/DSI plus KGSL single-node ownership and firmware/GMU startup; verify vendor KGSL ioctl/sysfs and graphics HAL compatibility; resolve authoritative OPP/voltage/bandwidth data; confirm boot image header/ramdisk/cmdline/DTBO/AVB packaging; then perform staged on-device boot and capture logs.
 
+
+
+## 2026-12-23 — Follow-up boot-path source audit
+
+- [x] Rechecked the effective-config assertions in `.github/workflows/llvm-toolchain.yml`: Binder IPC/BinderFS and binder,hwbinder,vndbinder; built-in device mapper, dm-verity, ext4 and fscrypt; DRM MSM and both panel drivers; both supported touch drivers are required to remain enabled after `olddefconfig`. CI #182 passed this build path.
+- [x] Rechecked experiment-branch DRM source: the optional Adreno GPU component is gated by `skip_gpu`, while MDP/DPU/DSI registration calls are independent. This supports a candidate architecture to leave display registration active while KGSL owns the legacy GPU node.
+- [ ] The expected built-in parameter `msm.skip_gpu=1` has not been placed into or verified in the actual boot command line/bootconfig. Do not assume it is active.
+- [ ] Device Tree source and static DTB checks do not establish which EBBG/Tianma panel overlay the bootloader selects. Exact boot image and DTBO matching is still a blocker.
+- [ ] The kernel build artifact is still not a flashable boot image. The original boot/ramdisk and matching DTBO/AVB metadata have not been parsed in this workspace; no recovery ZIP should be produced from guessed layout.
+- [ ] No physical 6.18 boot test exists. Final acceptance remains POCO splash → Android bootanimation → launcher/home with working display/backlight/touch, storage, Binder, GPU composition and BakaSU. A logo-only boot is failure.
