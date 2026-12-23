@@ -55,3 +55,14 @@ The production synthink_beryllium.config is not changed to enable KGSL. The sepa
 - [ ] GMU/SQE/ZAP firmware loading, vendor KGSL ioctl/sysfs ABI, Android GPU HAL, and exact OPP/voltage/bandwidth remain unverified.
 - [ ] Boot image/DTBO/AVB packaging and physical boot remain blocked. Do not flash the compile/link artifact.
 - [ ] The required device acceptance remains POCO splash → Android bootanimation completes → launcher/HOME foreground, with working display and touch. No such evidence has been captured.
+
+## Production safety guard and latest main build — 2026-12-23
+
+- [x] Main LLVM/kernel build #248 (run `51309852988`) passed all 13 steps and published Image.gz, both panel DTBs and panel-specific Image.gz-dtb payloads.
+- [x] Independent artifact acceptance #1 (run `51310467807`) passed the downloaded build artifact checks.
+- [x] Added `scripts/synthink/check_beryllium_config_safety.py` and its unit tests. The guard enforces that production `synthink_beryllium.config` keeps `CONFIG_QCOM_KGSL` and `CONFIG_QCOM_KGSL_UPSTREAM` disabled until runtime ownership, firmware and vendor graphics ABI are validated, while the isolated experiment config explicitly enables both for compile/link CI.
+- [x] The KGSL link workflow now runs this config-boundary test before compiling the experimental candidate.
+- [ ] The new KGSL workflow run triggered by the guard changes must finish before its result is recorded.
+- [ ] Runtime KGSL/DRM GPU-node ownership, GMU/SQE/ZAP firmware, Android KGSL ioctl/sysfs ABI, GPU HAL and OPP/bandwidth remain open.
+- [ ] No flashable boot image or physical boot-to-home result exists yet. A successful link or artifact audit is not a device boot test.
+- [ ] All future work stays on `main`; do not recreate deleted branches.
