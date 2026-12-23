@@ -213,3 +213,10 @@ The experiment build is compile-only and must never be packaged or flashed. The 
 - The experiment branch now calls `scripts/synthink/verify_kgsl_link.py`; it prints the complete archive members and KGSL-named linked symbols and requires both. Added archive symbol-index output in commit `315181b897b74c95d5702eec7ba7b4eab569ac74`.
 - CI #148 (run `51245739439`) was newly queued at update time. Its output will establish whether KGSL objects actually enter `built-in.a` and whether KGSL symbols survive into `vmlinux`.
 - This is an isolated compile experiment only. No KGSL runtime probe, firmware load, userspace ABI validation, flashable boot image, or physical boot has been demonstrated.
+
+
+## Latest verifier queue correction (2026-12-23)
+
+- Run #148 was superseded/cancelled before compilation and produced no evidence.
+- Existing branch verifier commit `1ca5931b` expanded symbol checks across `vmlinux`, `vmlinux.unstripped`, and `System.map`, while retaining the nonempty archive and KGSL/Adreno object-member requirements.
+- Run #149 / `51245794506` was pending at the latest poll; no result is claimed.
