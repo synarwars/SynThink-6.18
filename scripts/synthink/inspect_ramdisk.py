@@ -15,33 +15,55 @@ import json
 import lzma
 import sys
 import zlib
-import zlib
 from pathlib import Path
 
 CPIO_MAGICS = (b"070701", b"070702")
 TRAILER = "TRAILER!!!"
+MAX_DECOMPRESSED_SIZE = 512 * 1024 * 1024
 
 
 class RamdiskError(ValueError):
     pass
 
 
+def bounded_lzma_decompress(data: bytes, fmt: int, label: str) -> bytes:
+    try:
+        decoder = lzma.LZMADecompressor(format=fmt)
+        decoded = decoder.decompress(data, max_length=MAX_DECOMPRESSED_SIZE + 1)
+        while not decoder.eof and not decoder.needs_input:
+            decoded += decoder.decompress(
+                b"", max_length=MAX_DECOMPRESSED_SIZE + 1 - len(decoded)
+            )
+            if len(decoded) > MAX_DECOMPRESSED_SIZE:
+                raise RamdiskError(f"{label} ramdisk exceeds decompressed-size limit")
+        if len(decoded) > MAX_DECOMPRESSED_SIZE:
+            raise RamdiskError(f"{label} ramdisk exceeds decompressed-size limit")
+        if not decoder.eof:
+            raise RamdiskError(f"invalid or truncated {label} ramdisk")
+        return decoded
+    except (lzma.LZMAError, EOFError) as exc:
+        raise RamdiskError(f"invalid {label} ramdisk: {exc}") from exc
+
+
 def decompress(data: bytes) -> tuple[bytes, str]:
     if data.startswith(b"\x1f\x8b"):
         try:
-            return gzip.decompress(data), "gzip"
-        except (OSError, EOFError, zlib.error) as exc:
+            decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+            decoded = decoder.decompress(data, MAX_DECOMPRESSED_SIZE + 1)
+            if len(decoded) > MAX_DECOMPRESSED_SIZE or decoder.unconsumed_tail:
+                raise RamdiskError("gzip ramdisk exceeds decompressed-size limit")
+            decoded += decoder.flush()
+            if len(decoded) > MAX_DECOMPRESSED_SIZE:
+                raise RamdiskError("gzip ramdisk exceeds decompressed-size limit")
+            if not decoder.eof:
+                raise RamdiskError("invalid or truncated gzip ramdisk")
+            return decoded, "gzip"
+        except zlib.error as exc:
             raise RamdiskError(f"invalid gzip ramdisk: {exc}") from exc
     if data.startswith(b"\xfd7zXZ\x00"):
-        try:
-            return lzma.decompress(data, format=lzma.FORMAT_XZ), "xz"
-        except (lzma.LZMAError, EOFError) as exc:
-            raise RamdiskError(f"invalid xz ramdisk: {exc}") from exc
+        return bounded_lzma_decompress(data, lzma.FORMAT_XZ, "xz"), "xz"
     if data.startswith(b"\x5d\x00\x00"):
-        try:
-            return lzma.decompress(data, format=lzma.FORMAT_ALONE), "lzma"
-        except (lzma.LZMAError, EOFError) as exc:
-            raise RamdiskError(f"invalid LZMA ramdisk: {exc}") from exc
+        return bounded_lzma_decompress(data, lzma.FORMAT_ALONE, "LZMA"), "lzma"
     if data.startswith(CPIO_MAGICS):
         return data, "none"
     if data.startswith((b"\x02!\x4c\x18", b"\x04\x22\x4d\x18")):
@@ -49,7 +71,6 @@ def decompress(data: bytes) -> tuple[bytes, str]:
     if data.startswith(b"\x28\xb5\x2f\xfd"):
         raise RamdiskError("Zstandard ramdisk detected; decoder is not included")
     raise RamdiskError("unknown ramdisk compression or wrapper")
-
 
 def parse_newc(data: bytes) -> list[dict]:
     entries = []
