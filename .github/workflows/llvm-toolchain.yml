@@ -182,6 +182,11 @@ jobs:
           grep -E '^(CONFIG_(KSU|KALLSYMS|DRM|BACKLIGHT|TOUCHSCREEN|QCOM_LLCC|QCOM_OCMEM)|# CONFIG_KSU)' out/.config || true
           echo "=== DRM_MSM tristate dependency inputs ==="
           grep -E '^(CONFIG_(ARCH_QCOM|COMMON_CLK|IOMMU_SUPPORT|OF|PM|QCOM_AOSS_QMP|QCOM_OCMEM|QCOM_LLCC|QCOM_COMMAND_DB|DRM_MSM))=' out/.config || true
+          grep -qx 'CONFIG_ARM64_VA_BITS_48=y' out/.config
+          grep -qx '# CONFIG_ARM64_VA_BITS_52 is not set' out/.config
+          grep -qx 'CONFIG_ARM64_PA_BITS_48=y' out/.config
+          grep -qx '# CONFIG_ARM64_PA_BITS_52 is not set' out/.config
+          grep -qx '# CONFIG_ARM64_LPA2 is not set' out/.config
           grep -qx 'CONFIG_KSU=y' out/.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
           grep -qx 'CONFIG_KALLSYMS_ALL=y' out/.config
