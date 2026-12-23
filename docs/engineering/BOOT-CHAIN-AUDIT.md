@@ -184,3 +184,14 @@ This section supersedes the earlier entries above that say CI #107 is pending, r
 - [x] Build log confirms six outputs only: `Image.gz`, EBBG DTB, Tianma DTB, `.config`, `System.map`, and `BUILD-MANIFEST.txt`.
 - [ ] Payload hashes for this #107 artifact have not yet been independently recomputed outside CI. CI manifest verification passed.
 - [ ] This does not create a boot.img or flashable recovery ZIP. Real boot image/ramdisk/DTBO/AVB inspection and device testing remain pending.
+
+
+## Vendor boot v3/v4 inspector added — CI #108/#109 pending (2026-12-23)
+
+- [x] Added read-only `scripts/synthink/inspect_vendor_bootimg.py` for Android `vendor_boot` header versions 3 and 4. It reports header fields and checked component regions; for v4 it also parses ramdisk table entries and board-ID words.
+- [x] Added synthetic tests in `scripts/synthink/test_inspect_vendor_bootimg.py` for v3 layout, v4 table/bootconfig, bad magic, invalid page size, undersized table entry, ramdisk-table range overflow and DTB overrun.
+- [x] Existing workflow uses generic unittest discovery (`test_*.py`), so the new tests are included without a workflow-specific test command.
+- [ ] CI #108 (run `512211?`, commit `7d92e7ee3a252ad18ac6dab04d97d57ed8fa82f2`) is running; CI #109 (commit `3576a49bb49c3d540ed7461d8fdcac4876ec72af`) is queued/running after the test file push. Await successful source tests and full build before marking this inspector validated.
+- [ ] The parser is based on AOSP's published `vendor_boot_img_hdr_v3/v4` and v4 ramdisk table definitions: https://android.googlesource.com/platform/system/tools/mkbootimg/+/refs/heads/main/include/bootimg/bootimg.h . It is not yet tested against a real vendor_boot image.
+- [ ] The POCO F1 device facts previously collected show static partitions and no `super`; do not assume a modern vendor_boot partition exists. Confirm the actual boot/vendor_boot partition map before using this parser or creating a modern boot package.
+- [ ] This tool does not parse DTBO tables, AVB/vbmeta, generic bootconfig semantics, ramdisk contents or bootloader selection policy. It never writes or repacks images.
