@@ -1,0 +1,160 @@
+name: Package separate NVT and FTS recovery ZIPs
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: "Successful LLVM build run ID on main (leave empty to use triggering workflow_run)"
+        required: false
+        type: string
+  workflow_run:
+    workflows: ["Prepare optimized LLVM toolchain for Linux 6.18"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: beryllium-panel-flash-zips
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout SynThink source at build commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 1
+
+      - name: Select successful build run
+        id: source
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
+          INPUT_RUN_ID: ${{ inputs.build_run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN_ID="${INPUT_RUN_ID:-$EVENT_RUN_ID}"
+          if [[ -z "$RUN_ID" ]]; then
+            echo "::error::Provide build_run_id for manual packaging."
+            exit 1
+          fi
+          META="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/$RUN_ID")"
+          python3 - "$META" "$RUN_ID" <<'PY'
+          import json, sys
+          d=json.loads(sys.argv[1])
+          if d.get("head_branch") != "main" or d.get("conclusion") != "success":
+              raise SystemExit("Selected run must be a successful main-branch build.")
+          if d.get("name") != "Prepare optimized LLVM toolchain for Linux 6.18":
+              raise SystemExit("Selected run is not the SynThink LLVM build workflow.")
+          print("Validated source build:", d["id"], d["head_sha"])
+          PY
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Download exact successful kernel build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: SynThink-6.18-beryllium-${{ github.event.workflow_run.head_sha || github.sha }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: build-artifact
+
+      - name: Checkout pinned AnyKernel3 installer
+        uses: actions/checkout@v5
+        with:
+          repository: osm0sis/AnyKernel3
+          ref: 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
+          path: AnyKernel3
+          fetch-depth: 1
+
+      - name: Verify panel payloads and assemble two independent recovery ZIPs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s build-artifact/synthink-package/tianma/Image.gz-dtb
+          test -s build-artifact/synthink-package/ebbg/Image.gz-dtb
+          test -s build-artifact/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
+          test -s build-artifact/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, struct
+          root=Path("build-artifact")
+          expected={
+            "NVT": ("synthink-package/tianma/Image.gz-dtb",
+                    "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb",
+                    "novatek,nt36672a-ts", "tianma,fhd-video"),
+            "FTS": ("synthink-package/ebbg/Image.gz-dtb",
+                    "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb",
+                    "focaltech,ft8719", "ebbg,ft8719"),
+          }
+          for label,(payload,dtb,controller,panel) in expected.items():
+              p=(root/payload).read_bytes()
+              d=(root/dtb).read_bytes()
+              if not p.endswith(d):
+                  raise SystemExit(f"{label}: packaged payload does not end with its exact DTB")
+              if struct.unpack(">I",d[:4])[0] != 0xd00dfeed:
+                  raise SystemExit(f"{label}: invalid FDT magic")
+              if controller.encode() not in d or panel.encode() not in d:
+                  raise SystemExit(f"{label}: DTB does not contain expected panel/controller pair")
+              print(f"PASS {label}: payload sha256={hashlib.sha256(p).hexdigest()} DTB sha256={hashlib.sha256(d).hexdigest()}")
+          PY
+          mkdir -p release
+          make_zip() {
+            local label="$1" variant="$2" description="$3"
+            local work="work-$label"
+            mkdir -p "$work"
+            rsync -a --exclude='.git' AnyKernel3/ "$work/"
+            rm -f "$work/README.md" "$work/.gitignore" "$work/.gitattributes"
+            cp "build-artifact/synthink-package/$variant/Image.gz-dtb" "$work/Image.gz-dtb"
+            cat > "$work/anykernel.sh" <<EOF
+          #!/sbin/sh
+          ### AnyKernel3 Ramdisk Mod Script
+          properties() { '
+          kernel.string=SynThink 6.18.70 $label for POCO F1
+          do.devicecheck=1
+          do.modules=0
+          do.systemless=0
+          do.cleanup=1
+          do.cleanuponabort=0
+          device.name1=beryllium
+          '; }
+          BLOCK=/dev/block/bootdevice/by-name/boot;
+          IS_SLOT_DEVICE=0;
+          RAMDISK_COMPRESSION=auto;
+          PATCH_VBMETA_FLAG=auto;
+          . tools/ak3-core.sh;
+          ui_print "SynThink 6.18.70 - $label touchscreen/panel DTB";
+          ui_print "Target: POCO F1 / beryllium / boot";
+          ui_print "Matched DTB: $description";
+          ui_print "WARNING: flash only if this is the matching physical panel.";
+          dump_boot;
+          write_boot;
+          EOF
+            chmod 755 "$work/anykernel.sh"
+            printf 'SynThink 6.18.70\nDevice: POCO F1 / beryllium\nVariant: %s\nDTB: %s\n' "$label" "$description" > "$work/version"
+            (cd "$work" && zip -qr "../release/SynThink-6.18.70-beryllium-$label.zip" .)
+            unzip -t "release/SynThink-6.18.70-beryllium-$label.zip"
+          }
+          make_zip NVT tianma "Tianma panel + Novatek NT36672A touchscreen"
+          make_zip FTS ebbg "EBBG panel + FocalTech FT8719 touchscreen"
+          (cd release && sha256sum *.zip > SHA256SUMS)
+          cat release/SHA256SUMS
+
+      - name: Publish separate recovery ZIPs
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-beryllium-NVT-FTS-flashable-zips
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
