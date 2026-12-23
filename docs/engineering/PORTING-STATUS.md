@@ -1213,3 +1213,16 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 
 - [x] CI #108 (run `51221766748`) was cancelled by the subsequent test commit and is not counted as a pass.
 - [ ] CI #109 (run `51221772628`) is in progress; checkout started and vendor_boot inspector tests have not yet reported a result.
+
+
+## Latest verified build and boot-chain tooling status (2026-12-23)
+
+- [x] CI #107 passed end-to-end, including boot-image parser regression tests, BakaSU/Novatek source checks, LLVM 23.1.8, ARM64 configuration, kernel link/Image.gz, both panel DTBs and artifact publication.
+- [x] Downloaded CI #107 artifact `17614094983`; archive digest and all five manifest payload hashes were independently verified.
+- [x] Added a read-only DTBO table inspector for versions 0–2 with synthetic tests. CI #112 is pending final confirmation.
+- [x] Fixed vendor_boot inspector NUL-string handling after CI #109 revealed padded names were not decoded cleanly.
+- [ ] CI #113 must pass before marking the vendor_boot correction verified.
+- [ ] No boot.img or flashable recovery ZIP has been produced. Do not flash standalone `Image.gz` or DTBs.
+- [ ] Real-device boot image, vendor_boot (if applicable), DTBO, ramdisk/fstab/init, cmdline/bootconfig, AVB/vbmeta and partition layout still need direct inspection before packaging.
+- [ ] Physical POCO F1 boot/display/touch/suspend-wake and BakaSU runtime testing remain pending. DT2W is not verified.
+- [ ] Continue recording completion and pending items in `docs/engineering/`; README remains untouched.
