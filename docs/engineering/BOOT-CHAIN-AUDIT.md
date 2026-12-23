@@ -163,3 +163,12 @@ Reference: AOSP [Boot image header](https://source.android.com/docs/core/archite
   - `.config`: `d82961da36d590b20dd5a714e58ab59379a34b78ae91087d8ef9cb0cfd2e9e02`
   - `System.map`: `d4fa11327f2d9a61f891fb8f08503bfd978f4a875468a8aff0e786fe782fefbf`
 - [x] Artifact integrity is now verified at both archive and payload levels. It remains build output only, not a boot.img or flashable ZIP.
+
+
+## Parser hardening CI handoff — #107 in progress (2026-12-23)
+
+- [x] CI #106 (run `51221113180`) was cancelled by the subsequent push; it is not validation evidence.
+- [x] CI #107 (run `51221121166`, source `d1213c987b71d865a37e17aeae5138cf86724411`) passed the complete source-validation step, including all current boot-image inspector unit tests and BakaSU/Novatek source invariants.
+- [x] The run also completed the old Clang/LLVM purge; kernel dependency installation was in progress at the latest check.
+- [ ] Await LLVM installation, final ARM64 configuration, complete kernel link/Image.gz, both DTB validations and artifact publication before marking CI #107 complete.
+- [ ] Parser hardening remains synthetic-test evidence only until the actual POCO F1 boot image is parsed.
