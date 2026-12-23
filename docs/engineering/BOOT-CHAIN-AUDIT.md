@@ -114,3 +114,18 @@ The following must be extracted from the actual known-good boot image and its ma
 - [ ] Repacking, recovery ZIP, physical boot/display/touch and BakaSU runtime tests remain blocked on those device-specific facts.
 
 Reference: AOSP [Boot image header](https://source.android.com/docs/core/architecture/bootloader/boot-image-header) documents the versioned v0–v4 header layouts. Android version alone is not used here to select a header; the parser reads the actual header version field.
+
+
+## CI #105 — boot-image inspector tests and full kernel build passed (2026-12-23)
+
+- [x] CI #105 / run `51219361570` completed successfully on source commit `bdf26e309d3e81ff8819c041f5162d8024585bf7`.
+- [x] The source-validation stage passed the synthetic Android boot-image inspector unit tests plus the BakaSU v1.0.0 Manual Hook and Novatek touchscreen source-invariant checks.
+- [x] LLVM 23.1.8 PGO toolchain was installed after the workflow purged the runner's preinstalled Clang/LLVM packages; the workflow verified the active compiler/linker and AArch64 target.
+- [x] ARM64 configuration preparation, kernel link, `Image.gz`, both Beryllium DTBs, compiled-DTB validation, manifest/hash validation and artifact upload all passed.
+- [x] The compiled DTBs report `xiaomi,beryllium-ebbg qcom,sdm845` and `xiaomi,beryllium qcom,sdm845`; the EBBG FT8719 touchscreen at I2C 0x38 and Tianma Novatek NT36672A touchscreen at I2C 0x01 passed the wiring validator. The validator also passed IRQ/reset, supplies, pinctrl and 1080x2246 geometry checks. This is source/compiled-DTB validation, not a hardware test.
+- [x] CI artifact ID `17614463175`, name `SynThink-6.18-beryllium-bdf26e309d3e81ff8819c041f5162d8024585bf7`, size 17,422,864 bytes; GitHub artifact ZIP digest SHA-256: `7d9aa20118380eaa8adc9c4a13bc6b22ea0fd1cee3173b0102522adae54eb8cc`. Retention expires 2027-01-06.
+- [x] The build log confirms the artifact contains six outputs: `Image.gz`, EBBG DTB, Tianma DTB, `.config`, `System.map` and `BUILD-MANIFEST.txt`.
+- [ ] The artifact is not an Android `boot.img` and is not a recovery-flashable ZIP. Do not flash `Image.gz` or standalone DTBs.
+- [ ] The parser tests use synthetic fixtures only. The original known-good POCO F1 boot image has not been parsed in this workspace; no header version, offsets, ramdisk layout, cmdline or bootconfig values are claimed.
+- [ ] Still required before packaging: inspect the actual boot image and ramdisk/fstab/init, match DTBO metadata/overlay selection, inspect AVB/vbmeta and boot partition constraints, then structurally validate a reconstructed boot image and recovery package.
+- [ ] Physical POCO F1 boot/display/touch/suspend-wake and BakaSU Manager/root runtime remain untested. DT2W is not verified.
