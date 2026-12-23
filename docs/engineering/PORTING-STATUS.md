@@ -884,3 +884,26 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Strengthened the BakaSU checker to validate statx flags snapshot, hook-before-path-resolution ordering, adjusted dirfd/flags forwarding, and the filename-NULL fd-only branch. Checker commit 799570022fc9fb8628d8a03883ddecc9cab37dad.
 - [x] CI #85 run 51205378116 has started; checkout and the BakaSU source-checker step passed.
 - [ ] Remaining LLVM purge, toolchain verification, config/build, DTB checks, manifest validation and artifact publication are still running/pending. Do not treat the source-checker pass as a completed kernel build.
+
+
+## CI #85 — statx regression checks and artifact verification (2026-12-23)
+
+- [x] CI #85 (run `51205378116`, commit `799570022fc9fb8628d8a03883ddecc9cab37dad`) completed successfully; all 10 workflow steps passed, including BakaSU source audit, removal of preinstalled Clang/LLVM, official LLVM 23.1.8 verification, ARM64 configuration preparation, Image.gz + both DTB build, and artifact publication.
+- [x] Downloaded artifact `17610321209` (17,439,998 bytes; archive SHA-256 `d10ad5c5780525f80bd6a6843b256745569bcf6e8ae0f918c879c04474155be4`). Independently recalculated all five payload hashes; all match `BUILD-MANIFEST.txt`:
+  - Image.gz: `1552775d7db923e18d14a7d1e7e41c231e9f262e91d5b02f144ef7e91c0cf403`
+  - EBBG DTB: `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`
+  - Tianma DTB: `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`
+  - `.config`: `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`
+  - `System.map`: `3c36164e2e4d2f5846f9e58d46ff8ff926e1dbba3c4123d4b45725f200f431d4`
+- [x] Artifact configuration confirms ARM64, COMPAT, SELinux, built-in KSU, Manual Hook, automatic input-handler integration, and KALLSYMS_ALL; SUSFS and automatic setuid/initrc hooks are disabled as intended.
+- [x] Important evidence boundary: CI #85 tested submodule commit `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`, not the exact BakaSU v1.0.0 release tag. The source pin has since been corrected to release commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; the next CI run must revalidate against that exact release.
+- [ ] AArch32 legacy `fstat` syscall 108 still needs a layout-aware `struct compat_stat` return-hook solution; do not cast to native/stat64 handlers.
+- [ ] Boot-image header/DTB/DTBO placement, AVB/vbmeta and recovery ZIP packaging remain unresolved. Current artifact is Image.gz + DTBs + config/map/manifest, not a flashable image/package.
+- [ ] Physical POCO F1 boot, Tianma/EBBG display, NVT/FTS touch, suspend/resume, and BakaSU Manager/root runtime tests remain pending.
+
+## BakaSU v1.0.0 source pin alignment (2026-12-23)
+
+- [x] Verified official release `v1.0.0` resolves to commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`.
+- [x] Corrected `KernelSU` submodule gitlink to that exact release commit; project commit `68b622b99127093d32b6feb281295cca03a09b49`.
+- [x] Updated `.github/workflows/llvm-toolchain.yml` to assert the exact v1.0.0 submodule SHA; workflow update commit `75a6a8eff22ff60c3d53b30f4ddb9b3d41db7062`.
+- [ ] Run CI against the corrected release pin; no claim yet that v1.0.0 exact source builds with the current hooks.
