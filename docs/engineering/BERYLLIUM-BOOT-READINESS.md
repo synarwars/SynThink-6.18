@@ -395,3 +395,11 @@ Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above
 - [ ] Measure the next NVT/FTS Actions run before claiming a runtime reduction. The first run after this change may still be slow while the shared cache is populated.
 - [ ] Current NVT/FTS build #30 has not completed both variants; one job has failed during the kernel/DTB build step and the other was still running at last poll. Failure log retrieval returned a GitHub artifact-storage 404, so do not infer the precise failure cause.
 - [ ] Keep the physical boot gate unchanged: CI compilation and ZIP creation are not evidence of bootanimation or HOME.
+
+
+## 2026-12-23 — Beryllium DT root-compatible correction
+
+- [x] Compared current Tianma/EBBG DTS against the upstream Beryllium compatible-binding correction: each variant must list its panel-specific compatible first, then `xiaomi,beryllium`, then `qcom,sdm845`.
+- [x] Corrected both root compatible lists; the prior DTS omitted the generic Beryllium fallback, which can break consumers that match the generic device string.
+- [x] Extended the NVT/FTS CI DTB validation to require the correct panel-specific root compatible plus both generic fallbacks.
+- [ ] Validate the correction in the next completed NVT/FTS run; no physical boot claim is made.
