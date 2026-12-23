@@ -14,9 +14,9 @@ SPEC.loader.exec_module(MODULE)
 
 def cpio_entry(name, payload=b"", mode=0o100644, magic=b"070701"):
     fields = [1, mode, 0, 0, 1, 0, len(payload), 0, 0, 0, 0,
-              len(name.encode()) + 1, 0]
+              len(name.encode()) + 1, sum(payload) & 0xffffffff]
     header = magic + b"".join(f"{value:08x}".encode() for value in fields)
-    record = header + name.encode() + b"\\x00"
+    record = header + name.encode() + b"\x00"
     record += bytes((-len(record)) % 4)
     record += payload
     record += bytes((-len(record)) % 4)
@@ -24,7 +24,7 @@ def cpio_entry(name, payload=b"", mode=0o100644, magic=b"070701"):
 
 
 def make_archive():
-    return (cpio_entry("init", b"#!/init\\n", 0o100755) +
+    return (cpio_entry("init", b"#!/init\n", 0o100755) +
             cpio_entry("vendor/etc/fstab.qcom", b"/dev/block/test", 0o100644,
                        b"070702") +
             cpio_entry("TRAILER!!!"))
@@ -64,9 +64,15 @@ class RamdiskInspectorTests(unittest.TestCase):
         with self.assertRaises(MODULE.RamdiskError):
             MODULE.inspect_ramdisk(bytes(data))
 
+    def test_crc_mismatch_rejected(self):
+        data = bytearray(cpio_entry("test", b"data", magic=b"070702") + cpio_entry("TRAILER!!!"))
+        data[116] ^= 1
+        with self.assertRaisesRegex(MODULE.RamdiskError, "CRC mismatch"):
+            MODULE.inspect_ramdisk(bytes(data))
+
     def test_lz4_is_reported_not_misparsed(self):
         with self.assertRaisesRegex(MODULE.RamdiskError, "LZ4"):
-            MODULE.inspect_ramdisk(b"\\x04\\x22\\x4d\\x18" + bytes(16))
+            MODULE.inspect_ramdisk(b"\x04\x22\x4d\x18" + bytes(16))
 
 
 if __name__ == "__main__":
