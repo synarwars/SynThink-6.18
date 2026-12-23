@@ -853,3 +853,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Review statx path rewriting and remaining compat edge cases; current checker passing is source-level validation, not runtime ABI proof.
 - [ ] Boot image header/DTB/DTBO placement, AVB/vbmeta and recovery package remain unresolved; artifact is kernel payload + DTBs, not a flashable boot image or recovery ZIP.
 - [ ] Physical POCO F1 boot, Tianma/EBBG display, NVT/FTS touch, suspend/resume, and BakaSU manager/root tests remain pending.
+
+
+## BakaSU statx path-hook follow-up (2026-12-23)
+
+- [x] Identified an uncovered modern path-stat entry: Linux 6.18 SYSCALL_DEFINE5(statx) resolved the supplied pathname without calling ksu_handle_stat().
+- [x] Added the BakaSU path hook before getname_maybe_null(), guarded for non-NULL filename, and forwarded adjusted dirfd/path/flags. Source commit 79c06a5f3783fc38199805f92fca4e26e2c2740a.
+- [x] Added a regression assertion for the statx hook and adjusted flags. Checker commit 093c62d02cd575690d8187227d9d95710dc5f346.
+- [ ] CI is pending for this change; no build validation claimed yet.
+- [ ] AArch32 fstat (fd-based compat_stat return layout), statx compat execution, and all on-device BakaSU behavior remain open. Do not pass struct compat_stat to native/stat64 return hooks.
