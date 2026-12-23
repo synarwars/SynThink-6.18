@@ -183,3 +183,15 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [x] Decision: no separate `struct compat_stat` return hook is being added for legacy AArch32 `fstat` at this stage. The release's own Android-specific comment identifies `fstat64` as the relevant 32-bit Android path. This avoids an unnecessary fork of the pinned official v1.0.0 API and avoids misusing its unimplemented `STAT_COMPAT` enum.
 - [ ] Confirm the target Android 13 userspace's actual syscall path with runtime tracing or a 32-bit test process. If a required caller uses legacy `fstat` rather than `fstat64`, revisit with a separately implemented and layout-tested compat handler; do not cast pointers.
 - [ ] This source audit does not prove runtime BakaSU root behavior or device boot. Manager/root, AArch32 runtime, boot image/DTBO/AVB packaging, display and touch remain untested.
+
+## AArch32 legacy fstat routing guard (2026-12-23)
+
+The compat syscall table has five relevant whitespace-separated columns when an override exists: syscall number, ABI, name, native entry, compat entry. In Linux 6.18:
+
+- `108 common fstat sys_newfstat compat_sys_newfstat`: AArch32 must use the fifth-column compat handler, not the native entry.
+- `197 common fstat64 sys_fstat64`: the fourth-column entry is the ABI-aware stat64 handler.
+- `327 common fstatat64 sys_fstatat64`: the fourth-column entry is the path-based stat64 handler.
+
+The static checker now asserts both syscall numbers and the correct handler column. This prevents a misleading table check from passing when it accidentally inspects the native entry for AArch32 `fstat`. The change is in commit `b544954b639c35952bd838d544f59f9ae6ecfd3a`; CI is pending.
+
+This does not add fd-result rewriting to `compat_sys_newfstat`. That path copies a kernel `struct stat` into userspace `struct compat_stat`; the native BakaSU return helpers do not expose a compat-layout-specific API. Do not add a pointer cast. A dedicated compat-aware BakaSU helper (or a reviewed upstream implementation) and matching layout tests are prerequisites.
