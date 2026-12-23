@@ -328,3 +328,18 @@ Build #273 and its artifact acceptance passed, but the corrected stock-device DT
 This is a genuine unresolved mismatch, not a missing-reference condition. The audit is being expanded to compare both EBBG and Tianma variants from the exact same successful build artifact. Both inherit the common Beryllium DTS identity; neither is approved for boot-image packaging until the encoding/selection behavior is proven. No guessed numeric conversion or blanket DTB property edit is acceptable.
 
 The kernel and DTB compile successfully, but compilation does not establish that the bootloader selected the intended DTB. There is still no validated boot.img + usable dtbo/vbmeta chain, no verified candidate repack, and no physical boot-to-HOME evidence. In particular, splash/logo visibility is not sufficient: acceptance requires completed Android bootanimation and foreground HOME, with display, touch and GPU functioning. **Flash approval remains false.**
+
+
+## Runtime boot-to-HOME acceptance gate — 2026-12-23
+
+A dedicated workflow `.github/workflows/beryllium-runtime-boot-to-home.yml` now validates actual captured device evidence, not build-time proxies. It requires all ten runtime captures and checks:
+- Device codename `beryllium` and running kernel `6.18.70`.
+- Android `sys.boot_completed=1`, SurfaceFlinger running, and bootanim stopped.
+- BootAnimation completion evidence in logcat.
+- Resolved HOME component equals the resumed foreground activity.
+- SurfaceFlinger reports an active display; input evidence identifies the touchscreen.
+- GPU evidence includes the required device node, sysfs node, bound KGSL driver and DRM card; fatal kernel diagnostics reject acceptance.
+
+If `device-evidence/runtime/` is absent, the workflow reports BLOCKED and fails rather than inferring success. Existing tests cover positive boot-to-HOME evidence and negative cases including incomplete animation, wrong foreground activity, inactive display, missing touch and fatal kernel errors.
+
+The workflow has been connected to the preboot source gate. Its existence does not mean the phone has booted: there are currently no captured runtime files in the repository. The actual POCO F1 must still be proven to pass the POCO splash, finish bootanimation and reach foreground HOME. No flash approval is granted by this gate or by kernel build success.
