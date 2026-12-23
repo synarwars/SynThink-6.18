@@ -1756,3 +1756,15 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - The job then failed because the experiment path skipped the kernel/DTB build while later steps still required `Image.gz` and both Beryllium DTBs. This is a workflow sequencing defect, not a KGSL compiler error.
 - Updated `.github/workflows/llvm-toolchain.yml` on `kgsl-port-experiment` (`dbf5f1d23b5600e7c0eaaa566365ba597fedcdf9`): first compile/archive KGSL in isolation, then disable `CONFIG_QCOM_KGSL` and separately build the DRM MSM display kernel plus both panel DTBs. The manifest will explicitly state that KGSL is not linked into this image.
 - **Pending:** CI validation of this two-stage workflow; resolve duplicate Adreno symbol ownership before any combined link; verify firmware and boot-chain compatibility; produce a properly packaged boot image only after these gates; physical boot through bootanimation and launcher. This image is a display-stack validation build, not the final Android GPU-ready kernel.
+
+
+## 2026-12-23 — CI #178 two-stage KGSL/display validation
+
+- [x] CI #178 (run `51261172993`, commit `dbf5f1d23b5600e7c0eaaa566365ba597fedcdf9`) completed successfully with LLVM 23.1.8.
+- [x] The isolated Qualcomm KGSL stage compiled and archived 84 object members; required KGSL core, Adreno 630, GMU and sysfs objects were present. The archive contained 589 KGSL-defined symbol entries. This proves object-level compilation only.
+- [x] The workflow then explicitly disabled KGSL and completed a separate DRM MSM display build. The published artifact manifest states `kgsl_validation=isolated-object-archive-only; not linked into vmlinux` and `CONFIG_QCOM_KGSL=n`.
+- [x] Final artifact independently inspected: `Image.gz`, EBBG and Tianma DTBs, `.config`, `System.map`, manifest. Final config has `CONFIG_DRM_MSM=y`, `CONFIG_QCOM_KGSL` unset, `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, `CONFIG_KALLSYMS_ALL=y`, and both NVT/FTS touchscreen drivers enabled.
+- [x] Workflow source checks passed for both panel/touch DTB paths (1080x2246 geometry, panel/controller compatible, I2C address, IRQ/reset, supplies and pinctrl). This is static DTB validation, not panel/touch runtime evidence.
+- [ ] KGSL/DRM MSM single-owner architecture and full vmlinux link remain unresolved. Do not merge the experiment or treat the published display image as KGSL-enabled.
+- [ ] Boot image reconstruction still requires exact known-good boot/DTBO/AVB/ramdisk metadata. CI artifact is not a boot.img or recovery ZIP.
+- [ ] Physical test remains mandatory: POCO splash -> Android bootanimation -> launcher/home, including display, touch, GPU/HAL, storage, Binder and BakaSU runtime. No such device test has been recorded.
