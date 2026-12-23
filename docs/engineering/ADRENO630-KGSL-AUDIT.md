@@ -43,3 +43,23 @@ The absence of a vendor module filename does not mean KGSL is absent on the runn
 - [ ] Full boot reaches bootanimation and launcher with working GPU acceleration.
 
 **Status: BLOCKER.** Kernel compilation or DRM MSM support alone is insufficient evidence that this Android 13 ROM's GPU stack will work.
+
+## Follow-up device capture and isolated compile result (2026-12-23)
+
+Additional user-provided diagnostics from the working 4.9.337 ROM:
+
+- [x] gpu_model = Adreno630v2; num_pwrlevels=8; max_pwrlevel=0; min_pwrlevel=7.
+- [x] /sys/class/kgsl/kgsl-3d0/dev = 234:0; clock_mhz=257 at sampling time.
+- [x] Vendor firmware inventory includes a630_gmu.bin, a630_sqe.fw, a630_zap.mdt, a630_zap.elf and split .b00/.b01/.b02 files.
+- [x] No KGSL/GPU-named files were listed in /vendor/lib/modules; this is consistent with, but does not alone prove, a built-in driver.
+- [x] Earlier ROM frequency-table observation remains 844/710/596/520/414/342/257/144 MHz. The 257 MHz clock sample is not a maximum-frequency observation.
+
+Isolated Qualcomm KGSL compile gate:
+
+- [x] CI #143 (51236968918, branch kgsl-port-experiment) passed submodule checkout, preparation adapter, config assertions, LLVM setup and the main ARM64 vmlinux/Image.gz link.
+- [x] The post-build proof gate failed: out/drivers/gpu/kgsl/msm_kgsl.o was absent, so the expected kgsl_3d_init symbol could not be accepted as linked evidence. The log only shows AR drivers/gpu/kgsl/built-in.a; this does not prove KGSL object inclusion.
+- [ ] Inspect the candidate's nested Kbuild object list and why msm_kgsl.o is omitted; make the build fail earlier if QCOM_KGSL=y does not select the composite object.
+- [ ] Re-run the isolated compile and require both the non-empty composite object and kgsl_3d_init in the final linked System.map before calling compile integration successful.
+- [ ] No KGSL runtime, DRM/KGSL GPU-node ownership, firmware load, Android graphics HAL, bootanimation or launcher test has passed.
+
+Current decision: KGSL remains a hard blocker for vendor graphics compatibility. Do not merge or flash this experiment.
