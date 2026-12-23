@@ -524,3 +524,15 @@ Pinned reference roots:
 - [ ] This is the first five-root selector integration, not a completed downstream hardware-resource port. The vendor source has P0/P1/P2/MP include inheritance; mainline currently uses the shared Beryllium common DTS. Remaining work is a node-by-node audit/port of hardware differences, especially SDM845 v2 PDC/TLMM mapping and v2.1 GCC/SPMI/SMMU changes, plus board pinctrl/regulator resources where mainline lacks equivalents.
 - [ ] Five-target CI compile/decompile and audit pending. Do not flash. No bootanimation or HOME evidence exists.
 - [ ] Bootloader DTB selection, DTBO, AVB, panel/touch runtime, and physical boot-to-HOME remain unverified. FTS remains deferred.
+
+
+## 2026-12-23 — Five-board / dual-panel FTS expansion
+
+- [x] Corrected the CI panel-config selector to use each matrix row's NVT/FTS value.
+- [x] Expanded the CI matrix from five NVT jobs to ten isolated jobs: five Beryllium board/MSM tuples × NVT and FTS panel variants.
+- [x] Added five EBBG/FT8719 root DTS variants at I2C address 0x38, each carrying the matching board/MSM identity tuple.
+- [x] Added the five EBBG DTB targets to the Qualcomm DTS Makefile.
+- [ ] Validate FTS Kconfig and actual focaltech driver compatible/binding support; do not infer driver support from the DTS name alone.
+- [ ] Validate all ten DTBs and identity audit in CI before treating the matrix as complete.
+- [ ] The five board revisions still share mainline common SDM845 hardware DTS; downstream controller/pinctrl deltas, especially P0 v2 vs v2.1, remain to be ported and audited.
+- [ ] Physical POCO F1 acceptance remains unverified: splash -> completed Android bootanimation -> launcher/HOME. No flash approval.
