@@ -246,6 +246,23 @@ def main() -> int:
         "statx",
     )
     require_call(statx_body, r"flags\s*=\s*ksu_flags\s*;", "statx adjusted flags forwarding")
+    require_call(statx_body, r"int\s+ksu_flags\s*=\s*flags\s*;", "statx flags snapshot")
+    require_call(
+        statx_body,
+        r"do_statx\s*\(\s*dfd\s*,\s*name\s*,\s*flags\s*,\s*mask\s*,\s*buffer\s*\)",
+        "statx adjusted dirfd/flags forwarding",
+    )
+    require_call(
+        statx_body,
+        r"do_statx_fd\s*\(\s*dfd\s*,\s*flags\s*&\s*~AT_NO_AUTOMOUNT\s*,\s*mask\s*,\s*buffer\s*\)",
+        "statx fd-only path",
+    )
+    hook_pos = statx_body.find("ksu_handle_stat")
+    resolve_pos = statx_body.find("getname_maybe_null")
+    require(
+        hook_pos >= 0 and resolve_pos > hook_pos,
+        "statx must rewrite the pathname before getname_maybe_null resolves it",
+    )
 
     reboot_source = Path("kernel/reboot.c").read_text(encoding="utf-8")
     reboot_body = syscall_body(reboot_source, "reboot", 4)
