@@ -134,3 +134,14 @@ Only `main` is active. Older references in historical entries to `kgsl-port-expe
 - [ ] CI execution for this addition is pending; do not mark it passed until the new Actions run completes.
 - [ ] This is structural validation only. Cryptographic signature verification, chained descriptors, rollback policy and bootloader acceptance remain pending; it does not authorize flashing.
 - [ ] No physical evidence yet confirms POCO splash -> completed Android bootanimation -> launcher/HOME. Keep flash/release gate closed.
+
+
+## 2026-12-23 — AVB audit CI failure diagnosed and corrected
+
+- [x] Boot/AVB audit #42 / run `51314924342` failed after all 91 source tests passed. Exact failure: shell syntax error caused by a doubled line-continuation backslash before the vbmeta inspector pipe.
+- [x] Corrected the workflow continuation to one backslash; workflow audit #45 / run `51315601081` was created for the corrected workflow (pending at last check).
+- [x] Corrected AVB header parsing: `flags` is at byte offset 104 and `rollback_index_location` at 108; descriptor offset/size remain at 112/120. Updated the synthetic vbmeta fixture to use the correct offsets.
+- [ ] Await #45 and latest source-test result before marking the AVB inspector green.
+- [ ] Build #257 / run `51315564672` is in progress; do not claim its output is ready until complete.
+- [ ] No stock boot.img/vbmeta.img is present at the workflow's default repository paths, so image-specific inspection and AVB signature verification remain blocked. The workflow correctly continues source tests without inventing image evidence.
+- [ ] No on-device boot evidence yet: splash, completed bootanimation and HOME are not proven. Flash/release gate remains closed.
