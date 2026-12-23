@@ -81,6 +81,8 @@ def parse_newc(data: bytes) -> list[dict]:
         if name == TRAILER:
             return entries
         payload = data[file_start:file_end]
+        if magic == b"070702" and (sum(payload) & 0xffffffff) != fields[12]:
+            raise RamdiskError(f"CPIO CRC mismatch for {name!r}")
         mode = fields[1]
         kind = mode & 0o170000
         entry = {
