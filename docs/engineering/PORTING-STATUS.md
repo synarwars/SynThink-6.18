@@ -1253,3 +1253,16 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [x] Updated the boot-chain audit ledger in `docs/engineering/BOOT-CHAIN-AUDIT.md`; README was not changed.
 - [ ] Await CI for the new overlap regression and full LLVM/kernel/DTB build.
 - [ ] Actual POCO F1 boot image/ramdisk/DTBO/AVB inspection, boot.img reconstruction, recovery ZIP, physical boot/display/touch and BakaSU runtime remain pending.
+
+
+## Ramdisk inspection tooling added — CI #120 pending (2026-12-23)
+
+- [x] Added a read-only Android ramdisk CPIO inspector at `scripts/synthink/inspect_ramdisk.py`; supported input formats are uncompressed newc/crc, gzip, xz and LZMA-alone.
+- [x] Added CPIO region/path bounds checks, NUL-terminated pathname validation, per-file SHA-256 reporting and checksum validation for CRC CPIO records (`070702`).
+- [x] Added synthetic tests for raw/gzip/xz archives, init/fstab discovery, truncated header, malformed path, payload overrun, CRC mismatch and LZ4 detection without attempting an unsafe decode.
+- [x] CI workflow's existing generic unittest discovery includes the new `test_inspect_ramdisk.py` file automatically; no README or workflow bypass was added.
+- [ ] CI #120 / run `51223889348` is in progress on commit `7b0e96b82ecaf86cbacb8808d4c23d21e7fbe196`; wait for source tests and the full kernel build before marking the new inspector validated. CI #119 was triggered by an earlier test commit and may be cancelled/superseded.
+- [ ] LZ4/Zstandard/vendor wrappers are explicitly unsupported by this first version; add a decoder only after confirming the actual ramdisk format and a safe maintained implementation.
+- [ ] No real POCO F1 boot image/ramdisk has been parsed in this turn. Header, ramdisk format/content, fstab/init, DTBO selection, AVB/vbmeta and boot partition constraints remain open.
+- [ ] No boot.img or recovery ZIP has been produced. Physical boot/display/touch/suspend-wake and BakaSU Manager/root runtime remain untested. DT2W remains unverified.
+- [ ] Continue recording completed and pending work under `docs/engineering/`; README remains untouched.
