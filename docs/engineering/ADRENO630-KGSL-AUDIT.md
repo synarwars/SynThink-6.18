@@ -63,3 +63,10 @@ Isolated Qualcomm KGSL compile gate:
 - [ ] No KGSL runtime, DRM/KGSL GPU-node ownership, firmware load, Android graphics HAL, bootanimation or launcher test has passed.
 
 Current decision: KGSL remains a hard blocker for vendor graphics compatibility. Do not merge or flash this experiment.
+## Main-branch KGSL state reconciliation — 2026-12-23
+
+- [x] The current repository now contains a pinned Qualcomm KGSL source submodule and a dedicated KGSL + DRM MSM compile/link workflow on `main`.
+- [x] The isolated experiment config enables KGSL for compile/link evidence. The production Beryllium config intentionally keeps KGSL disabled until runtime ownership, firmware and Android vendor ABI are proven.
+- [x] A new config-safety checker and regression tests protect this separation. A successful experiment build is not equivalent to a usable Android KGSL implementation on the phone.
+- [ ] Runtime /dev/kgsl-3d0 registration, sysfs ABI, GMU/SQE/ZAP firmware loading, GPU power/OPP/bandwidth, and Android graphics HAL remain release blockers.
+- [ ] Physical display composition and boot-to-HOME remain unverified. Do not enable the experimental KGSL config for a flashable release solely on compile/link success.
