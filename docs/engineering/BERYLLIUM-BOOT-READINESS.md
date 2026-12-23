@@ -156,3 +156,14 @@ Only `main` is active. Older references in historical entries to `kgsl-port-expe
 - [ ] CI execution for the new preservation gate is pending.
 - [ ] No stock/candidate image triplet is available at the default repository paths; image-level comparison remains blocked until existing repo evidence is present.
 - [ ] AVB signature/rollback verification, KGSL runtime and physical bootanimation-to-HOME remain open. No flash approval.
+
+
+## 2026-12-23 — AVB audit green; repack gate CI queued
+
+- [x] Corrected boot/AVB audit #45 / run `51315601081` completed SUCCESS.
+- [x] Follow-up boot/AVB audit #46 / run `51315769190` completed SUCCESS on the source containing the AVB parser/test corrections.
+- [x] All source/image-inspector regression tests executed by those audits passed; #42 and #43 remain historical failures caused by the shell continuation defect and are not hidden.
+- [x] Added read-only candidate boot preservation verifier and tests; workflow #47 / run `51315825541` is running for the expanded workflow wiring.
+- [ ] LLVM/kernel build #259 / run `51315769255` is still running at last check; no artifact result claimed yet.
+- [ ] Stock `boot.img`, `vbmeta.img`, candidate boot and selected kernel are not available at the default checkout evidence paths, so image-pair and byte-preservation checks have not been performed on the user's actual ROM files.
+- [ ] AVB cryptographic signature/rollback verification, KGSL runtime and actual POCO splash -> completed bootanimation -> HOME remain unverified. Flash/release gate stays closed.
