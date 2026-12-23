@@ -1029,3 +1029,15 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] CI #92 (`51210081297`) has passed checkout and the BakaSU hook checker with the corrected column assertions; full LLVM build and artifact publication are still running.
 - [ ] Legacy AArch32 `fstat` still has no BakaSU fd-return metadata rewrite: it copies to `struct compat_stat`. The decision not to add this hook applies to the expected Android `fstat64` use-case only; runtime tracing on Android 13 is still required before claiming all 32-bit callers are covered.
 - [ ] Do not confuse the passing `fstat64` route with implementation of the legacy `fstat` return hook. No pointer cast or speculative API patch is permitted.
+
+## CI #92 verification and touchscreen DTB checks (2026-12-23)
+
+- [x] CI #92 run `51210081297` completed successfully for commit `b544954b639c35952bd838d544f59f9ae6ecfd3a`; all workflow steps passed, including corrected AArch32 syscall-table assertions, purge of old Clang/LLVM, official LLVM 23.1.8 verification, final config checks, complete Image.gz + both DTB build, DTB identity/panel checks, manifest validation and artifact publication.
+- [x] Downloaded CI #92 artifact `17611062909`; archive SHA-256 `773dd19f4862bfce0dd5daf87a34cf38f988ec40dcc8ae94ca0db437a735e80c`. Independently recomputed all payload hashes and matched the embedded manifest: Image.gz `3d59f92a5c53e5d02a661fac61ad06ac14c88e162eee95581d63a3a3c17de2a7`; EBBG DTB `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`; Tianma DTB `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`; config `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`; System.map `3c36164e2e4d2f5846f9e58d46ff8ff926e1dbba3c4123d4b45725f200f431d4`.
+- [x] Independently inspected CI #92 config: ARM64, COMPAT, built-in BakaSU Manual Hook, DRM MSM, both panel drivers and both touchscreen drivers are enabled.
+- [x] Source DTS and driver tables match EBBG FocalTech FT8719 (`focaltech,ft8719`, I2C 0x38) and Tianma Novatek NT36672A (`novatek,nt36672a-ts`, I2C 0x01). Both specify 1080x2246, GPIO31 interrupt, GPIO32 reset, and default/sleep pinctrl.
+- [x] Extended `.github/workflows/llvm-toolchain.yml` in commit `ee2c72f63988eba5ce4f3a5f8d623e987d3acf1e` to inspect compiled DTB touchscreen nodes, status, I2C addresses, dimensions and pinctrl names; documented the checks in `docs/engineering/DEVICE-DRIVER-AUDIT.md` (commit `349aa7a81a26b17a6502d21adeff2c1dca1b3e9a`).
+- [ ] CI for the new touchscreen DTB assertions is pending. It must pass before these added checks are considered validated against compiled DTBs.
+- [ ] Boot image header/DTB/DTBO placement, AVB/vbmeta integration and recovery ZIP packaging remain incomplete. CI artifact is still Image.gz + two DTBs + config/map/manifest, not directly flashable.
+- [ ] Physical boot, panel initialization, touch input, DT2W/gesture suspend-resume, BakaSU Manager/root and runtime AArch32 checks remain pending.
+
