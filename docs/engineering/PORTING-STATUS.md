@@ -1003,3 +1003,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Confirm the workflow run after this correction completes successfully. Earlier rapid-push runs #89 and #90 were cancelled by the workflow concurrency policy and are not validation evidence.
 - [ ] Keep legacy compat `fstat` return-value hiding unimplemented until a layout-correct BakaSU compat API exists; do not cast `struct compat_stat` to native/stat64.
 - [ ] Boot image/DTBO packaging, device boot/display/touch, and on-device BakaSU Manager/root tests remain pending.
+
+## BakaSU AArch32 fstat decision — source audit (2026-12-23)
+
+- [x] Re-read the exact pinned v1.0.0 `kernel/runtime/ksud_integration.c` stat-return implementation. `ksu_handle_newfstat_ret()` is the native `struct stat` path; `ksu_handle_fstat64_ret()` is explicitly documented in the release source as the 32-bit call path and uses `struct stat64`.
+- [x] Confirmed the v1.0.0 Tracepoint Hook implementation (disabled in this project config) separately routes AArch32 compat `fstat` to the `fstat64` syscall and documents: “Android system use fstat64 for this usecase”. This corroborates the intended Android userspace path; it is not proof for every third-party 32-bit binary.
+- [x] Existing kernel integration routes AArch32 `fstat64` to `sys_fstat64`, and that syscall calls `ksu_handle_fstat64_ret()` with the matching `struct stat64` layout. The regression checker verifies this mapping and hook call.
+- [x] Engineering decision: do not add a `struct compat_stat` return hook solely for legacy AArch32 `fstat`. The supported Android use-case is the `fstat64` path; adding a compat hook would require modifying the pinned BakaSU helper, whose `STAT_COMPAT` enum currently has no distinct layout handling.
+- [ ] Validate on the target Android 13 userspace (and, if available, a 32-bit process) that the relevant metadata query uses `fstat64`. Reopen this decision only if runtime tracing demonstrates a required legacy `fstat` path.
+- [ ] Physical boot, display/touch, BakaSU Manager/root, suspend/resume and boot-image/DTBO/AVB packaging remain pending. CI #88 is compile/static-check evidence only.
