@@ -1315,3 +1315,15 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [x] CI #128 / run 51224188500 was cancelled during checkout by this follow-up source correction; it did not run the test or build steps and is not validation evidence.
 - [ ] CI #129 / run 51224246552, source commit d86ba51578adb6a730e8e81512c82c203130e633, is pending runner execution. Wait for the complete parser suite and kernel/DTB build.
 - [ ] All real-device boot-chain and runtime gates remain open. README remains untouched.
+
+
+## CI #129 and boot-to-home safety gates (2026-12-23)
+
+- [x] CI #129 / run `51224246552` passed all workflow steps on `d86ba51578adb6a730e8e81512c82c203130e633`; parser unit tests, LLVM 23.1.8 setup, ARM64 configuration, kernel link and both Beryllium DTBs completed successfully.
+- [x] Downloaded artifact `17617836855`; archive SHA-256 `5faf33370ca18e2820c03c23300c1a391b2a831c8e80ac90e5eed20df386e28f`. All five payload hashes independently match the build manifest.
+- [x] Config confirms `CONFIG_ARM64_VA_BITS=48`, `CONFIG_ARM64_PA_BITS=48`, `CONFIG_COMPAT=y`, `CONFIG_SECURITY_SELINUX=y`, `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, `CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y`, `CONFIG_KALLSYMS_ALL=y`.
+- [ ] No physical boot test has been performed. CI success does not prove the phone passes the POCO logo, reaches Android bootanimation, or reaches the launcher/home screen.
+- [ ] Keep release/flash packaging blocked until the original known-good boot image and matching DTBO are parsed, ramdisk/fstab/init and cmdline/bootconfig are preserved, AVB/vbmeta and partition limits are verified, and the rebuilt image passes structural checks.
+- [ ] Device validation acceptance criteria: first boot reaches Android bootanimation; then launcher/home screen; touch/display work; no bootloop or repeated reboot; recovery rollback remains available. Capture boot logs/pstore where possible before declaring success.
+- [ ] Test both panel variants only against the physically identified panel. Tianma/NT36672A and EBBG/FT8719 are separate targets; do not flash a guessed DTB.
+- [ ] Never flash standalone Image.gz or standalone DTB. No flashable recovery ZIP exists in this artifact.
