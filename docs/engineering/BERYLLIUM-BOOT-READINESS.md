@@ -454,3 +454,13 @@ Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above
 - [ ] Confirm the next run's printed kernelrelease and ensure both panel jobs pass the combined build step.
 - [ ] The DTB identity audit remains fail-closed. Do not bypass it: the known-good boot image is absent and the manifest's recorded IDs only match after byte swapping with unknown diagnostic provenance. Resolve reference identity before packaging a flashable ZIP.
 - [ ] No physical device boot has been established. Require POCO splash -> bootanimation -> HOME evidence before declaring boot success.
+
+
+## 2026-12-23 — Single-panel-first decision
+
+- [x] Stop building two Beryllium panel variants in parallel. The current device evidence identifies the working ROM panel as Tianma / Novatek NT36672A, so CI now builds only the NVT/Tianma target first.
+- [x] FTS / EBBG / FT8719 is deferred. Do not add the second variant until the single NVT path has passed build, DTB validation, boot-chain verification and physical boot-to-HOME acceptance.
+- [x] Preserve the existing workflow concurrency group so the new single-panel run supersedes the prior dual-panel run instead of wasting runner time.
+- [ ] Port/verify the Tianma DTB against trusted Beryllium device evidence. Do not infer DTB correctness from compilation alone.
+- [ ] Keep flashable ZIP packaging blocked until exact DTB/boot-chain identity is resolved; then test POCO splash, bootanimation and HOME on-device.
+- [ ] Reintroduce FTS as a second independent matrix target only after NVT is accepted.
