@@ -1114,3 +1114,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Replaced fragile checks for individual choice-symbol text with semantic checks of the resolved numeric `CONFIG_ARM64_VA_BITS=48` and `CONFIG_ARM64_PA_BITS=48`, while explicitly rejecting enabled 52-bit VA/PA and LPA2. Workflow correction commit: `bee7144ae281ba2f458b63c74429ddc64c82e29b`.
 - [ ] Await the automatically triggered CI rerun. Do not treat the 48-bit change as validated until the full build, DTB validation, manifest and artifact publication pass.
 - [ ] Boot image reconstruction, DTBO/AVB audit, recovery ZIP, device boot/display/touch and BakaSU runtime tests remain pending.
+
+## Latest handoff — CI #102 successful (2026-12-23)
+
+- [x] CI #102 / run `51214309355` passed on source `bee7144ae281ba2f458b63c74429ddc64c82e29b`; all 13 job steps succeeded.
+- [x] Final ARM64 address-space config is 48-bit VA + 48-bit PA; 52-bit modes and LPA2 disabled. BakaSU v1.0.0 built-in Manual Hook remains enabled.
+- [x] LLVM 23.1.8 build produced Image.gz and both panel DTBs; compiled DTB wiring and manifest/hash validators passed.
+- [x] Artifact `17614043704` verified locally; archive SHA-256 `7349dbebdc22106a4d7f47469b4ceeabc22e20980cd26f48e1fbef75f278ca93`. Full payload hashes and boot-chain limitations are recorded in `BOOT-CHAIN-AUDIT.md`.
+- [ ] Still pending: parse actual known-good boot image header and ramdisk, inspect fstab/cmdline/bootconfig, inspect matching DTBO and AVB/vbmeta, then build and structurally validate boot.img/recovery ZIP.
+- [ ] Still pending: physical POCO F1 boot/display/touch/suspend and BakaSU runtime testing. DT2W remains unimplemented/unverified.
+- [ ] Do not flash Image.gz or standalone DTBs; CI #102 artifact is not a flashable package.
+
