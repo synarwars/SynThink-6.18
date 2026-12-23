@@ -1675,3 +1675,7 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] KGSL archive/symbol validation, full Image.gz + both DTBs, boot image packaging and physical POCO boot-to-home remain unverified.
 - [ ] No flashable artifact is approved. Preserve the working 4.9.337-Chimera-V4 rollback path.
 
+## KGSL experiment validation correction — 2026-12-23
+
+CI #158 (run `51250663526`) stopped before compiler setup because the preparation script's mutable-pointer check falsely matched the substring inside the corrected `const struct` declaration. The source compile did not run in #158. The assertion is now exact-line/tab-prefixed on `kgsl-port-experiment`; the next CI run must prove the fix and compile the candidate. No KGSL merge or flashable artifact is approved.
+
