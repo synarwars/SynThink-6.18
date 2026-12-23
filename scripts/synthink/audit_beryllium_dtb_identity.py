@@ -55,6 +55,26 @@ def compare_identities(reference: dict, candidate: dict) -> list[str]:
     return errors
 
 
+def byte_swap_identity(identity: dict) -> dict:
+    """Return 32-bit byte-swapped values as a diagnostic, never as a pass rule.
+
+    This detects values copied from little-endian host-word dumps of big-endian
+    FDT cells. It does not establish how the original device diagnostic was
+    collected and must not be used to rewrite or approve a DTB.
+    """
+    swapped = {}
+    for prop in PROPERTIES:
+        values = identity.get(prop, [])
+        converted = []
+        for value in values:
+            number = int(value, 10)
+            if number < 0 or number > 0xffffffff:
+                raise IdentityError(f"{prop}: value outside uint32 range: {value}")
+            converted.append(str(int.from_bytes(number.to_bytes(4, "big"), "little")))
+        swapped[prop] = converted
+    return swapped
+
+
 def load_manifest_identity(path: Path | None) -> tuple[dict | None, str | None]:
     if path is None or not path.is_file():
         return None, None
@@ -118,17 +138,34 @@ def audit(reference_boot: Path, candidate_dtb: Path,
 
     candidate_ids = read_identity(candidate_dtb)
     errors = compare_identities(reference_ids, candidate_ids)
+    byte_swapped_reference_ids = byte_swap_identity(reference_ids)
+    byte_swapped_match = bool(errors) and not compare_identities(
+        byte_swapped_reference_ids, candidate_ids
+    )
+    result = "PASS" if not errors else (
+        "REVIEW_BYTE_ORDER" if byte_swapped_match else "FAIL"
+    )
     return {
-        "result": "FAIL" if errors else "PASS",
+        "result": result,
         "reference_boot": str(reference_boot),
         "candidate_dtb": str(candidate_dtb),
         "boot_header_version": header_version,
         "reference_source": reference_source,
         "reference_dtb_identity": reference_ids,
         "candidate_dtb_identity": candidate_ids,
+        "reference_identity_byte_swapped_diagnostic": byte_swapped_reference_ids,
+        "byte_swapped_reference_matches_candidate": byte_swapped_match,
         "errors": errors,
+        "interpretation": (
+            "The recorded values become an exact match after 32-bit byte swapping. "
+            "This is consistent with values copied from a little-endian host-word "
+            "dump of big-endian FDT cells, but the original diagnostic command is "
+            "not recorded; confirm its collection method before changing the manifest."
+            if byte_swapped_match else
+            "No exact or byte-swapped identity match was found."
+        ),
         "flash_approval": False,
-        "limitation": "Root-ID equality alone does not prove bootloader overlay selection, panel initialization or physical boot-to-HOME.",
+        "limitation": "Neither raw nor byte-swapped identity equality alone proves bootloader DTB selection, panel initialization or physical boot-to-HOME.",
     }
 
 
