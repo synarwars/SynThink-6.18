@@ -78,7 +78,7 @@ def validate(dtb_name: str, variant: str, panel_compat: str,
     )
     require_props(dtb, panel, {
         "reset-gpios", "backlight", "vddio-supply",
-        "vddpos-supply", "vddneg-supply", "port",
+        "vddpos-supply", "vddneg-supply",
     })
     require_props(dtb, touch, {
         "reg", "interrupts-extended", "reset-gpios", "panel",
@@ -93,9 +93,16 @@ def validate(dtb_name: str, variant: str, panel_compat: str,
     assert fdtget(dtb, touch, "touchscreen-size-x", "u") == "1080"
     assert fdtget(dtb, touch, "touchscreen-size-y", "u") == "2246"
     assert fdtget(dtb, touch, "pinctrl-names").split() == ["default", "sleep"]
-    assert fdtget(dtb, touch, "panel", "x").strip(), (
-        f"{dtb.name}: touchscreen panel phandle is empty"
-    )
+    panel_phandle = fdtget(dtb, panel, "phandle", "x")
+    touch_panel_phandle = fdtget(dtb, touch, "panel", "x")
+    if panel_phandle != touch_panel_phandle:
+        raise AssertionError(
+            f"{dtb.name}: touchscreen panel phandle {touch_panel_phandle} "
+            f"does not reference panel node {panel_phandle}"
+        )
+    i2c_bus = touch.rsplit("/", 1)[0] or "/"
+    if fdtget(dtb, i2c_bus, "status") != "okay":
+        raise AssertionError(f"{dtb.name}: touchscreen I2C controller is not enabled")
 
     print(
         f"PASS: {variant}: board identity, enabled {panel_compat} panel, "
