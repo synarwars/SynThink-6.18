@@ -228,6 +228,25 @@ def main() -> int:
     require_call(read_body, r"ksys_read\s*\(\s*fd\s*,\s*buf\s*,\s*count\s*\)", "read adjusted arguments")
 
     stat_source = Path("fs/stat.c").read_text(encoding="utf-8")
+
+    # Keep AArch32 legacy fstat and fstat64 routed to their ABI-matching handlers.
+    compat_stat_table = Path("arch/arm64/tools/syscall_32.tbl").read_text(encoding="utf-8").splitlines()
+    expected_stat_routes = {
+        "fstat": "compat_sys_newfstat",
+        "fstat64": "sys_fstat64",
+        "fstatat64": "sys_fstatat64",
+    }
+    for syscall, expected_handler in expected_stat_routes.items():
+        rows = [
+            line.split() for line in compat_stat_table
+            if line.strip() and not line.lstrip().startswith("#")
+            and len(line.split()) >= 4 and line.split()[2] == syscall
+        ]
+        require(
+            any(row[3] == expected_handler for row in rows),
+            f"AArch32 {syscall} must route to {expected_handler}",
+        )
+
     stat_checks = (
         ("newfstatat", 4, r"ksu_handle_stat\s*\(\s*&dfd\s*,\s*&filename\s*,\s*&flag\s*\)"),
         ("newfstat", 2, r"ksu_handle_newfstat_ret\s*\(\s*&fd\s*,\s*&statbuf\s*\)"),
