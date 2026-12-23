@@ -184,3 +184,14 @@ Only `main` is active. Older references in historical entries to `kgsl-port-expe
 ### Current decision
 
 Keep production KGSL disabled until runtime single-owner and vendor-stack checks pass. Keep all changes on `main`; do not create branches. Continue source, build, static validation and packaging-tool work independently, but do not publish or recommend flashing a candidate until the boot-chain and runtime gates pass.
+
+
+## Latest verified state — 2026-12-23 (runs #47 / #259 / artifact #12)
+
+- [x] Boot/AVB audit #47 (`51315825541`) passed.
+- [x] LLVM/kernel build #259 (`51315769255`) passed and uploaded kernel/DTB artifact `17654929343` (49,173,176 bytes; SHA-256 `c536d763af86be0bde91ba7f3cf19d883086effc2ef21c757c95afeec855cacd`). It is not a boot.img or flashable ZIP.
+- [x] Artifact acceptance #12 (`51316349044`) passed static artifact checks. The report has been hardened to state `gpu_runtime_ready=false` and enumerate the unverified KGSL/firmware/vendor-HAL blockers.
+- [ ] KGSL runtime: the production kernel config does not yet establish the required legacy KGSL device/ioctl/sysfs contract. GMU/SQE/ZAP firmware, GPU power/OPP/bandwidth and Arrow vendor GPU HAL remain unverified. DRM MSM support alone is insufficient.
+- [ ] Device boot acceptance: no evidence currently proves POCO splash -> completed Android bootanimation -> HOME foreground on Linux 6.18.70. A passing CI build is not physical boot proof.
+- [ ] No boot.img or recovery ZIP is approved for flashing. Keep the known-working 4.9.337-Chimera-V4 rollback.
+
