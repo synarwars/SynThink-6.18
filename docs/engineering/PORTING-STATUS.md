@@ -1473,3 +1473,10 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] Validate the adapter and compile/link result. Do not treat queued/running CI as a successful build.
 - [ ] Resolve GPU-node ownership between DRM MSM's Adreno driver and KGSL before any runtime image; retain the DPU/DSI display path.
 - [ ] No flashable image or physical boot-to-home test. Keep main as the known non-KGSL build baseline and preserve 4.9 rollback.
+
+## KGSL experiment CI #137 — preparation failure and correction (2026-12-23)
+
+- [x] CI #137 (`51236147444`) checked out the pinned submodule and entered the KGSL preparation step; it stopped before toolchain install or kernel compilation.
+- [x] Failure was isolated to the adapter's text matcher: Qualcomm's governor value is escaped in the make fragment, while the first script expected unescaped quoted strings. No kernel object was built or published.
+- [x] Corrected the matcher to validate/replace the `simple_ondemand` token independent of escaping; a new isolated-branch CI run is expected from the script update.
+- [ ] Re-run adapter, Kconfig preparation and full build; no KGSL compile result exists yet.
