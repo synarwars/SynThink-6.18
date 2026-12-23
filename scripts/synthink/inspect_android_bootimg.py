@@ -121,6 +121,10 @@ def inspect_image(data: bytes) -> dict:
             if recovery_size:
                 if recovery_offset % page_size:
                     raise BootImageError("recovery_dtbo_offset is not page-aligned")
+                if recovery_offset < cursor:
+                    raise BootImageError(
+                        "recovery_dtbo_offset overlaps the header/kernel/ramdisk/second-stage region"
+                    )
                 result["components"]["recovery_dtbo"] = checked_region(
                     "recovery_dtbo", recovery_offset, recovery_size, total
                 )
