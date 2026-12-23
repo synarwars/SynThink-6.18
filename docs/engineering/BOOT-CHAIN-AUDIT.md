@@ -198,3 +198,27 @@ This section supersedes the earlier entries above that say CI #107 is pending, r
 
 - [x] CI #108 / run `51221766748` was cancelled by the subsequent test-file push; it is not validation evidence.
 - [ ] CI #109 / run `51221772628`, source commit `3576a49bb49c3d540ed7461d8fdcac4876ec72af`, is currently in progress. Checkout has started; source-validation tests and build stages are pending.
+
+
+## CI #107 complete — parser hardening and artifact integrity (2026-12-23)
+
+- [x] CI #107 / run `51221121166`, commit `d1213c987b71d865a37e17aeae5138cf86724411`, completed successfully. All source checks, LLVM 23.1.8 toolchain verification, ARM64 configuration, full kernel link, `Image.gz`, both DTBs, compiled-DTB validation and artifact publication passed.
+- [x] The added malformed-image regression cases passed: recovery-DTBO overlap, unaligned recovery-DTBO and v2 DTB bounds.
+- [x] Artifact `17614094983` was downloaded. ZIP SHA-256 independently matches GitHub digest `1f876eea1088bea74afe9f785d56b5c223d2e8fbd109005c43cdb53cddcf15f6`.
+- [x] Extracted six-file payload checked against `BUILD-MANIFEST.txt`; all five payload hashes passed:
+  - `Image.gz`: `0cde03b5b911ac5e585a1c8e7f95b8398fe6f04414f43ed8bc23dcc4b40de299`
+  - EBBG DTB: `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`
+  - Tianma DTB: `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`
+  - `.config`: `d82961da36d590b20dd5a714e58ab59379a34b78ae91087d8ef9cb0cfd2e9e02`
+  - `System.map`: `5c744d0a20d657e61145ade0ee3a6ba1907627934c0adaf15079597a7b376276`
+- [ ] The artifact remains raw build output only, not a boot.img or recovery ZIP. Device boot/runtime validation is still outstanding.
+
+## DTBO inspector and vendor_boot test follow-up (2026-12-23)
+
+- [x] Added read-only `scripts/synthink/inspect_dtbo.py` for Android DTBO table versions 0–2. It validates table dimensions, metadata bounds, entry bounds/alignment/overlap, supported compression flags and uncompressed FDT header size. It reports IDs/revisions/custom fields but does not extract/apply overlays or infer bootloader selection.
+- [x] Added synthetic tests for DTBO v0/v1/v2, bad magic, truncated entry table, metadata overlap, unaligned entry and invalid FDT size.
+- [ ] CI #112 / run `51221898986` is building the corrected DTBO test fixture; final source-test and build status is pending.
+- [x] CI #109 / run `51221772628` exposed a vendor_boot inspector string-decoding defect: NUL-padded ramdisk names were returned with trailing NUL bytes.
+- [x] Fixed `c_string()` in `inspect_vendor_bootimg.py` to split at an actual NUL byte.
+- [ ] CI #113 / run `51221947039` is queued for the vendor_boot fix and current source suite. Do not count the fix as validated until it passes.
+- [ ] All inspectors still use synthetic fixtures only; no real POCO F1 boot, vendor_boot or DTBO image has been parsed. The device's known-good boot image remains unverified at the byte level.
