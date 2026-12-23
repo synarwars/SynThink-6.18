@@ -7,23 +7,37 @@
 | NVT | Tianma / Novatek NT36672A | `novatek,nt36672a-ts` | `0x01` | `tianma/Image.gz-dtb` |
 | FTS | EBBG / FT8719 | `focaltech,ft8719` | `0x38` | `ebbg/Image.gz-dtb` |
 
-The names refer to the touchscreen controller, not just the display panel. The NVT package must use the Tianma DTB; the FTS package must use the EBBG DTB. The build workflow already validates the panel node, touch node, I2C address, and 1080x2246 dimensions. The packaging workflow repeats the mapping checks and compares the DTB appended to each Image.gz-dtb byte-for-byte with the standalone DTB.
+Mapping is taken directly from the two compiled DTS variants:
+- `sdm845-xiaomi-beryllium-tianma.dts`: Tianma FHD panel + Novatek NT36672A touchscreen at I2C address `0x01`.
+- `sdm845-xiaomi-beryllium-ebbg.dts`: EBBG FT8719 panel + FocalTech FT8719 touchscreen at I2C address `0x38`.
+
+**NVT ZIP = Tianma DTB. FTS ZIP = EBBG DTB.** Do not cross-flash these variants. The currently recorded handset panel is Tianma, so the NVT package is the matching candidate if that panel remains installed.
 
 ## Installer behavior
 
-Both packages use the upstream osm0sis AnyKernel3 core. The installer:
-- accepts only the `beryllium` device identity;
-- targets `/dev/block/bootdevice/by-name/boot` with non-A/B slot handling;
-- dumps the existing boot image and repacks it with the selected `Image.gz-dtb`;
-- keeps the existing ramdisk and its detected compression;
-- preserves AVB flags (`PATCH_VBMETA_FLAG=0`);
-- does not flash DTBO, vendor_boot, vbmeta, or any other partition.
+Both packages use the pinned upstream osm0sis AnyKernel3 installer core. Each ZIP:
+- identifies the target as `beryllium`;
+- targets only `/dev/block/bootdevice/by-name/boot` with non-A/B handling;
+- dumps the currently installed boot image and repacks it with the selected `Image.gz-dtb`;
+- retains the existing ramdisk and uses detected ramdisk compression;
+- sets `PATCH_VBMETA_FLAG=0` (does not modify vbmeta);
+- does not write DTBO, vendor_boot, vbmeta, or other partitions.
 
-## Validation boundary
+## CI release checks
 
-CI checks archive integrity, required AnyKernel3 installer files, shell syntax, boot target, the selected panel/touch DTB, and the embedded DTB bytes. This does not simulate the POCO F1 bootloader or Android init, and does not prove bootanimation or HOME. These are two recovery test candidates, not a claim that either variant has booted successfully. If the current ROM boot partition layout differs from the expected by-name boot link, the installer must abort rather than guessing another partition.
+The packaging workflow is `.github/workflows/beryllium-panel-flash-zips.yml`. It runs after a successful LLVM kernel build on `main`, or can be manually dispatched with a successful main-branch build run ID. It downloads the exact artifact for that build commit, checks:
+- FDT magic and exact byte-for-byte match between appended and standalone DTB;
+- exactly one expected display-panel node and touchscreen node;
+- expected panel model, enabled node state, and touchscreen I2C address;
+- AnyKernel3 core and recovery update-binary presence;
+- installer shell syntax, boot partition target, no vbmeta patch, and both dump/write calls;
+- ZIP integrity and payload identity.
 
+The two ZIPs are published together as the Actions artifact:
+`SynThink-6.18.70-beryllium-NVT-FTS-flashable-zips`.
 
-## Known release caveat
+## Validation boundary and safety
 
-The DTB identity audit has reported `REVIEW_BYTE_ORDER` for both variants because the stored device diagnostic encoding provenance is incomplete. The two ZIPs are therefore generated as separate recovery test candidates after package-level validation; this CI does not certify the bootloader's DTB selection semantics or authorize blind flashing. Do not cross-flash NVT/Tianma and FTS/EBBG. The physical panel must match the package.
+These are recovery flash packages, not proof that the phone has booted. CI package checks cannot simulate the POCO F1 bootloader, display initialization, Android init, bootanimation, or HOME. No physical boot success is claimed.
+
+The separate DTB identity audit remains `REVIEW_BYTE_ORDER` because the provenance/encoding of the saved device diagnostic values is incomplete. Package-level validation does not resolve that bootloader identity question. Do not treat the package artifact as proof of successful boot or as confirmation that the bootloader will select the DTB as expected. If the recovery cannot resolve the expected boot by-name link, the installer must abort rather than guessing a partition.
