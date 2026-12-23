@@ -1061,3 +1061,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] CI #96 and #97 were cancelled by subsequent source pushes before completion; they are not validation evidence.
 
 - [x] CI #98 source-check step completed successfully: BakaSU faccessat/faccessat2 checker and Novatek touchscreen reset/IRQ sequencing checker both passed. Toolchain install, full Image.gz/DTB build, compiled-DTB wiring validation and artifact upload remain in progress.
+
+
+## CI #98 DTB validator correction (2026-12-23)
+
+- [x] CI #98 (run `51211072625`, source commit `f43064ff8ca1e8133f3fe49ecc5a1015484abd5f`) passed both source checkers and completed the full LLVM 23.1.8 ARM64 kernel link, `Image.gz` generation, and both compiled DTBs.
+- [x] The expanded `check_beryllium_dtb.py` passed for EBBG and Tianma, including board identity, panel/touch compatible pairing, I2C addresses, GPIO, supplies, pinctrl and 1080x2246 geometry.
+- [x] CI #98 then failed in a redundant shell assertion that required an explicit `status = "okay"` property on both touchscreen nodes. Device Tree permits an omitted `status` property; omission means the node is enabled. The structural validator had already passed.
+- [x] Corrected `.github/workflows/llvm-toolchain.yml` in commit `0eaea087631d460163dc0dd4bd6b28944645ddbb`: the final check now accepts either explicit `status = "okay"` or an omitted status property, and rejects explicit disabled/invalid values.
+- [ ] CI rerun for the corrected workflow must pass the remaining address/geometry/pinctrl assertions, manifest hash checks and artifact upload. Do not mark this correction CI-validated until that run completes.
+- [ ] The CI artifact is still not a boot.img or recovery ZIP. Boot header/DTB placement, DTBO/AVB handling, packaging, physical boot/display/touch and BakaSU runtime validation remain pending.
