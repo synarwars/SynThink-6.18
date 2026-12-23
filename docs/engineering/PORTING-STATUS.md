@@ -984,3 +984,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Run CI for commit `17f82966de881d4f39ef97cb868a7ef638798c07`; until it passes, the new table-route assertions are source-reviewed but not CI-validated.
 - [ ] `STAT_COMPAT` in the pinned BakaSU helper remains an enum-only value without a third layout implementation; no compat return hook has been added. Native and stat64 paths remain distinct.
 - [ ] Device boot, AArch32 runtime behavior, root/Manager operation, and boot.img/DTBO/recovery packaging remain unverified.
+
+
+## BakaSU compat-stat guard added (2026-12-23)
+
+- [x] Extended `scripts/synthink/check_bakasu_faccessat_hooks.py` to inspect the pinned submodule's `kernel/runtime/ksud_integration.c`, not just the kernel syscall call sites.
+- [x] The checker now requires the upstream `STAT_COMPAT` enum and enforces that any future `STAT_COMPAT` helper call and a matching `struct compat_stat` `st_size` layout branch are introduced together. This prevents a wrapper from silently routing compat data through the current native/stat64-only layout selection.
+- [x] Updated the engineering ledger in this directory; README was not modified.
+- [ ] CI #89/#90 were cancelled by subsequent pushes before completion. CI #91 (run `51210012176`, commit `6fe60390f36a3d2a5f7d5c2bc8a8c8b8511119a6`) is running; await the source audit and full clean build before marking this checker addition validated.
+- [ ] This is a guard only; no compat return hook has been implemented. Boot image packaging, AVB/DTBO integration and physical-device tests remain open.
