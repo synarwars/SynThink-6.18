@@ -49,3 +49,12 @@ A logo-only boot, black screen, reboot loop, kernel compile, DTB compile, succes
 3. Build a candidate only after boot-chain metadata is known; package with matching ramdisk/DTBO/AVB strategy and verify the resulting image structurally.
 4. Keep KGSL runtime validation separate: firmware/GMU, GPU-node ownership, vendor ioctl/sysfs ABI, GPU HAL and display DPU/DSI.
 5. Flash only after the recovery/rollback path is confirmed, then capture runtime evidence. Mark success only after bootanimation completion and HOME are both proven on the POCO F1.
+
+
+## Follow-up CI status — 2026-12-23
+
+- [x] Stock evidence validator regression suite passed in run `51306973201` (#5): all four unit tests passed, manifest validation passed, and artifact `17652280341` was uploaded. This run validated the script/test pair before the final workflow-output formatting repair.
+- [x] Corrected the stock evidence workflow YAML and report artifact paths in commit `fc45028b6632bf3882d50299b9399b4b3c4ce9ed`.
+- [ ] Run `51307035463` (#7) is validating that final workflow revision; checkout is in progress at this update. Its result is not yet known.
+- [ ] Kernel build run `51306973254` (#247) passed source invariants and the LLVM purge stage; dependency installation was still running. No Image.gz/DTB result is claimed yet.
+- [ ] Boot-chain audit run `51306973375` (#36) is still in progress; no real boot.img or dtbo.img has been committed, so it cannot establish the real image chain.
