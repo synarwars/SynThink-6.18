@@ -1232,3 +1232,15 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 
 - [x] CI #113 source-validation passed after the vendor_boot NUL-termination fix; the complete synthetic parser suite and BakaSU/Novatek checks passed.
 - [ ] LLVM setup, full kernel/DTB build and artifact publication in CI #113 are still running/pending.
+
+
+## CI #113 — vendor_boot inspector correction and clean build verified (2026-12-23)
+
+- [x] CI #113 / run `51221947039` completed successfully on source commit `433dd1619cc9851c0fb43bbbc22e1e7a61368603`; all ten workflow steps passed.
+- [x] Vendor_boot v3/v4 inspector regression tests passed after trimming NUL padding from fixed-width vendor boot strings. Boot-image, DTBO, BakaSU v1.0.0 and Novatek source checks also passed.
+- [x] LLVM 23.1.8 toolchain setup, AArch64 compiler verification, final ARM64 config preparation, kernel link and Image.gz + both Beryllium DTBs build passed.
+- [x] Downloaded artifact `17615677838` (17,423,139 bytes); archive SHA-256 `5d99768191436fb3de1de4f6569d500e5c634f169a2c6dadec38b64aaed53c3b`. Independently recalculated all five payload hashes; every entry matches `BUILD-MANIFEST.txt`.
+- [x] Artifact config confirms `CONFIG_ARM64_VA_BITS=48`, `CONFIG_ARM64_PA_BITS=48`, `CONFIG_COMPAT=y`, `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, `CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y`, `CONFIG_KALLSYMS_ALL=y` and SELinux enabled.
+- [ ] CI artifact remains kernel build output only: no boot.img or recovery ZIP. Real known-good boot image, DTBO, ramdisk/fstab/init, cmdline/bootconfig, AVB/vbmeta and partition matching still need direct inspection.
+- [ ] POCO F1 boot/display/touch/suspend-wake and BakaSU Manager/root runtime remain untested. DT2W remains unverified.
+- [ ] Continue tracking work in `docs/engineering/`; README remains untouched.
