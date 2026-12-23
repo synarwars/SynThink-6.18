@@ -16,7 +16,6 @@ on:
       - "scripts/synthink/verify_runtime_acceptance.py"
       - "scripts/synthink/test_verify_runtime_acceptance.py"
       - "scripts/synthink/test_runtime_collector.py"
-      - "scripts/synthink/test_runtime_collector.py"
       - "scripts/synthink/collect_runtime_evidence.sh"
 
 permissions:
