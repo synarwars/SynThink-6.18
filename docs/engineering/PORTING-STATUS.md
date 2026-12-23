@@ -1820,3 +1820,16 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 
 
 - [x] CI #182 has passed checkout, pinned KGSL preparation, and the full source-invariant unittest step including the new GPU/display split regression tests. LLVM/toolchain and kernel build stages are still running; final result pending.
+
+
+## CI #182 final result and boot-readiness gate — 2026-12-23
+
+- [x] CI #182 (run `51280960683`, job `158408235079`, commit `35037888754491842dcf6abb944e58dcc960a981`) completed successfully. All 23 job steps reported completed/success, including source invariants, LLVM purge, LLVM 23.1.8 install and identity/AArch64 verification, ARM64 config preparation, full kernel link, DTB checks and artifact upload.
+- [x] Build log confirms final `vmlinux` link, `System.map`, `Image.gz`, and both EBBG/Tianma DTBs. It explicitly reports: `LLVM 23.1.8 passed BakaSU-enabled beryllium Image.gz + DTB build.`
+- [x] CI #182 artifact `17640172953`, name `SynThink-6.18-beryllium-35037888754491842dcf6abb944e58dcc960a981`, size 18,147,247 bytes, archive SHA-256 `08683be002d189682a84723fe428b6a51ee64bcb3a0ff6d455446522f02d47eb`. It contains six files rooted under the build output: Image.gz, EBBG DTB, Tianma DTB, .config, System.map and BUILD-MANIFEST.txt. Artifact retention is 14 days; it is not a boot.img or flashable recovery ZIP.
+- [x] Build log confirms both compiled DTBs passed static panel/touch wiring checks: EBBG FT8719 at I2C 0x38 and Tianma NT36672A at I2C 0x01, including IRQ/reset, supplies, pinctrl and 1080x2246 geometry. These checks do not validate the physical panel variant, DSI timing or runtime display.
+- [x] New `test_gpu_display_split.py` source invariants passed as part of CI #182. The combined kernel link includes KGSL and DRM MSM symbols; this is link evidence, not proof of safe runtime GPU-node ownership or Android GPU HAL compatibility.
+- [ ] Boot image/DTBO/AVB reconstruction and recovery ZIP remain incomplete. Do not flash the CI artifact's Image.gz directly.
+- [ ] Physical boot test remains outstanding: POCO splash → Android bootanimation → launcher/homescreen. No claim of successful boot is made until this is tested on the device.
+- [ ] Remaining release blockers: validate DRM MSM DPU/DSI plus KGSL single-node ownership and firmware/GMU startup; verify vendor KGSL ioctl/sysfs and graphics HAL compatibility; resolve authoritative OPP/voltage/bandwidth data; confirm boot image header/ramdisk/cmdline/DTBO/AVB packaging; then perform staged on-device boot and capture logs.
+
