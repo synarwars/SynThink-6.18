@@ -13,10 +13,18 @@ Active branch: `main` only. README unchanged.
 - [x] Added `docs/engineering/DTB-IDENTITY-ENCODING-INVESTIGATION.md` with evidence, interpretation and blockers.
 - [x] Corrected a contradictory runtime gate: boot-to-HOME acceptance no longer requires KGSL binding or `msm.skip_gpu=1`, because production KGSL is intentionally isolated/disabled pending vendor ABI and firmware validation. KGSL acceleration is now explicitly a separate release gate.
 - [x] Updated runtime validator tests to prove HOME acceptance is independent of GPU workaround flags and KGSL artifacts; the actual HOME, bootanimation, display and touchscreen checks remain mandatory.
+- [x] Merged runtime collector shell syntax and collector regression tests into the single boot-to-HOME workflow, then removed the duplicate legacy runtime workflow to prevent two competing acceptance definitions.
+- [x] Audited DTB identity artifact #8: both EBBG and Tianma returned `REVIEW_BYTE_ORDER`; both show exact byte-swapped correspondence. The workflow correctly exits non-zero and keeps `flash_approval=false`.
 
 ## Current Actions (latest observed)
 
 - [x] LLVM build #276 (`51332029961`): SUCCESS; all steps completed and artifact published. Build #275 was cancelled by the newer same-branch run.
+- [x] Artifact acceptance #29 (`51332557824`): SUCCESS; exact build artifact manifest, Image.gz, both panel DTBs and combined payload structure validated.
+- [x] DTB identity audit #8 (`51332557613`): completed with expected diagnostic `REVIEW_BYTE_ORDER` for both panel variants, not PASS; raw mismatch preserved and flash approval false.
+- [x] Preboot gate #20 (`51332841183`): SUCCESS after updated runtime tests and full source/config/collector checks.
+- [ ] LLVM build #278 (`51332779452`): IN PROGRESS at latest poll; old Clang/LLVM purge passed, host dependencies installing.
+- [ ] Preboot gate #21 (`51332997627`): QUEUED at latest poll.
+- [ ] Runtime boot-to-HOME #6 (`51332997513`): IN PROGRESS; collector/parser regression step pending. The prior #5 run passed updated validator tests but correctly BLOCKED because no physical runtime evidence directory exists.
 - [x] Preboot gate #16 (`51332023790`): SUCCESS.
 - [ ] Preboot gate #17 (`51332029998`): PENDING at last poll.
 - [x] Boot/AVB source audit #54 (`51332030047`): SUCCESS for source and image-inspector checks only; not AVB signature validation.
@@ -26,7 +34,7 @@ Active branch: `main` only. README unchanged.
 
 ## Still pending / release blockers
 
-- [ ] Confirm the original device DTB diagnostic command or existing captured bytes so the possible host-endian interpretation can be verified, not guessed.
+- [ ] Confirm the original device DTB diagnostic command or existing captured bytes so the possible host-endian interpretation can be verified, not guessed. Audit #8 confirms the same byte-swap pattern in both panels but deliberately does not promote it to PASS.
 - [ ] Verify actual bootloader DTB selection and overlay path using valid stock boot/DTBO evidence.
 - [ ] Reconcile the recorded stock boot SHA-256 discrepancy and invalid all-zero DTBO capture.
 - [ ] Verify AVB signature/trust/rollback against the actual stock images.
