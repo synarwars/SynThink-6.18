@@ -1533,3 +1533,14 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] No boot.img or recovery ZIP is available/validated from this experiment. Do not flash it.
 - [ ] POCO F1 physical boot to Android bootanimation and launcher/homescreen remains untested. The known-good 4.9.337-Chimera-V4 rollback path must be preserved.
 
+
+## KGSL / Adreno 630 status update (2026-12-23)
+
+- [x] Recorded the user's ROM diagnostic: Adreno630v2, 8 power levels (max index 0, min index 7), KGSL device 234:0, sampled 257 MHz, and vendor A630 GMU/SQE/ZAP firmware inventory. Full details are in `docs/engineering/KGSL-ADRENO630-AUDIT.md` on the KGSL experiment branch.
+- [x] Confirmed this main branch still has no integrated Qualcomm KGSL driver. `CONFIG_DRM_MSM=y` alone does not provide the downstream KGSL userspace ABI.
+- [x] A pinned Qualcomm KGSL candidate has been compiled in isolation on `kgsl-port-experiment`; CI #143 reached kernel link but failed its first post-link symbol assertion. CI #144 also reached kernel link and generated Image.gz, then failed because a post-build check incorrectly required the composite intermediate `msm_kgsl.o` to remain on disk.
+- [x] Removed that invalid intermediate-file assertion on the experiment branch in commit `7ca847f2abb28e186d61886c07209a79e53c0ef4`; archive membership and linked-vmlinux symbol checks remain mandatory.
+- [ ] Await the corrected CI run. KGSL is not merged into `main` and must not be considered validated yet.
+- [ ] Resolve DRM MSM versus KGSL GPU-node ownership, exact firmware path/name selection, OPP table differences (ROM: 844/710/596/520/414/342/257/144 MHz; current upstream DTS differs), and SDM845 resource/power dependencies.
+- [ ] Boot-chain extraction/reconstruction, DTBO/AVB validation, recovery ZIP, and physical POCO F1 test remain incomplete. No bootanimation or homescreen result exists yet.
+- [ ] Preserve the known-good 4.9.337-Chimera-V4 rollback path. Do not flash the KGSL experiment build.
