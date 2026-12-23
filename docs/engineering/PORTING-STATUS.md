@@ -1437,3 +1437,11 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] No physical 6.18 boot test has been performed. POCO splash -> Android bootanimation -> launcher/home remains unverified. Do not claim boot success or ask the user to flash this artifact.
 - [ ] Next blocking work: controlled integration/build audit of the pinned Qualcomm KGSL candidate (`9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`), including Linux 6.18 Kbuild/API compatibility, SDM845 dependencies, firmware/DT matching and Android KGSL ioctl/sysfs ABI. Do not enable KGSL and DRM MSM against the same GPU node without a deliberate ownership design.
 - [ ] Boot-chain extraction/packaging, boot.img/DTBO/AVB verification, GPU/HWC runtime, panel/backlight/touch, storage, SELinux and BakaSU Manager/root tests remain pending. Preserve the known-good 4.9.337-Chimera-V4 rollback path.
+
+## CI #132 and Qualcomm KGSL port candidate review (2026-12-23)
+
+- [x] CI #132 (run `51229497789`, commit `7731682cd1506b98d0603a9395271f8ce1a84190`) succeeded: LLVM 23.1.8 kernel link, `Image.gz`, EBBG/Tianma DTBs, compiled-DTB panel/touch validators and artifact upload. Artifact `17621493087`, SHA-256 `ec8dd84e1b18559d3c142e263b23e55a158243cb9185a3e238936388fedc207b`.
+- [x] CI #132 is upstream DRM MSM only; it does not include KGSL and is not a boot image/ZIP or hardware test.
+- [x] Reviewed pinned Qualcomm KGSL candidate `qualcomm-linux/kgsl` commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`: QCOM_KGSL Kconfig, external-module Kbuild, A6xx/GMU code, upstream compatibility stubs and A630 firmware names are present.
+- [ ] Port candidate into an isolated branch and resolve QFPROM, firmware path, devfreq governor, DTS ownership, and Linux 6.18 API/build dependencies before any main-branch integration.
+- [ ] Boot-chain reconstruction, recovery ZIP, first boot, Android bootanimation and launcher validation remain pending.
