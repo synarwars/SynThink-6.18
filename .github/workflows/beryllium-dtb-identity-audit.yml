@@ -1,4 +1,4 @@
-name: Beryllium bootloader DTB identity audit
+name: Beryllium stock-device DTB identity audit
 
 on:
   workflow_run:
@@ -23,7 +23,7 @@ jobs:
       - name: Checkout exact build source
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: main
           fetch-depth: 1
 
       - name: Install Device Tree inspection tools
@@ -41,7 +41,7 @@ jobs:
           merge-multiple: true
           path: incoming
 
-      - name: Compare Tianma build DTB with known-good stock boot image
+      - name: Compare Tianma build DTB with recorded stock-device identity
         shell: bash
         run: |
           set -euo pipefail
