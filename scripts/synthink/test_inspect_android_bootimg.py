@@ -85,6 +85,24 @@ class BootImageInspectorTests(unittest.TestCase):
         with self.assertRaises(MODULE.BootImageError):
             MODULE.inspect_image(bytes(image))
 
+    def test_rejects_recovery_dtbo_overlap(self):
+        image = bytearray(legacy_image(1))
+        struct.pack_into("<IQ", image, 1632, 512, 2048)
+        with self.assertRaisesRegex(MODULE.BootImageError, "overlaps"):
+            MODULE.inspect_image(bytes(image))
+
+    def test_rejects_unaligned_recovery_dtbo(self):
+        image = bytearray(legacy_image(1))
+        struct.pack_into("<IQ", image, 1632, 512, 4097)
+        with self.assertRaisesRegex(MODULE.BootImageError, "page-aligned"):
+            MODULE.inspect_image(bytes(image))
+
+    def test_rejects_v2_dtb_overrun(self):
+        image = bytearray(legacy_image(2))
+        struct.pack_into("<Q", image, 1648, 0xFFFFFFFF)
+        with self.assertRaisesRegex(MODULE.BootImageError, "dtb"):
+            MODULE.inspect_image(bytes(image))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
