@@ -14,11 +14,12 @@ Active branch: `main` only. README unchanged.
 
 ## Current Actions (latest observed)
 
-- [ ] LLVM build #276 (`51332029961`): IN PROGRESS at last poll. Build #275 was cancelled by the newer same-branch run; no result is inferred from the cancelled run.
-- [ ] Preboot gate #16 (`51332023790`): IN PROGRESS at last poll.
+- [ ] LLVM build #276 (`51332029961`): IN PROGRESS at latest poll; its full source/image-inspector regression step completed successfully. Build #275 was cancelled by the newer same-branch run; no result is inferred from the cancelled run.
+- [x] Preboot gate #16 (`51332023790`): SUCCESS.
 - [ ] Preboot gate #17 (`51332029998`): PENDING at last poll.
-- [ ] Boot/AVB source audit #54 (`51332030047`): IN PROGRESS at last poll.
-- [ ] Wait for build #276, its artifact acceptance and its dependent dual-panel DTB report. The new regression must pass before considering the code change validated.
+- [x] Boot/AVB source audit #54 (`51332030047`): SUCCESS for source and image-inspector checks only; not AVB signature validation.
+- [x] Boot/AVB source audit #54 and build #276 source regression step both passed the new byte-order diagnostic tests.
+- [ ] Wait for build #276, its artifact acceptance and its dependent dual-panel DTB report. The updated report must complete before considering the DTB identity review resolved.
 
 ## Still pending / release blockers
 
