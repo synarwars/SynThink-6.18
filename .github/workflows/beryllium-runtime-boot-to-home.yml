@@ -50,7 +50,7 @@ jobs:
               ],
               "flash_approval": False
           }
-          Path("out/runtime-acceptance/report.json").write_text(json.dumps(report, indent=2) + "\\n")
+          Path("out/runtime-acceptance/report.json").write_text(json.dumps(report, indent=2) + "\n")
           print(json.dumps(report, indent=2))
           PY
             exit 2
