@@ -1576,3 +1576,15 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] Re-run the experiment using the diagnostic verifier and inspect the actual archive members and final linked symbols. Do not weaken the evidence gate.
 - [ ] KGSL remains isolated on kgsl-port-experiment; no merge to main, no GPU probe, and no Android KGSL/HAL validation.
 - [ ] Boot image/DTBO/AVB packaging, recovery ZIP, and physical boot to bootanimation and launcher remain pending. No compile-only artifact is flashable. Preserve the known-good 4.9.337-Chimera-V4 rollback.
+
+
+## Continuation — KGSL evidence verifier / CI #148 (2026-12-23)
+
+- [x] Inspected completed CI #145 (run `51241722312`): LLVM 23.1.8 installation and ARM64 kernel build/link succeeded; `Image.gz` was generated, but artifact publication was skipped because the KGSL post-link assertion failed.
+- [x] Confirmed #145 executed the older inline assertion requiring the literal archive member `msm_kgsl.o`; that assertion is not reliable for Kbuild composite objects and does not prove the actual archive contents.
+- [x] Confirmed the current `kgsl-port-experiment` workflow is wired to `scripts/synthink/verify_kgsl_link.py`, which reports archive members and linked symbols and fails closed if either proof is missing.
+- [x] Added archive symbol-index diagnostics to the verifier; commit `315181b897b74c95d5702eec7ba7b4eab569ac74` on the existing `kgsl-port-experiment` branch.
+- [ ] CI #148 / run `51245739439` was triggered by that commit and was pending/queued at the time of this update. Inspect its verifier output before making any Kbuild or driver changes.
+- [ ] KGSL is still experimental and not merged to `main`; do not enable a dual DRM-MSM/KGSL GPU binding or flash this experiment.
+- [ ] Firmware path, ROM OPP alignment, GPU power/resource dependencies, Android HWC/gralloc compatibility, boot image/DTBO/AVB packaging and physical boot remain unvalidated.
+- [ ] No 6.18 bootanimation or launcher/home result exists yet. Acceptance remains actual POCO F1 boot through Android bootanimation to homescreen; preserve 4.9.337-Chimera-V4 rollback.
