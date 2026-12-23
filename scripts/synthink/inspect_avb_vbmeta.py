@@ -29,8 +29,8 @@ def inspect_vbmeta(data: bytes) -> dict:
     auth_size, aux_size = struct.unpack_from(">QQ", data, 12)
     algorithm_type = struct.unpack_from(">I", data, 28)[0]
     rollback_index = struct.unpack_from(">Q", data, 96)[0]
-    flags = struct.unpack_from(">I", data, 120)[0]
-    rollback_location = struct.unpack_from(">I", data, 124)[0]
+    flags = struct.unpack_from(">I", data, 104)[0]
+    rollback_location = struct.unpack_from(">I", data, 108)[0]
     total = HEADER_SIZE + auth_size + aux_size
     if auth_size == 0 or aux_size == 0:
         raise AvbError("authentication and auxiliary blocks must both be non-empty")
