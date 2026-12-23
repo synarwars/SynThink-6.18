@@ -112,7 +112,8 @@
         ],
         "source_root": "arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-v2.dts",
         "source_repository": "https://github.com/Kaiyaa77Ar/kernel_419_xiaomi_beryllium",
-        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
+        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a",
+        "source_ref": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
       },
       "p0-v2.1": {
         "qcom,board-id": [
@@ -125,7 +126,8 @@
         ],
         "source_root": "arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-v2.1.dts",
         "source_repository": "https://github.com/Kaiyaa77Ar/kernel_419_xiaomi_beryllium",
-        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
+        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a",
+        "source_ref": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
       },
       "p1-v2.1": {
         "qcom,board-id": [
@@ -138,7 +140,8 @@
         ],
         "source_root": "arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p1-v2.1.dts",
         "source_repository": "https://github.com/Kaiyaa77Ar/kernel_419_xiaomi_beryllium",
-        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
+        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a",
+        "source_ref": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
       },
       "p2-v2.1": {
         "qcom,board-id": [
@@ -151,7 +154,8 @@
         ],
         "source_root": "arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p2-v2.1.dts",
         "source_repository": "https://github.com/Kaiyaa77Ar/kernel_419_xiaomi_beryllium",
-        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
+        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a",
+        "source_ref": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
       },
       "mp-v2.1": {
         "qcom,board-id": [
@@ -164,7 +168,8 @@
         ],
         "source_root": "arch/arm64/boot/dts/xiaomi/beryllium/beryllium-mp-v2.1.dts",
         "source_repository": "https://github.com/Kaiyaa77Ar/kernel_419_xiaomi_beryllium",
-        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
+        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a",
+        "source_ref": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
       }
     }
   }
