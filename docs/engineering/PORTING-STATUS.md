@@ -1056,3 +1056,6 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Added `scripts/synthink/check_novatek_touch_sequence.py` and invoked it in `.github/workflows/llvm-toolchain.yml`; shutdown order and IRQF_NO_AUTOEN/open-close wiring are guarded.
 - [ ] New source checker and full clean kernel/DTB build require CI success.
 - [ ] Touch input and suspend/resume require on-device testing. DT2W remains unsupported/unverified; no gesture implementation has been claimed.
+
+- [ ] CI #98 (run `51211072625`, source commit `f43064ff8ca1e8133f3fe49ecc5a1015484abd5f`) is the active validation run for the compiled-DTB wiring validator and Novatek reset/IRQ ordering regression checker. At the latest poll it had started but was still in checkout; no checker/build result is claimed yet.
+- [x] CI #96 and #97 were cancelled by subsequent source pushes before completion; they are not validation evidence.
