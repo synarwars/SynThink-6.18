@@ -41,7 +41,7 @@ jobs:
           merge-multiple: true
           path: incoming
 
-      - name: Compare Tianma build DTB with recorded stock-device identity
+      - name: Compare both panel DTBs with recorded stock-device identity
         shell: bash
         run: |
           set -euo pipefail
@@ -74,7 +74,7 @@ jobs:
               "flash_approval": False,
               "variants": reports,
           }
-          Path("out/dtb-identity/summary.json").write_text(json.dumps(summary, indent=2) + "\\n")
+          Path("out/dtb-identity/summary.json").write_text(json.dumps(summary, indent=2) + "\n")
           print(json.dumps(summary, indent=2))
           PY
           exit "$status"
