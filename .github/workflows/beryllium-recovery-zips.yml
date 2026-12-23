@@ -1,4 +1,4 @@
-name: Build separate NVT and FTS flashable ZIPs
+name: Build single NVT Beryllium kernel and DTB
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ permissions:
 concurrency:
   # A newer main commit supersedes an older panel build; do not spend runner time
   # finishing stale revisions before testing the latest source.
-  group: beryllium-panel-zips-${{ github.ref }}
+  group: beryllium-single-nvt-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -44,14 +44,6 @@ jobs:
             root_compatible: xiaomi,beryllium-tianma
             touch_address: "1"
             panel_name: Tianma-NT36672A
-          - panel_variant: FTS
-            dtb: sdm845-xiaomi-beryllium-ebbg
-            touch_config: TOUCHSCREEN_EDT_FT5X06
-            disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
-            touch_compatible: focaltech,ft8719
-            root_compatible: xiaomi,beryllium-ebbg
-            touch_address: "56"
-            panel_name: EBBG-FT8719
     env:
       LLVM_VERSION: "23.1.8"
       LLVM_ARCHIVE: "llvm-23.1.8-x86_64.tar.xz"
