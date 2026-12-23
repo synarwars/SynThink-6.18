@@ -1711,3 +1711,12 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [x] It failed on a const-discarding assignment: Qualcomm KGSL kept UBWC config in a mutable `void *` field although Linux 6.18 returns a const config pointer.
 - [x] The isolated experiment now changes that storage field to `const void *` and checks the transformation.
 - [ ] Retest `51254603349` is queued. KGSL is not validated; no flashable package or device boot test exists.
+
+
+### KGSL follow-up — const UBWC storage and CI retest (2026-12-23)
+
+- [x] CI `51251141053` confirmed KGSL objects compile up to the UBWC storage assignment, where const qualification was lost through upstream `void *ubwc_cfg_data`.
+- [x] Isolated prep now changes the field to `const void *` and checks the exact declaration line. A previous validation attempt had a substring false positive; the check is now exact-line based.
+- [x] CI run `51254717774` passed KGSL prep and device/source invariants; compiler cleanup is currently running. Full compile and archive/link validation are pending.
+- [ ] GPU node ownership must be resolved: current SDM845 DT exposes a single `qcom,adreno` GPU node, while KGSL and DRM MSM both have Adreno platform support. Do not blindly disable DRM MSM because the same DRM stack provides DPU/DSI display needed for bootanimation and homescreen.
+- [ ] No bootable image/ZIP or physical POCO boot-to-homescreen evidence exists yet.
