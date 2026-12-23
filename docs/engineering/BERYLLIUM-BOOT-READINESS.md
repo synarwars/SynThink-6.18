@@ -58,3 +58,8 @@ A logo-only boot, black screen, reboot loop, kernel compile, DTB compile, succes
 - [ ] Run `51307035463` (#7) is validating that final workflow revision; checkout is in progress at this update. Its result is not yet known.
 - [ ] Kernel build run `51306973254` (#247) passed source invariants and the LLVM purge stage; dependency installation was still running. No Image.gz/DTB result is claimed yet.
 - [ ] Boot-chain audit run `51306973375` (#36) is still in progress; no real boot.img or dtbo.img has been committed, so it cannot establish the real image chain.
+
+
+- [x] Final repaired stock evidence gate run `51307035463` (#7, commit `fc45028b6632bf3882d50299b9399b4b3c4ce9ed`) completed successfully. All four regression tests, manifest validation, and report artifact upload passed; artifact `17652365135` (1,857 bytes) was published. This green result means the manifest is well-formed and the report correctly records blockers; it does **not** mean boot readiness or flash approval.
+- [x] Boot-chain audit run `51306973375` (#36) passed KGSL source preparation, collector shell syntax, and all read-only inspector tests, then correctly failed the binary-evidence gate because no real `boot.img` or `dtbo.img` was supplied. This is the current real boot-chain blocker, not a kernel compile failure.
+- [ ] LLVM/kernel build run `51306973254` (#247) has passed source invariants, removal of preinstalled LLVM/Clang, and dependency installation; official LLVM installation was still running at the last check. Full Image.gz/DTB build result remains pending.
