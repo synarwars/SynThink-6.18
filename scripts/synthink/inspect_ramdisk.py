@@ -30,6 +30,8 @@ def bounded_lzma_decompress(data: bytes, fmt: int, label: str) -> bytes:
     try:
         decoder = lzma.LZMADecompressor(format=fmt)
         decoded = decoder.decompress(data, max_length=MAX_DECOMPRESSED_SIZE + 1)
+        if len(decoded) > MAX_DECOMPRESSED_SIZE:
+            raise RamdiskError(f"{label} ramdisk exceeds decompressed-size limit")
         while not decoder.eof and not decoder.needs_input:
             decoded += decoder.decompress(
                 b"", max_length=MAX_DECOMPRESSED_SIZE + 1 - len(decoded)
