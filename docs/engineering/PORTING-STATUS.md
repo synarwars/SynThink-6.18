@@ -966,3 +966,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
   - System.map: `e111bbd48edb465a60f29014d40041acd3d45031f10ca759211d8a1730668847`
 - [x] Independently inspected the artifact config: ARM64, COMPAT, SELinux, built-in KSU, Manual Hook, automatic input-handler hook and KALLSYMS_ALL are enabled; SUSFS is disabled.
 - [ ] The artifact still contains no boot.img, dtbo image or recovery ZIP. Packaging/boot-chain inspection and physical boot validation are not complete.
+
+
+## BakaSU v1.0.0 compat-stat helper implementation audit (2026-12-23)
+
+- [x] Inspected the exact pinned release file `kernel/runtime/ksud_integration.c`, not a later branch: it defines `STAT_NATIVE`, `STAT_COMPAT`, and `STAT_STAT64` in `stat_type_t`.
+- [x] Confirmed `ksu_handle_newfstat_ret()` calls the common helper with `STAT_NATIVE`, while `ksu_handle_fstat64_ret()` calls it with `STAT_STAT64`.
+- [x] Found a critical limitation in `ksu_common_newfstat_ret()`: its layout selection is currently binary (`if (type)` selects `struct stat64`; otherwise `struct stat`). The declared `STAT_COMPAT` enum value has no dedicated `struct compat_stat` offset/width handling in this helper. Passing `STAT_COMPAT` today would therefore incorrectly select the stat64 layout; do not add a compat call using this helper without first correcting the helper's layout dispatch.
+- [ ] Decide whether the AArch32 legacy `newfstat` hook is required for the target Android userspace. If required, implement a distinct layout-aware compat path in a maintained BakaSU patch/fork or an upstream-accepted change; preserve the exact v1.0.0 baseline reference and native/stat64 behavior. Do not silently modify the pinned release or claim the enum alone provides compat support.
+- [ ] Add compile-time/layout regression checks for the compat `st_size` offset and field width, then run the full clean LLVM build. Runtime validation on 32-bit userspace remains required.
