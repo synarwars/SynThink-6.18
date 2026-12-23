@@ -231,20 +231,25 @@ def main() -> int:
 
     # Keep AArch32 legacy fstat and fstat64 routed to their ABI-matching handlers.
     compat_stat_table = Path("arch/arm64/tools/syscall_32.tbl").read_text(encoding="utf-8").splitlines()
+    # syscall_32.tbl columns are: nr, abi, name, native entry, compat entry.
+    # fstat has a native sys_newfstat entry but must use compat_sys_newfstat
+    # for AArch32; fstat64/fstatat64 use their explicitly ABI-aware entries.
     expected_stat_routes = {
-        "fstat": "compat_sys_newfstat",
-        "fstat64": "sys_fstat64",
-        "fstatat64": "sys_fstatat64",
+        "fstat": ("108", 4, "compat_sys_newfstat"),
+        "fstat64": ("197", 3, "sys_fstat64"),
+        "fstatat64": ("327", 3, "sys_fstatat64"),
     }
-    for syscall, expected_handler in expected_stat_routes.items():
+    for syscall, (expected_nr, handler_column, expected_handler) in expected_stat_routes.items():
         rows = [
             line.split() for line in compat_stat_table
             if line.strip() and not line.lstrip().startswith("#")
             and len(line.split()) >= 4 and line.split()[2] == syscall
         ]
         require(
-            any(row[3] == expected_handler for row in rows),
-            f"AArch32 {syscall} must route to {expected_handler}",
+            any(row[0] == expected_nr and len(row) > handler_column
+                and row[handler_column] == expected_handler for row in rows),
+            f"AArch32 {syscall} nr {expected_nr} must route through column "
+            f"{handler_column + 1} to {expected_handler}",
         )
 
     stat_checks = (
