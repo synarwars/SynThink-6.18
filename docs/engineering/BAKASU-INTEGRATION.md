@@ -92,3 +92,13 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [x] Extended scripts/synthink/check_bakasu_faccessat_hooks.py to require the statx hook and adjusted-flags forwarding.
 - [ ] CI for source commit 79c06a5f3783fc38199805f92fca4e26e2c2740a and checker commit 093c62d02cd575690d8187227d9d95710dc5f346 is pending. Do not mark the statx change build-validated until the next workflow passes.
 - [ ] This adds source-level path coverage only; statx behavior and compat runtime remain untested on device.
+
+
+## CI #84 — statx hook validated by clean build (2026-12-23)
+
+- [x] CI #84 (run 51204167419, commit 093c62d02cd575690d8187227d9d95710dc5f346) passed the expanded BakaSU checker and full LLVM 23.1.8 ARM64 Image.gz + DTB build workflow.
+- [x] Artifact 17607878657 downloaded; archive SHA-256 1ee20a681f08102e14d860f048c946f1e954fffbee6a0e74d868c7e2fe10725b. All five payload hashes in BUILD-MANIFEST.txt were independently recalculated and matched.
+- [x] Artifact configuration confirms CONFIG_KSU=y, CONFIG_KSU_MANUAL_HOOK=y, CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y, CONFIG_KALLSYMS_ALL=y and CONFIG_COMPAT=y; CONFIG_KSU_SUSFS is unset.
+- [x] statx path hook is compiled and statically checked; it runs only when filename is non-NULL, before pathname resolution, and preserves adjusted dirfd/flags for the downstream statx path.
+- [ ] AArch32 legacy fstat (compat_sys_newfstat, struct compat_stat) remains open for a dedicated layout-aware return hook; native newfstat and stat64 handlers must not be reused by pointer cast.
+- [ ] statx and all BakaSU behavior remain untested on the physical device.
