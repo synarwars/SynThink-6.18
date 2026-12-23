@@ -1137,6 +1137,6 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 ## Boot image inspection tooling handoff (2026-12-23)
 
 - [x] Added a read-only Android boot image header inspector for formats v0–v4 and synthetic unit tests under \`scripts/synthink/\`.
-- [x] Wired its unit tests into the main LLVM CI validation stage; test result is pending the newly triggered workflow.
+- [x] Wired its unit tests into the main LLVM CI validation stage; CI #105 run `51219361570` passed the inspector tests and existing BakaSU/Novatek source checks. Full kernel build is still running.
 - [ ] Actual POCO F1 known-good boot image parsing, ramdisk/DTBO/AVB audit, boot repack and recovery ZIP remain pending. The inspector has not been run against the real device image.
 - [ ] Do not flash the build artifact or any standalone kernel/DTB payload.
