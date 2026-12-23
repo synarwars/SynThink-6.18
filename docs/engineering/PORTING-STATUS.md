@@ -1125,3 +1125,11 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Still pending: physical POCO F1 boot/display/touch/suspend and BakaSU runtime testing. DT2W remains unimplemented/unverified.
 - [ ] Do not flash Image.gz or standalone DTBs; CI #102 artifact is not a flashable package.
 
+## CI #102 handoff — 2026-12-23
+
+- [x] CI #102 / run `51214309355` succeeded on commit `bee7144ae281ba2f458b63c74429ddc64c82e29b`. The resolved ARM64 configuration is 48-bit VA + 48-bit PA with 52-bit VA/PA and LPA2 disabled.
+- [x] Full LLVM 23.1.8 build produced Image.gz and both Beryllium panel DTBs; BakaSU v1.0.0 Manual Hook source checks and compiled-DTB validator passed; artifact manifest checks passed.
+- [x] Artifact `17614043704` verified locally; archive SHA-256 `7349dbebdc22106a4d7f47469b4ceeabc22e20980cd26f48e1fbef75f278ca93`. See [BOOT-CHAIN-AUDIT.md](BOOT-CHAIN-AUDIT.md) for all payload hashes and boot-chain gates.
+- [ ] Build output is still not a flashable boot image. Original boot header/ramdisk/bootconfig, DTBO selection and AVB constraints must be inspected before packaging.
+- [ ] Recovery ZIP and on-device boot/display/touch, suspend/wake, BakaSU runtime and AArch32 checks remain outstanding. DT2W is not verified.
+- [ ] Continue source-level compatibility and boot-chain work; keep all status records in `docs/engineering/`, not README.
