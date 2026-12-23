@@ -83,3 +83,12 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [ ] AArch32 legacy fstat (compat_sys_newfstat, struct compat_stat) remains deliberately outside the native/stat64 return-hook casts. Determine whether a layout-aware compat return hook is needed before changing it.
 - [ ] Review statx path-rewrite coverage and validate actual compat execution on-device.
 - [ ] No boot, display/touch, or BakaSU runtime success is implied by CI #82.
+
+
+## statx path metadata coverage (2026-12-23)
+
+- [x] Source review found that Linux 6.18 statx was a path-based metadata syscall not yet covered by the existing BakaSU path-stat hooks.
+- [x] Added ksu_handle_stat() to SYSCALL_DEFINE5(statx) before getname_maybe_null() resolves the pathname; the hook can adjust dirfd, pathname and flags, and the adjusted flags are forwarded to do_statx()/do_statx_fd(). The hook is skipped for a NULL filename (fd-based statx).
+- [x] Extended scripts/synthink/check_bakasu_faccessat_hooks.py to require the statx hook and adjusted-flags forwarding.
+- [ ] CI for source commit 79c06a5f3783fc38199805f92fca4e26e2c2740a and checker commit 093c62d02cd575690d8187227d9d95710dc5f346 is pending. Do not mark the statx change build-validated until the next workflow passes.
+- [ ] This adds source-level path coverage only; statx behavior and compat runtime remain untested on device.
