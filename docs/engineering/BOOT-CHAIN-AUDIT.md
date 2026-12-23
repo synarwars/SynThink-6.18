@@ -269,3 +269,12 @@ This entry supersedes the earlier lines in this file that describe CI #113 as ru
 - [x] Added synthetic regression tests for gzip kernel + cpio-newc ramdisk identification and packed Android OS-version decoding.
 - [ ] Await CI for the new parser/test changes before treating the enhancement as validated.
 - [ ] This enhancement does not reveal the actual POCO F1 image format until the original known-good boot image is parsed. It does not inspect ramdisk contents, fstab/init, bootconfig, AVB/vbmeta or select DTBO overlays.
+
+
+## CI handoff correction — parser test runs superseded (2026-12-23)
+
+- [x] CI #114–#122 were superseded/cancelled by subsequent source/test pushes before completion; none of those cancelled runs count as parser validation.
+- [x] The vendor_boot v4 overlapping ramdisk-entry guard and regression test remain present on current main.
+- [x] Ramdisk parser now validates CPIO CRC payload checksums and requires an empty CPIO trailer payload; boot payload-format/OS-version identification has also been added to the read-only inspection path.
+- [ ] CI #123 / run `51223950604` is the current full validation candidate. Await source test, LLVM, full kernel/DTB build and artifact publication before marking the accumulated parser changes verified.
+- [ ] Actual POCO F1 boot image, ramdisk, DTBO and AVB bytes remain uninspected; parser tests remain synthetic.
