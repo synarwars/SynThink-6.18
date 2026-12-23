@@ -835,3 +835,5 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] CI #82 (run `51203287927`, commit `33e5037de59703378786400582062b0177ad5070`) is running. It must pass the expanded static audit and the LLVM 23.1.8 ARM64 config/build/artifact stages before these changes are treated as build-validated.
 - [ ] AArch32 legacy `fstat` syscall 108 uses `compat_sys_newfstat` and `struct compat_stat`, unlike the pinned BakaSU native/stat64 return-handler layouts; no unsafe cast was added. Dedicated compat return-hook coverage and `statx` path behavior remain open review items.
 - [ ] Device runtime behavior, boot-image/DTBO packaging, display/touch and BakaSU manager/root validation remain untested.
+
+- [x] CI #82 live progress update: BakaSU Manual Hook/compat audit step passed, complete purge of preinstalled Clang/LLVM passed, and kernel dependency installation passed. Official LLVM 23.1.8 download/install is in progress; config/build/artifact stages have not run yet.
