@@ -1695,3 +1695,7 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [ ] Resolve exclusive GPU node ownership without disabling DRM MSM's DPU/display support. Do not enable both GPU probes against the same node.
 - [ ] Validate KGSL GMU component binding and Android vendor KGSL ABI before any bootable image attempt.
 
+
+
+- [x] KGSL experiment preparation checks were tightened after a false-positive substring assertion blocked CI run `51250974852`; the exact declaration check is fixed.
+- [ ] Retest run `51251086904` is queued. No successful KGSL link or flashable image has been produced.
