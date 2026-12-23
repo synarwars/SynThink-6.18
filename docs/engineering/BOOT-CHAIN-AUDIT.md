@@ -151,3 +151,15 @@ Reference: AOSP [Boot image header](https://source.android.com/docs/core/archite
 
 - [x] Follow-up status check: CI #106 / run `51221113180` was cancelled when the next push superseded it; it is not validation evidence.
 - [ ] CI #107 / run `51221121166` is currently in progress on the parser-test commit `d1213c987b71d865a37e17aeae5138cf86724411`. Checkout has started; source tests and build stages are still pending.
+
+
+## CI #105 artifact payload verification (2026-12-23)
+
+- [x] Downloaded artifact `17614463175` and verified the local archive SHA-256 exactly matches GitHub's digest: `7d9aa20118380eaa8adc9c4a13bc6b22ea0fd1cee3173b0102522adae54eb8cc`.
+- [x] Extracted exactly six files and independently recomputed all five payload hashes; every value matches `synthink-manifest/BUILD-MANIFEST.txt`:
+  - `Image.gz`: `75deb5150b48bc36a51443bdad8a73cb6eaeec44a0c101a7dac5ee800394194d`
+  - EBBG DTB: `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`
+  - Tianma DTB: `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`
+  - `.config`: `d82961da36d590b20dd5a714e58ab59379a34b78ae91087d8ef9cb0cfd2e9e02`
+  - `System.map`: `d4fa11327f2d9a61f891fb8f08503bfd978f4a875468a8aff0e786fe782fefbf`
+- [x] Artifact integrity is now verified at both archive and payload levels. It remains build output only, not a boot.img or flashable ZIP.
