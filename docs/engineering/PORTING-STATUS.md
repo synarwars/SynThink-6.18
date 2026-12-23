@@ -1190,3 +1190,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] CI #107 passed source validation (boot-image inspector tests plus BakaSU and Novatek checks) and completed compiler purge.
 - [ ] CI #107 full LLVM 23.1.8 kernel/DTB build and artifact publication are still running.
 - [ ] Real boot image, DTBO/AVB, recovery package and device runtime tests remain pending.
+
+
+## Status correction — CI #107 successful (2026-12-23)
+
+This section supersedes earlier entries in this file that describe CI #107 as running or pending.
+
+- [x] CI #107 / run `51221121166` passed all workflow steps on `d1213c987b71d865a37e17aeae5138cf86724411`.
+- [x] Parser regression tests passed, including the newly added malformed recovery-DTBO and v2-DTB cases.
+- [x] BakaSU v1.0.0 and Novatek source checks, LLVM 23.1.8/AArch64 toolchain checks, ARM64 config, full kernel link, Image.gz, EBBG/Tianma DTB validation and artifact publication passed.
+- [x] Artifact `17614094983` published; archive SHA-256 `1f876eea1088bea74afe9f785d56b5c223d2e8fbd109005c43cdb53cddcf15f6`. It is build output only, not a flashable image.
+- [ ] Independently recompute payload hashes for #107 artifact; actual boot image parsing, boot packaging, and all physical-device tests remain open.
