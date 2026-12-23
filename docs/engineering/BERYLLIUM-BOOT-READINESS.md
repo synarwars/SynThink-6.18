@@ -195,3 +195,10 @@ Keep production KGSL disabled until runtime single-owner and vendor-stack checks
 - [ ] Device boot acceptance: no evidence currently proves POCO splash -> completed Android bootanimation -> HOME foreground on Linux 6.18.70. A passing CI build is not physical boot proof.
 - [ ] No boot.img or recovery ZIP is approved for flashing. Keep the known-working 4.9.337-Chimera-V4 rollback.
 
+
+
+## Independent artifact gate — build #259
+
+- [x] Independent Beryllium kernel artifact acceptance run `51316349044` completed SUCCESS; all seven listed job steps passed, including download from the successful LLVM build, ARM64 Image.gz integrity, EBBG/Tianma DTB validation, exact Image.gz-dtb concatenation, required config checks and artifact publication (`17656245870`, 941 bytes).
+- [ ] This artifact gate is static artifact consistency only. It does not construct or validate Android boot.img, verify vbmeta signatures, or prove physical bootanimation/HOME.
+- [ ] The next runtime validator run `51316591006` and LLVM build run `51316580523` are still in progress at this update; inspect their final results before closing the current cycle.
