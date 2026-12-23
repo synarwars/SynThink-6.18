@@ -438,3 +438,9 @@ Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above
 - [ ] Complete stock boot/DTBO/vendor_boot inventory, AVB signature/trust verification and byte-preserving boot-image repack. The manifest currently records an unusable all-zero DTBO capture and unverified AVB signature.
 - [ ] Run the new workflow on both panels; expect a fail-closed identity block until the reference evidence is resolved. This is intentional protection, not a kernel compilation failure.
 - [ ] Real POCO F1 evidence must still show splash -> completed bootanimation -> foreground HOME, with active display and touchscreen. No boot or flash approval is claimed.
+
+### Latest CI state — run #38
+
+- [x] Run #37 (source revision before the fail-closed identity gate) was superseded; NVT was cancelled after setup/config checks and FTS was still active when superseded. It is not a passing build.
+- [ ] Run #38 (workflow run `51377925370`) is testing the corrected individual-DTB Kbuild target and the new pre-package identity gate. NVT has started; FTS is queued at the latest poll.
+- [ ] No DTB, combined payload, ZIP, or physical boot result is accepted until this run reports its exact step conclusions.
