@@ -1699,3 +1699,7 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 
 - [x] KGSL experiment preparation checks were tightened after a false-positive substring assertion blocked CI run `51250974852`; the exact declaration check is fixed.
 - [ ] Retest run `51251086904` is queued. No successful KGSL link or flashable image has been produced.
+
+
+- [x] Latest isolated KGSL CI run `51251141053` passed its source-preparation and device/source invariant checks after correcting the UBWC assertion.
+- [ ] Toolchain setup is still running; no KGSL object/link verification or artifact has yet been produced by this run.
