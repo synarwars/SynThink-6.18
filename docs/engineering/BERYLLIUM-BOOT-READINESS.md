@@ -386,3 +386,12 @@ Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above
 - [ ] Confirm FTS job conclusion from run 51361596647; it was still running when the NVT failure was diagnosed.
 - [ ] Validate both selected DTBs, touch-panel compatibles, generated Image.gz-dtb payloads, AnyKernel3 ZIP contents and checksums on the next run.
 - [ ] Physical boot remains unverified. Do not claim no POCO-logo hang until the exact boot image/DTB/AVB chain has been flashed and logs or user confirmation show bootanimation and HOME.
+
+
+## 2026-12-23 — CI build-time optimization
+
+- [x] Added a version-pinned LLVM 23.1.8 archive cache so matrix jobs and later runs do not repeatedly download the same large compiler archive.
+- [x] Changed ccache restore fallbacks to permit reuse of prior NVT/FTS object-cache entries across panel variants; the exact per-variant primary cache keys remain isolated.
+- [ ] Measure the next NVT/FTS Actions run before claiming a runtime reduction. The first run after this change may still be slow while the shared cache is populated.
+- [ ] Current NVT/FTS build #30 has not completed both variants; one job has failed during the kernel/DTB build step and the other was still running at last poll. Failure log retrieval returned a GitHub artifact-storage 404, so do not infer the precise failure cause.
+- [ ] Keep the physical boot gate unchanged: CI compilation and ZIP creation are not evidence of bootanimation or HOME.
