@@ -374,3 +374,14 @@ This gate is independent of Binder, storage, panel, touch and BakaSU checks: all
 - [ ] Before any flashable output: inspect original boot and DTBO, verify ramdisk init/fstab and encryption/verity, confirm exact board/MSM/panel identity and bootloader handoff, reconstruct a compatible boot image, and verify partition/AVB constraints.
 - [ ] No boot.img or recovery ZIP is approved. Preserve working 4.9.337-Chimera-V4 rollback. Do not flash standalone `Image.gz` or DTBs.
 - [ ] Final acceptance requires a physical POCO F1 boot through POCO splash → Android bootanimation → launcher/home, with display/backlight/touch, Binder/storage, SELinux and vendor GPU composition functioning. Until that test occurs, the no-stuck-logo requirement is not verified.
+
+
+## Current GPU compile gate and boot readiness — 2026-12-23
+
+- [x] CI #149 / run 51245794506 completed the generic ARM64 link and generated Image.gz, but the strict post-link check found the KGSL archive empty. This is a real GPU integration failure; the resulting artifact stage was skipped.
+- [x] The follow-up experiment branch changes the isolated KGSL composite rule to `obj-y += msm_kgsl.o` while retaining CI assertions for `CONFIG_QCOM_KGSL=y`, QFPROM and the Adreno governor. This is a diagnostic-only test, not an approved production Kbuild rule.
+- [x] CI #156 / run 51248720121 started on the new experiment commit. Checkout, pinned KGSL preparation and source-invariant tests passed; compiler cleanup was in progress at last poll.
+- [ ] CI #156 must show actual KGSL C compilation, non-empty archive members and linked KGSL symbols before this port can progress to runtime integration.
+- [ ] Even a passing KGSL compile test does not establish bootability: GPU-node ownership, firmware loading, vendor KGSL ioctl/sysfs ABI, OPP/power/interconnect, HWC/gralloc and SurfaceFlinger remain unverified.
+- [ ] Keep boot packaging blocked. Do not use standalone Image.gz/DTBs or generate a flashable ZIP from compile-only artifacts. The supplied known-good boot image must remain the reference input for exact header/ramdisk/cmdline inspection; do not ask the user to resend it.
+- [ ] No 6.18 physical boot has been demonstrated. POCO splash → Android bootanimation → launcher/home remains the required device-level acceptance test, not something CI can certify.
