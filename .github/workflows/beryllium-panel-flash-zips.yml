@@ -129,7 +129,7 @@ jobs:
           BLOCK=/dev/block/bootdevice/by-name/boot;
           IS_SLOT_DEVICE=0;
           RAMDISK_COMPRESSION=auto;
-          PATCH_VBMETA_FLAG=auto;
+          PATCH_VBMETA_FLAG=0;
           . tools/ak3-core.sh;
           ui_print "SynThink 6.18.70 - $label touchscreen/panel DTB";
           ui_print "Target: POCO F1 / beryllium / boot";
@@ -142,6 +142,10 @@ jobs:
             printf 'SynThink 6.18.70\nDevice: POCO F1 / beryllium\nVariant: %s\nDTB: %s\n' "$label" "$description" > "$work/version"
             (cd "$work" && zip -qr "../release/SynThink-6.18.70-beryllium-$label.zip" .)
             unzip -t "release/SynThink-6.18.70-beryllium-$label.zip"
+            unzip -p "release/SynThink-6.18.70-beryllium-$label.zip" anykernel.sh | grep -Fq 'PATCH_VBMETA_FLAG=0;'
+            unzip -p "release/SynThink-6.18.70-beryllium-$label.zip" anykernel.sh | grep -Fq 'BLOCK=/dev/block/bootdevice/by-name/boot;'
+            unzip -p "release/SynThink-6.18.70-beryllium-$label.zip" anykernel.sh | grep -Fq 'dump_boot;'
+            unzip -p "release/SynThink-6.18.70-beryllium-$label.zip" anykernel.sh | grep -Fq 'write_boot;'
           }
           make_zip NVT tianma "Tianma panel + Novatek NT36672A touchscreen"
           make_zip FTS ebbg "EBBG panel + FocalTech FT8719 touchscreen"
