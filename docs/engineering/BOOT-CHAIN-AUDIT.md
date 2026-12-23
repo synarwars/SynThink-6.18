@@ -352,3 +352,15 @@ This section supersedes the earlier pending-run notes above where they conflict.
 - [ ] Never add a fictitious `CONFIG_KGSL` option or mark DRM MSM as KGSL-equivalent. Do not change panel timings or root DT compatibles as a workaround for a GPU ABI gap.
 - [ ] User-provided AVC denials for `com.franco.kernel` reading `gpubusy` and devfreq are app-domain SELinux denials; they do not establish a KGSL driver fault and do not justify permissive SELinux.
 - [ ] Boot-to-home acceptance still requires physical validation of both display pipeline and vendor GPU composition. No physical SynThink-6.18 boot or flashable recovery package exists yet.
+
+
+## Android graphics bring-up gate — 2026-12-23
+
+- [x] The working Android 13 ROM uses Qualcomm KGSL for Adreno 630 v2: `/dev/kgsl-3d0` (234:0), KGSL sysfs, and the `msm-adreno-tz` devfreq governor were observed by the user.
+- [x] The current SynThink 6.18 source has upstream DRM MSM/A630 support, but no integrated Qualcomm KGSL driver. This is not sufficient evidence that the existing vendor graphics HAL can initialize.
+- [x] The Qualcomm KGSL source candidate is pinned and audited in `docs/engineering/KGSL-ADRENO630-AUDIT.md`; it is not yet integrated or compiled in this kernel.
+- [ ] Before any boot-to-home candidate: integrate and compile a compatible KGSL path, validate the expected ioctl/sysfs ABI and firmware loading, and resolve exclusive ownership of the GPU node between KGSL and DRM MSM.
+- [ ] Validate Android graphics composer/gralloc/allocator and SurfaceFlinger startup, then confirm bootanimation and launcher/home on the physical POCO F1.
+- [ ] A splash/logo-only boot is a failed test. No flashable boot image or recovery ZIP is currently approved.
+
+This gate is independent of Binder, storage, panel, touch and BakaSU checks: all must pass together for a boot-to-home result.
