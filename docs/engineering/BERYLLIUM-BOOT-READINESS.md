@@ -475,3 +475,23 @@ Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above
 - [ ] Port/compare the Tianma display and NVT touch DTS against trusted Beryllium source/runtime evidence; current CI only proves the present DTS compiles, not that the panel/touch wiring or bootloader selection is correct.
 - [ ] No new build was launched for this diagnosis. Keep one NVT target only, keep FTS deferred, and keep flashable ZIP packaging blocked until the identity and boot-chain evidence are resolved.
 - [ ] Physical acceptance is still NOT PASSED: no device evidence shows POCO splash -> completed bootanimation -> foreground HOME.
+
+
+## 2026-12-23 — Five Beryllium board-revision DTB targets recovered from independent vendor source
+
+- [x] Located the exact five-board inventory in the prior SynThink project audit and independently re-fetched the pinned vendor DTS roots from `Kaiyaa77Ar/kernel_419_xiaomi_beryllium`, commit `1caca3f39a192faeb5c4db761e21cfc6dabeaf2a`.
+- [x] Five hardware roots are: `p0-v2` (board-id 60, msm-id <321 0x20000>), `p0-v2.1` (60, <321 0x20001>), `p1-v2.1` (61, <321 0x20001>), `p2-v2.1` (62, <321 0x20001>), and `mp-v2.1` (69, <321 0x20001>). P0 v2 and P0 v2.1 share board-id 60, so board-id alone cannot distinguish them; the complete SoC revision tuple is required.
+- [x] Verified from vendor root sources that P0 v2 includes `sdm845-v2.dtsi`; the other four include `sdm845-v2.1.dtsi`. Vendor P1/P2/MP board and pinctrl sources inherit the preceding P0/P1/P2 chain; this does not mean the SoC revision differences can be discarded.
+- [x] Recovered the prior five-board generator and audit history. It explicitly labels its outputs as experimental scaffolds, not completed hardware ports. It reused the same upstream SoC/common hardware and only changed selection metadata plus limited shared pinctrl/regulator fragments. Those generated outputs are NOT accepted as completed DTB ports and must not be copied blindly.
+- [x] Clarification: Android `system_ext`, physical ext4 partitions, and Dynamic Partitions are userspace/partition-layout and first-stage-mount concerns. They do not define separate hardware DTBs. The five DTBs are for five Beryllium board/SoC revisions; each may need panel-specific variants (Tianma/NVT or EBBG/FTS) if both panel families are supported.
+- [ ] Port the actual P0 v2 versus v2.1 SoC differences into upstream 6.18 bindings/drivers (including PDC/TLMM interrupt mapping and GCC/SPMI/SMMU deltas) before treating the five roots as boot-selectable.
+- [ ] Compare and port the board/pinctrl include chains and all boot-critical resources against the pinned vendor source, then compile and decompile all five outputs and audit selection tuples/reserved memory.
+- [ ] Build the first five-target set with Tianma/NVT only; do not multiply by EBBG/FTS until that set is validated. No new five-target CI run was launched as part of source discovery.
+- [ ] All five variants remain unported/unvalidated for physical boot; no flashable ZIP or boot-to-HOME claim is authorized.
+
+Pinned reference roots:
+- `beryllium-p0-v2.dts`
+- `beryllium-p0-v2.1.dts`
+- `beryllium-p1-v2.1.dts`
+- `beryllium-p2-v2.1.dts`
+- `beryllium-mp-v2.1.dts`
