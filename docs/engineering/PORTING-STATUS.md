@@ -993,3 +993,13 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Updated the engineering ledger in this directory; README was not modified.
 - [ ] CI #89/#90 were cancelled by subsequent pushes before completion. CI #91 (run `51210012176`, commit `6fe60390f36a3d2a5f7d5c2bc8a8c8b8511119a6`) is running; await the source audit and full clean build before marking this checker addition validated.
 - [ ] This is a guard only; no compat return hook has been implemented. Boot image packaging, AVB/DTBO integration and physical-device tests remain open.
+
+## AArch32 legacy fstat syscall-table correction (2026-12-23)
+
+- [x] Reviewed the actual Linux 6.18 `arch/arm64/tools/syscall_32.tbl` columns: syscall number, ABI, syscall name, native entry, then optional compat entry.
+- [x] Found and corrected a false-positive risk in the checker: AArch32 `fstat` (108) has `sys_newfstat` in the native-entry column and `compat_sys_newfstat` in the compat-entry column. The prior assertion incorrectly compared the compat handler against the native-entry column.
+- [x] Checker now asserts exact AArch32 syscall numbers and the correct column/handler for `fstat` (108), `fstat64` (197), and `fstatat64` (327).
+- [x] Checker change committed as `b544954b639c35952bd838d544f59f9ae6ecfd3a`; CI validation is pending.
+- [ ] Confirm the workflow run after this correction completes successfully. Earlier rapid-push runs #89 and #90 were cancelled by the workflow concurrency policy and are not validation evidence.
+- [ ] Keep legacy compat `fstat` return-value hiding unimplemented until a layout-correct BakaSU compat API exists; do not cast `struct compat_stat` to native/stat64.
+- [ ] Boot image/DTBO packaging, device boot/display/touch, and on-device BakaSU Manager/root tests remain pending.
