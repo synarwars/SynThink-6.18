@@ -117,7 +117,7 @@ jobs:
             echo "INFO: boot.img is not in this checkout; source tests and kernel build remain independent."
           fi
           if [[ -f "$VBMETA_IMAGE" ]]; then
-            python3 scripts/synthink/inspect_avb_vbmeta.py "$VBMETA_IMAGE" \\
+            python3 scripts/synthink/inspect_avb_vbmeta.py "$VBMETA_IMAGE" \
               | tee out/boot-chain-audit/vbmeta-structure.json
           else
             echo "INFO: vbmeta.img is not in this checkout; AVB structural gate remains BLOCKED."
