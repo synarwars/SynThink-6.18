@@ -1445,3 +1445,15 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [x] Reviewed pinned Qualcomm KGSL candidate `qualcomm-linux/kgsl` commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`: QCOM_KGSL Kconfig, external-module Kbuild, A6xx/GMU code, upstream compatibility stubs and A630 firmware names are present.
 - [ ] Port candidate into an isolated branch and resolve QFPROM, firmware path, devfreq governor, DTS ownership, and Linux 6.18 API/build dependencies before any main-branch integration.
 - [ ] Boot-chain reconstruction, recovery ZIP, first boot, Android bootanimation and launcher validation remain pending.
+
+
+## Qualcomm KGSL port candidate — SDM845 blockers refined (2026-12-23)
+
+- [x] Reviewed Qualcomm KGSL candidate commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`: it explicitly supports `adreno_gpu_core_a630v2` and requests the matching A630 SQE/GMU/ZAP firmware filenames found on the device.
+- [x] Confirmed Linux 6.18 SDM845 DTS has the expected `qcom,adreno-630.2` / `qcom,adreno` GPU compatible, linked GMU and Adreno SMMU; Beryllium common DTS enables the GPU node.
+- [x] Candidate has matching core KGSL sysfs handlers for model, available frequencies, GPU clock/busy and power-level controls; exact vendor ioctl/sysfs ABI comparison remains pending.
+- [ ] Candidate OPP profile does not yet match ROM diagnostics: upstream table tops at 710 MHz and bottoms at 257 MHz, while ROM reports 844 MHz and 144 MHz endpoints. Resolve voltage/OPP/bandwidth values from trusted SDM845 sources before any change.
+- [ ] Candidate's generic `gki_k2c.conf` defaults to `simple_ondemand` unless `CONFIG_QCOM_SCM_ADDON=y`; ROM reports `msm-adreno-tz`. Governor selection and build integration need deliberate review.
+- [ ] Candidate is a standalone KGSL source tree with downstream dependency stubs and meta-qcom integration guidance, not an already integrated Linux-stable patch. In-tree Kconfig/Kbuild and Linux 6.18 API compile remain unproven.
+- [ ] Do not enable KGSL in production config or bind KGSL and DRM MSM to the same GPU node until the port builds and device ownership/DT/firmware is validated.
+- [x] Detailed candidate, DTS, OPP, governor and ABI findings are recorded in `docs/engineering/KGSL-ADRENO630-AUDIT.md`.
