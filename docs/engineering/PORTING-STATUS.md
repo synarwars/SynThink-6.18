@@ -1868,3 +1868,11 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [x] Stock manifest validator now models Arrow's supplied boot.img + vbmeta.img package; a separate dtbo.img is optional diagnostic evidence, not a required ROM image.
 - [ ] Re-run stock manifest CI and inspect results.
 - [ ] AVB verification, boot packaging, runtime GPU/display and physical boot-to-HOME remain pending.
+ 
+
+## 2026-12-23 — ROM image-pair correction CI results
+
+- [x] Stock manifest gate #8 passed the updated optional-DTBO schema and regression tests.
+- [x] Boot/AVB source audit #40 passed the full source and image-inspector suite.
+- [ ] LLVM build #253 remains in progress; do not infer compile success yet.
+- [ ] Physical boot-to-home and runtime GPU/display acceptance remain outstanding.
