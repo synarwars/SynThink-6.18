@@ -222,3 +222,6 @@ This section supersedes the earlier entries above that say CI #107 is pending, r
 - [x] Fixed `c_string()` in `inspect_vendor_bootimg.py` to split at an actual NUL byte.
 - [ ] CI #113 / run `51221947039` is queued for the vendor_boot fix and current source suite. Do not count the fix as validated until it passes.
 - [ ] All inspectors still use synthetic fixtures only; no real POCO F1 boot, vendor_boot or DTBO image has been parsed. The device's known-good boot image remains unverified at the byte level.
+
+- [x] CI #112 / run `51221898986` was cancelled by the next source push before checkout completed; it is not a test result.
+- [ ] CI #113 / run `51221947039` is in progress on vendor_boot string fix commit `433dd1619cc9851c0fb43bbbc22e1e7a61368603`; source validation has not yet completed.
