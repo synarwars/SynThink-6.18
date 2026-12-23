@@ -59,10 +59,17 @@ def read_config(path: Path) -> dict[str, str]:
     return values
 
 
-def validate(path: Path) -> list[str]:
+def validate(path: Path, panel_variant: str = "both") -> list[str]:
     config = read_config(path)
     errors = []
-    for key, description in REQUIRED_BUILTIN.items():
+    required = dict(REQUIRED_BUILTIN)
+    if panel_variant == "nvt":
+        required.pop("CONFIG_TOUCHSCREEN_EDT_FT5X06")
+    elif panel_variant == "fts":
+        required.pop("CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS")
+    elif panel_variant != "both":
+        raise ValueError(f"unsupported panel variant: {panel_variant}")
+    for key, description in required.items():
         expected = '"binder,hwbinder,vndbinder"' if key == "CONFIG_ANDROID_BINDER_DEVICES" else "y"
         actual = config.get(key, "n")
         if actual != expected:
@@ -73,11 +80,12 @@ def validate(path: Path) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path, help="final merged .config after olddefconfig")
+    parser.add_argument("--panel-variant", choices=("both", "nvt", "fts"), default="both")
     args = parser.parse_args()
-    errors = validate(args.config)
+    errors = validate(args.config, args.panel_variant)
     if errors:
         raise SystemExit("BOOT CONFIG BLOCKED:\n" + "\n".join(errors))
-    print("PASS: initramfs, proc/sys/tmpfs, UFS, DM/verity, ext4/F2FS/fscrypt, Binder, console, SDM845 power/pinctrl, SELinux, display and both touch drivers are built-in.")
+    print(f"PASS: initramfs, proc/sys/tmpfs, UFS, DM/verity, ext4/F2FS/fscrypt, Binder, console, SDM845 power/pinctrl, SELinux, display and {args.panel_variant} touchscreen configuration are built-in.")
     return 0
 
 
