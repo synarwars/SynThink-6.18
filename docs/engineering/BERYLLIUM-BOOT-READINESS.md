@@ -354,7 +354,7 @@ The workflow has been connected to the preboot source gate. Its existence does n
 - [x] Runtime validator corrected: boot-to-HOME checks no longer require KGSL or msm.skip_gpu=1. This avoids coupling basic boot/display/HOME acceptance to the separate production KGSL bring-up. The boot-to-HOME gate still requires Android boot-complete, BootAnimation completion, resolved foreground HOME, active SurfaceFlinger display, touchscreen evidence and no fatal kernel diagnostics.
 - [x] Consolidated collector syntax and collector regression tests into .github/workflows/beryllium-runtime-boot-to-home.yml; removed duplicate legacy runtime workflow.
 - [ ] LLVM build #278 (51332779452) remains IN PROGRESS at last poll; official LLVM toolchain download is underway after successful source tests, compiler purge and dependency installation.
-- [ ] Preboot gate #21 (51332997627) is queued/running; verify final result.
+- [x] Preboot gate #21 (51332997627) completed SUCCESS; full source regression, production/experiment config boundary, BakaSU/touch checks and collector syntax passed.
 - [ ] Runtime boot-to-HOME #6 (51332997513) passed collector/parser regression tests but has no real device evidence directory. The physical acceptance step therefore remains BLOCKED; this is not evidence of either a successful or failed handset boot.
 - [ ] Confirm original device DTB diagnostic command/byte format; verify actual bootloader DTB and overlay selection; reconcile stock boot SHA discrepancy and invalid all-zero DTBO capture.
 - [ ] Complete actual AVB signature/trust/rollback verification and byte-preserving boot image repack.
