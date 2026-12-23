@@ -316,3 +316,6 @@ This is a confirmed integration blocker, not a cosmetic warning. DRM MSM is also
 
 No DTS or DRM source change has been applied yet; the ownership design must be implemented and compiled before device testing.
 
+
+
+Follow-up: CI run `51250974852` stopped before compilation because the preparation script's mutable-pointer assertion also matched the const declaration as a substring. The check now compares the full tab-indented declaration. Retest run `51251086904` is queued; this remains a preparation-script validation correction, not evidence of a completed KGSL build.
