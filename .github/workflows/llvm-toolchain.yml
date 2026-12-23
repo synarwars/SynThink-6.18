@@ -55,10 +55,10 @@ jobs:
       KBUILD_BUILD_HOST: "github-actions"
 
     steps:
-      - name: Checkout Linux source
+      - name: Checkout exact pushed source revision
         uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 1
           submodules: recursive
 
