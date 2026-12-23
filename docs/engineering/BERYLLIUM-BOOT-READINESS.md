@@ -514,3 +514,13 @@ Pinned reference roots:
 - [ ] Build all five DTBs in CI and inspect their compiled FDT root identity cells and panel/touch nodes.
 - [ ] FTS/EBBG panel variants remain a separate follow-up after Tianma/NVT five-board compile and runtime validation.
 - [ ] No physical bootanimation/HOME evidence exists yet; no flash approval.
+
+
+## 2026-12-23 — Five-target Tianma DTS integration
+
+- [x] Added five distinct mainline-tree Tianma/NVT DTB roots: P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1. The root selection tuples are pinned to the independent vendor source commit `1caca3f39a192faeb5c4db761e21cfc6dabeaf2a`.
+- [x] P0 v2 uses board-id 60 / MSM revision 0x20000; P0 v2.1 uses 60 / 0x20001; P1 v2.1 uses 61 / 0x20001; P2 v2.1 uses 62 / 0x20001; MP v2.1 uses 69 / 0x20001.
+- [x] Added all five targets to QCOM Kbuild and expanded the existing main-only workflow matrix. Each matrix entry asserts its own board-id and MSM revision and runs the identity audit against its pinned variant.
+- [ ] This is the first five-root selector integration, not a completed downstream hardware-resource port. The vendor source has P0/P1/P2/MP include inheritance; mainline currently uses the shared Beryllium common DTS. Remaining work is a node-by-node audit/port of hardware differences, especially SDM845 v2 PDC/TLMM mapping and v2.1 GCC/SPMI/SMMU changes, plus board pinctrl/regulator resources where mainline lacks equivalents.
+- [ ] Five-target CI compile/decompile and audit pending. Do not flash. No bootanimation or HOME evidence exists.
+- [ ] Bootloader DTB selection, DTBO, AVB, panel/touch runtime, and physical boot-to-HOME remain unverified. FTS remains deferred.
