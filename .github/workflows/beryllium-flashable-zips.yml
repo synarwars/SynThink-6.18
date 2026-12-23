@@ -1,6 +1,7 @@
 name: Build separate Beryllium NVT and FTS recovery ZIPs
 
 on:
+  workflow_dispatch:
   workflow_run:
     workflows: ["Prepare optimized LLVM toolchain for Linux 6.18"]
     types: [completed]
@@ -22,10 +23,40 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Checkout matching source revision
+      - name: Resolve exact successful kernel build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
+          EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            RUN_ID="$EVENT_RUN_ID"
+            BUILD_SHA="$EVENT_SHA"
+          else
+            RESPONSE="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/llvm-toolchain.yml/runs?branch=main&status=success&per_page=20")"
+            read -r RUN_ID BUILD_SHA < <(python3 -c '
+          import json,sys
+          d=json.loads(sys.stdin.read())
+          runs=[r for r in d.get("workflow_runs",[]) if r.get("conclusion")=="success" and r.get("head_branch")=="main"]
+          if not runs: raise SystemExit("No successful main LLVM build is available")
+          r=runs[0]
+          print(r["id"],r["head_sha"])
+          ' <<< "$RESPONSE")
+          fi
+          test -n "$RUN_ID"
+          test -n "$BUILD_SHA"
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "sha=$BUILD_SHA" >> "$GITHUB_OUTPUT"
+          echo "Using successful kernel build run $RUN_ID at $BUILD_SHA"
+
+      - name: Checkout exact kernel build revision
         uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ steps.build.outputs.sha }}
           fetch-depth: 1
 
       - name: Install archive and DTB validation tools
@@ -38,8 +69,8 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || github.run_id }}
-          name: SynThink-6.18-beryllium-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          run-id: ${{ steps.build.outputs.run_id }}
+          name: SynThink-6.18-beryllium-${{ steps.build.outputs.sha }}
           path: downloaded
 
       - name: Verify panel-to-touch mapping and payload identity
@@ -53,8 +84,8 @@ jobs:
           TIANMA_IMAGE="$(find downloaded -type f -path '*/tianma/Image.gz-dtb' -print -quit)"
           test -s "$EBBG_DTB" && test -s "$TIANMA_DTB"
           test -s "$EBBG_IMAGE" && test -s "$TIANMA_IMAGE"
-          fdtget -t s "$EBBG_DTB" / compatible | grep -Fq "xiaomi,beryllium-ebbg"
-          fdtget -t s "$TIANMA_DTB" / compatible | grep -Fq "xiaomi,beryllium"
+          test "$(fdtget -t s "$EBBG_DTB" / compatible | head -n1)" = "xiaomi,beryllium-ebbg"
+          test "$(fdtget -t s "$TIANMA_DTB" / compatible | head -n1)" = "xiaomi,beryllium"
           python3 - "$EBBG_DTB" "$TIANMA_DTB" <<'PY'
           import subprocess, sys
           ebbg, tianma = sys.argv[1:]
@@ -75,20 +106,22 @@ jobs:
                   found.extend(nodes(path,wanted,child_path))
               return found
           checks=[
-              (ebbg,"focaltech,ft8719","FTS / EBBG"),
-              (tianma,"novatek,nt36672a-ts","NVT / Tianma"),
+              (ebbg,"focaltech,ft8719","FTS / EBBG",56),
+              (tianma,"novatek,nt36672a-ts","NVT / Tianma",1),
           ]
-          for path, compatible, label in checks:
+          for path, compatible, label, address in checks:
               matches=nodes(path,compatible)
               if len(matches)!=1:
                   raise SystemExit(f"{label}: expected exactly one {compatible} node, found {matches}")
               node=matches[0]
-              reg=subprocess.check_output(["fdtget","-t","u",path,node,"reg"],text=True).strip()
-              if label.startswith("FTS") and reg != "56":
-                  raise SystemExit(f"FTS I2C address mismatch: {reg}, expected 56 (0x38)")
-              if label.startswith("NVT") and reg != "1":
-                  raise SystemExit(f"NVT I2C address mismatch: {reg}, expected 1 (0x01)")
-              print(f"PASS: {label}: {compatible} at {node}, I2C={reg}")
+              reg=int(subprocess.check_output(["fdtget","-t","u",path,node,"reg"],text=True).strip())
+              if reg != address:
+                  raise SystemExit(f"{label}: I2C address 0x{reg:x}, expected 0x{address:x}")
+              x=int(subprocess.check_output(["fdtget","-t","u",path,node,"touchscreen-size-x"],text=True).strip())
+              y=int(subprocess.check_output(["fdtget","-t","u",path,node,"touchscreen-size-y"],text=True).strip())
+              if (x,y)!=(1080,2246):
+                  raise SystemExit(f"{label}: touchscreen geometry {(x,y)} != (1080,2246)")
+              print(f"PASS: {label}: {compatible} at {node}, I2C=0x{reg:02x}, {x}x{y}")
           PY
           python3 - "$EBBG_IMAGE" "$TIANMA_IMAGE" "$EBBG_DTB" "$TIANMA_DTB" <<'PY'
           import hashlib, pathlib, struct, sys, zlib
@@ -101,7 +134,7 @@ jobs:
               if len(tail)<40 or struct.unpack(">I",tail[:4])[0]!=0xD00DFEED:
                   raise SystemExit(f"{image}: appended FDT missing or invalid")
               if tail != expected:
-                  raise SystemExit(f"{image}: appended DTB does not match standalone selected DTB")
+                  raise SystemExit(f"{image}: appended DTB does not match selected standalone DTB")
               print(f"PASS: {image}: exact selected DTB, sha256={hashlib.sha256(tail).hexdigest()}")
           PY
           printf 'EBBG_IMAGE=%s\nTIANMA_IMAGE=%s\n' "$EBBG_IMAGE" "$TIANMA_IMAGE" >> "$GITHUB_ENV"
@@ -148,7 +181,6 @@ jobs:
           }
           make_zip nvt "$TIANMA_IMAGE" device/beryllium/anykernel/nvt/anykernel.sh SynThink-6.18-beryllium-NVT-Tianma.zip
           make_zip fts "$EBBG_IMAGE" device/beryllium/anykernel/fts/anykernel.sh SynThink-6.18-beryllium-FTS-EBBG.zip
-          # Explicitly prevent accidental cross-flashing of the two touch/display variants.
           unzip -p dist/SynThink-6.18-beryllium-NVT-Tianma.zip anykernel.sh | grep -Fq 'Novatek NVT NT36672A'
           unzip -p dist/SynThink-6.18-beryllium-FTS-EBBG.zip anykernel.sh | grep -Fq 'FocalTech FTS FT8719'
           sha256sum dist/*.zip | tee dist/SHA256SUMS.txt
