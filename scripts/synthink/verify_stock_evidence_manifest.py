@@ -34,23 +34,36 @@ def validate_manifest(data: dict) -> dict:
 
     partitions = data.get("partitions")
     _need(isinstance(partitions, dict), "partitions object is required")
-    for name in ("boot", "dtbo", "vbmeta"):
+    # The supplied Arrow ROM package contains boot.img + vbmeta.img; a
+    # separate dtbo.img is not a required distributable. Keep any raw DTBO
+    # partition metadata optional and diagnostic-only.
+    for name in ("boot", "vbmeta"):
         item = partitions.get(name)
         _need(isinstance(item, dict), f"partition metadata missing: {name}")
         _need(str(item.get("by_name", "")).startswith("/dev/block/"), f"{name}.by_name is invalid")
-        if name in ("boot", "dtbo", "vbmeta"):
-            _need(isinstance(item.get("bytes"), int) and item["bytes"] > 0,
-                  f"{name}.bytes must be a positive integer")
+        _need(isinstance(item.get("bytes"), int) and item["bytes"] > 0,
+              f"{name}.bytes must be a positive integer")
+    if "dtbo" in partitions:
+        item = partitions["dtbo"]
+        _need(isinstance(item, dict), "partitions.dtbo must be an object when present")
+        _need(str(item.get("by_name", "")).startswith("/dev/block/"),
+              "partitions.dtbo.by_name is invalid when present")
 
     images = data.get("images")
     _need(isinstance(images, dict), "images object is required")
     blockers = []
-    for name in ("boot", "dtbo", "vbmeta"):
+    for name in ("boot", "vbmeta"):
         item = images.get(name)
         _need(isinstance(item, dict), f"image metadata missing: {name}")
         digest = item.get("sha256", "")
         _need(bool(re.fullmatch(r"[0-9a-f]{64}", digest)),
               f"{name}.sha256 must be a lowercase SHA-256 digest")
+    if "dtbo" in images:
+        item = images["dtbo"]
+        _need(isinstance(item, dict), "images.dtbo must be an object when present")
+        digest = item.get("sha256", "")
+        _need(bool(re.fullmatch(r"[0-9a-f]{64}", digest)),
+              "dtbo.sha256 must be a lowercase SHA-256 digest when present")
     boot = images["boot"]
     _need(boot.get("android_magic") == "ANDROID!", "boot image magic must be ANDROID!")
     _need(boot.get("header_version") in (0, 1, 2, 3, 4), "unsupported Android boot header version")
@@ -61,9 +74,10 @@ def validate_manifest(data: dict) -> dict:
     _need(isinstance(boot.get("ramdisk_size"), int) and boot["ramdisk_size"] > 0,
           "boot ramdisk_size must be positive")
 
-    dtbo = images["dtbo"]
-    if dtbo.get("structurally_valid") is not True or dtbo.get("nonzero_bytes", 0) <= 0:
-        blockers.append("DTBO dump is not structurally usable; obtain a fresh raw dtbo partition dump.")
+    if "dtbo" in images:
+        dtbo = images["dtbo"]
+        if dtbo.get("structurally_valid") is not True or dtbo.get("nonzero_bytes", 0) <= 0:
+            blockers.append("Optional raw DTBO partition evidence is unusable; this does not imply a separate dtbo.img is required by the ROM package.")
     if data.get("evidence_limits", {}).get("vendor_boot_partition_listed") is not True:
         blockers.append("Separate vendor_boot partition status is not confirmed.")
     if data.get("evidence_limits", {}).get("avb_signature_verified") is not True:
@@ -83,7 +97,7 @@ def validate_manifest(data: dict) -> dict:
         "manifest_schema": "PASS",
         "device": "beryllium",
         "boot_image_metadata": "PRESENT",
-        "dtbo_metadata": "PRESENT",
+        "dtbo_metadata": "OPTIONAL_DIAGNOSTIC" if "dtbo" in images else "NOT_REQUIRED_AS_SEPARATE_ROM_IMAGE",
         "boot_chain_readiness": "BLOCKED" if blockers else "REQUIRES_PHYSICAL_ACCEPTANCE",
         "flash_approved": False,
         "blockers": blockers,
