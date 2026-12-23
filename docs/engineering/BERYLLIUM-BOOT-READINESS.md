@@ -428,3 +428,13 @@ Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above
 - [ ] Verify the new CI build compiles both selected DTBs, validates root and touch-node properties, creates `Image.gz-dtb`, packages ZIPs and uploads artifacts.
 - [ ] Measure build elapsed time and ccache hit rate after both panel jobs complete.
 - [ ] Physical boot acceptance remains pending: POCO splash must progress to bootanimation completion and HOME; CI alone cannot establish this.
+
+## 2026-12-23 — Fail-closed DTB identity gate before ZIP packaging
+
+- [x] Reconfirmed the current candidate DTS identity is `board-id = <69 0>` and `msm-id = <QCOM_ID_SDM845 0x20001>`; the recorded device diagnostics match only after 32-bit byte swapping.
+- [x] The audit tool explicitly classifies that condition as `REVIEW_BYTE_ORDER`, not PASS. The manifest states the original diagnostic collection method is unknown. No numeric DTB ID changes are justified by this evidence.
+- [x] Added the same stock-device identity audit to the NVT/FTS recovery ZIP workflow before payload assembly and packaging. A REVIEW/FAIL result now stops the job before a flashable ZIP can be produced; the report is retained in build diagnostics. Commit: `007d5a50e34d830dd23db575f135c3109d3fb8bd`.
+- [ ] Resolve the source/endianness of the original device diagnostic values and obtain authoritative bootloader DTB selection evidence. Only an exact, explained identity PASS may unblock ZIP packaging.
+- [ ] Complete stock boot/DTBO/vendor_boot inventory, AVB signature/trust verification and byte-preserving boot-image repack. The manifest currently records an unusable all-zero DTBO capture and unverified AVB signature.
+- [ ] Run the new workflow on both panels; expect a fail-closed identity block until the reference evidence is resolved. This is intentional protection, not a kernel compilation failure.
+- [ ] Real POCO F1 evidence must still show splash -> completed bootanimation -> foreground HOME, with active display and touchscreen. No boot or flash approval is claimed.
