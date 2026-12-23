@@ -1703,3 +1703,11 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 
 - [x] Latest isolated KGSL CI run `51251141053` passed its source-preparation and device/source invariant checks after correcting the UBWC assertion.
 - [ ] Toolchain setup is still running; no KGSL object/link verification or artifact has yet been produced by this run.
+
+
+### Latest KGSL compile finding (2026-12-23)
+
+- [x] CI `51251141053` passed KGSL preparation and source invariants, then entered the kernel build and compiled multiple KGSL objects.
+- [x] It failed on a const-discarding assignment: Qualcomm KGSL kept UBWC config in a mutable `void *` field although Linux 6.18 returns a const config pointer.
+- [x] The isolated experiment now changes that storage field to `const void *` and checks the transformation.
+- [ ] Retest `51254603349` is queued. KGSL is not validated; no flashable package or device boot test exists.
