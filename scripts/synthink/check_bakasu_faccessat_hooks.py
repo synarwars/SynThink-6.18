@@ -279,6 +279,31 @@ def main() -> int:
         "statx must rewrite the pathname before getname_maybe_null resolves it",
     )
 
+    # The pinned BakaSU release declares STAT_COMPAT, but that enum alone
+    # does not provide a compat layout. Guard against wiring a compat_stat
+    # pointer into the shared helper until its st_size layout is explicit.
+    bakasu_runtime = Path("KernelSU/kernel/runtime/ksud_integration.c").read_text(encoding="utf-8")
+    common_stat_helper = function_body(
+        bakasu_runtime,
+        r"static\\s+__always_inline\\s+void\\s+ksu_common_newfstat_ret\\s*\\(",
+        "BakaSU ksu_common_newfstat_ret",
+    )
+    require(
+        re.search(r"STAT_COMPAT\\s*,\\s*//\\s*struct compat_stat", bakasu_runtime) is not None,
+        "pinned BakaSU stat layout enum no longer declares STAT_COMPAT; review the upstream API",
+    )
+    compat_wrapper_present = re.search(
+        r"ksu_common_newfstat_ret\\s*\\([^;]*STAT_COMPAT\\s*\\)", bakasu_runtime, re.S
+    ) is not None
+    compat_layout_present = (
+        re.search(r"offsetof\\s*\\(\\s*struct compat_stat\\s*,\\s*st_size\\s*\\)", common_stat_helper) is not None
+        and re.search(r"sizeof\\s*\\([^)]*compat_stat[^)]*st_size", common_stat_helper) is not None
+    )
+    require(
+        compat_wrapper_present == compat_layout_present,
+        "BakaSU compat-stat wrapper and compat_stat st_size layout handling must be added together",
+    )
+
     reboot_source = Path("kernel/reboot.c").read_text(encoding="utf-8")
     reboot_body = syscall_body(reboot_source, "reboot", 4)
     require_call(reboot_body, r"ksu_handle_sys_reboot\s*\(\s*magic1\s*,\s*magic2\s*,\s*cmd\s*,\s*&arg\s*\)", "reboot")
