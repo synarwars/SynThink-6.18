@@ -99,7 +99,7 @@ jobs:
           restore-keys: |
             ccache-6.18-${{ matrix.panel_variant }}-llvm-23.1.8-${{ runner.os }}-
 
-      - name: Verify source, BakaSU hooks and build tools
+      - name: Verify source, BakaSU hooks, USB collector and build tools
         shell: bash
         run: |
           set -euo pipefail
@@ -108,6 +108,7 @@ jobs:
           python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
           python3 scripts/synthink/check_bakasu_faccessat_hooks.py
           python3 scripts/synthink/check_novatek_touch_sequence.py
+          sh -n scripts/synthink/collect_usb_runtime.sh
           ccache --max-size=5G
           ccache --zero-stats
 
