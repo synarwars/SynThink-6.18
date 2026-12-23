@@ -289,3 +289,10 @@ The experiment build is compile-only and must never be packaged or flashed. The 
 - [ ] Inspect CI #156: require actual KGSL source compile lines, non-empty KGSL archive members and final linked KGSL symbols. If compile errors arise, fix source compatibility rather than weakening checks.
 - [ ] Keep branch isolated. Do not merge or flash. This forced obj-y is diagnostic only until the full Kconfig/Kbuild integration is understood and validated.
 - [ ] Firmware path, GPU DT ownership (KGSL vs DRM MSM), OPP/regulator/interconnect values, vendor ioctl/sysfs ABI, HWC/gralloc, boot image/ramdisk/DTBO/AVB and physical boot remain unresolved. No bootanimation or homescreen test exists.
+
+## Latest CI update — 2026-12-23
+
+CI #156 (run `51248720121`) passed the clean LLVM 23.1.8 setup and entered compilation of the pinned KGSL candidate, then failed at the 6.17+ UBWC accessor due to a const-pointer mismatch. Source review also found that the accessor's inline stub returns `ERR_PTR(-EOPNOTSUPP)`; the candidate code must not treat that as a valid non-NULL pointer.
+
+A guarded adaptation has been committed only to `kgsl-port-experiment` (preparing CI #158, run `51250663526`). It keeps the returned pointer const and routes error pointers to the existing legacy UBWC fallback. This has not yet passed a rebuild and is not integrated into `main`.
+
