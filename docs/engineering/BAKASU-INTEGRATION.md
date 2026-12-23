@@ -174,3 +174,12 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [x] Extended the project checker to inspect the exact pinned BakaSU `kernel/runtime/ksud_integration.c` helper and its `STAT_COMPAT` enum.
 - [x] The checker requires any future wrapper passing `STAT_COMPAT` to be accompanied by a distinct `struct compat_stat` `st_size` offset and width branch. The current official v1.0.0 source has no such wrapper/branch, so the safe current state remains no compat hook.
 - [ ] CI #91 (`51210012176`) is running against checker commit `6fe60390f36a3d2a5f7d5c2bc8a8c8b8511119a6`; source-audit and full-build validation pending.
+
+## AArch32 fd-stat compatibility decision (2026-12-23)
+
+- [x] The exact v1.0.0 source distinguishes native `ksu_handle_newfstat_ret()` (`struct stat`) from `ksu_handle_fstat64_ret()` (`struct stat64`); the latter is explicitly commented “32-bit call uses this!”.
+- [x] In the separate Tracepoint Hook implementation, v1.0.0 routes AArch32 compat `fstat` to `orig_sys_fstat64` and comments “Android system use fstat64 for this usecase”. This project disables Tracepoint Hook, but its Manual Hook integration independently covers the `fstat64` syscall with the ABI-matching `struct stat64` return hook.
+- [x] The kernel's AArch32 syscall table maps `fstat64` to `sys_fstat64`; the kernel wrapper calls `ksu_handle_fstat64_ret()` after successful `cp_new_stat64()`. The CI regression checker protects this route.
+- [x] Decision: no separate `struct compat_stat` return hook is being added for legacy AArch32 `fstat` at this stage. The release's own Android-specific comment identifies `fstat64` as the relevant 32-bit Android path. This avoids an unnecessary fork of the pinned official v1.0.0 API and avoids misusing its unimplemented `STAT_COMPAT` enum.
+- [ ] Confirm the target Android 13 userspace's actual syscall path with runtime tracing or a 32-bit test process. If a required caller uses legacy `fstat` rather than `fstat64`, revisit with a separately implemented and layout-tested compat handler; do not cast pointers.
+- [ ] This source audit does not prove runtime BakaSU root behavior or device boot. Manager/root, AArch32 runtime, boot image/DTBO/AVB packaging, display and touch remain untested.
