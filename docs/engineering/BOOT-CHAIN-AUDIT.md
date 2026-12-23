@@ -328,3 +328,15 @@ This section supersedes the earlier pending-run notes above where they conflict.
 - [ ] Tianma DTS identifies NT36672A and touch geometry 1080x2246; EBBG DTS identifies FT8719 and the same geometry. Source/build checks are not proof that the correct panel DTB is selected at runtime.
 - [ ] Boot animation and Android home-screen milestones are explicitly unverified until a correctly reconstructed image boots on the actual POCO F1. No promise of avoiding the POCO logo can be made from CI alone.
 - [ ] Preserve known-good 4.9 boot path and do not flash standalone Image.gz/DTB. Do not publish a flashable ZIP until original boot/ramdisk, DTBO selection, AVB and partition constraints are known.
+
+
+## Android userspace boot blockers — Binder and first-stage storage (2026-12-23)
+
+- [x] Inspected the actual CI #129 artifact `.config`: `CONFIG_ANDROID_BINDER_IPC` and BinderFS were missing; `CONFIG_BLK_DEV_DM=m`; dm-verity and fscrypt were not enabled.
+- [x] This is a concrete Android 13 boot-readiness gap. Binder IPC is required for Android service communication; without it, reaching bootanimation and launcher is not a realistic expectation.
+- [x] Updated `synthink_beryllium.config` to enable built-in Binder IPC, BinderFS, the standard three binder devices, built-in device mapper, dm-verity, ext4 and fscrypt.
+- [x] Updated CI to assert these exact effective `.config` values after `olddefconfig`, preventing silent Kconfig drops from being published.
+- [ ] The new CI must pass all assertions and rebuild Image.gz + both DTBs before this correction is considered build-validated.
+- [ ] Verify actual ROM fstab and encryption/verity policy from the original boot ramdisk/vbmeta. dm-verity is enabled in the kernel but must not be forced at runtime if the ROM boot chain does not use it.
+- [ ] Root DTB compatibles remain `xiaomi,beryllium` / `xiaomi,beryllium-ebbg` + `qcom,sdm845`, while the old 4.9 runtime DT reported `qcom,sdm845-mtp`, `qcom,sdm845`, `qcom,mtp`. Board ID `69 0` and MSM ID `321 131073` match the reported legacy values, but the compatible-list difference is still an investigation item; do not rewrite it without original bootloader/DTBO evidence.
+- [ ] Device-level acceptance remains mandatory: POCO splash -> Android bootanimation -> launcher/home screen, with working display/backlight/touch and no bootloop. CI success is not boot success.
