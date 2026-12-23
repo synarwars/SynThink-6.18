@@ -22,9 +22,9 @@ Active branch: `main` only. README unchanged.
 - [x] Artifact acceptance #29 (`51332557824`): SUCCESS; exact build artifact manifest, Image.gz, both panel DTBs and combined payload structure validated.
 - [x] DTB identity audit #8 (`51332557613`): completed with expected diagnostic `REVIEW_BYTE_ORDER` for both panel variants, not PASS; raw mismatch preserved and flash approval false.
 - [x] Preboot gate #20 (`51332841183`): SUCCESS after updated runtime tests and full source/config/collector checks.
-- [ ] LLVM build #278 (`51332779452`): IN PROGRESS at latest poll; old Clang/LLVM purge passed, host dependencies installing.
-- [ ] Preboot gate #21 (`51332997627`): QUEUED at latest poll.
-- [ ] Runtime boot-to-HOME #6 (`51332997513`): IN PROGRESS; collector/parser regression step pending. The prior #5 run passed updated validator tests but correctly BLOCKED because no physical runtime evidence directory exists.
+- [ ] LLVM build #278 (`51332779452`): IN PROGRESS at latest poll; old Clang/LLVM purge, dependency install, LLVM 23.1.8 install, compiler/AArch64 validation and cache restore passed; ARM64 config/preparation is running.
+- [ ] Preboot gate #21 (`51332997627`): IN PROGRESS at latest poll, installing host validation tools.
+- [x] Runtime boot-to-HOME #6 (`51332997513`): collector/parser regression tests passed; acceptance report is BLOCKED because no real device evidence directory exists. Artifact `17662897178` explicitly reports missing POCO F1 runtime evidence and `flash_approval=false`.
 - [x] Preboot gate #16 (`51332023790`): SUCCESS.
 - [ ] Preboot gate #17 (`51332029998`): PENDING at last poll.
 - [x] Boot/AVB source audit #54 (`51332030047`): SUCCESS for source and image-inspector checks only; not AVB signature validation.
