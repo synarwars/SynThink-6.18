@@ -102,3 +102,10 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [x] statx path hook is compiled and statically checked; it runs only when filename is non-NULL, before pathname resolution, and preserves adjusted dirfd/flags for the downstream statx path.
 - [ ] AArch32 legacy fstat (compat_sys_newfstat, struct compat_stat) remains open for a dedicated layout-aware return hook; native newfstat and stat64 handlers must not be reused by pointer cast.
 - [ ] statx and all BakaSU behavior remain untested on the physical device.
+
+
+## statx checker hardening (2026-12-23)
+
+- [x] Extended the regression checker to verify that statx snapshots its flags, calls the path hook before getname_maybe_null(), and forwards adjusted dirfd/flags to do_statx().
+- [x] Added a separate assertion for the fd-only statx branch, which must remain available when filename is NULL.
+- [ ] CI validation for checker commit 799570022fc9fb8628d8a03883ddecc9cab37dad is pending.
