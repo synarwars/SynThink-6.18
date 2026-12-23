@@ -837,3 +837,19 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Device runtime behavior, boot-image/DTBO packaging, display/touch and BakaSU manager/root validation remain untested.
 
 - [x] CI #82 live progress update: BakaSU Manual Hook/compat audit step passed, complete purge of preinstalled Clang/LLVM passed, and kernel dependency installation passed. Official LLVM 23.1.8 download/install is in progress; config/build/artifact stages have not run yet.
+
+
+## CI #82 — AArch32 stat/exec audit and clean build (2026-12-23)
+
+- [x] CI #82 (run 51203287927, commit 33e5037de59703378786400582062b0177ad5070) completed successfully; all 10 workflow steps passed, including the expanded BakaSU source audit, purge of preinstalled Clang/LLVM, kernel dependency installation, official LLVM 23.1.8 install/identity checks, ARM64 configuration assertions, full Image.gz dtbs build, and artifact publication.
+- [x] The expanded checker now passes its source-level assertions for AArch32 compat stat wrappers, compat execve/execveat convergence into do_execveat_common(), and setresuid16/setresuid32 routing, in addition to legacy access() and the existing Manual Hook families.
+- [x] Downloaded artifact 17608663271 (17,442,439 bytes; archive SHA-256 01bdd63fa7238d73fc43e7aa5b02e758bab18738dca2b7c667fc8d20a33d3e4b). Independently recalculated all five payload hashes; all match synthink-manifest/BUILD-MANIFEST.txt:
+  - Image.gz: d366f8cae780a47a1e34155224255459c41788e75823bbbef9334ea1c427007a
+  - EBBG DTB: 64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488
+  - Tianma DTB: 9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3
+  - .config: 6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0
+  - System.map: 9b85a65d60f454b23b8ece7d02fe477f5e683c76cc9934f64eeba902a2aff730
+- [ ] AArch32 legacy fstat syscall 108 still uses compat_sys_newfstat and struct compat_stat; dedicated BakaSU return-hook semantics need review. Do not cast it to native/stat64 handlers without a correct layout-aware implementation.
+- [ ] Review statx path rewriting and remaining compat edge cases; current checker passing is source-level validation, not runtime ABI proof.
+- [ ] Boot image header/DTB/DTBO placement, AVB/vbmeta and recovery package remain unresolved; artifact is kernel payload + DTBs, not a flashable boot image or recovery ZIP.
+- [ ] Physical POCO F1 boot, Tianma/EBBG display, NVT/FTS touch, suspend/resume, and BakaSU manager/root tests remain pending.
