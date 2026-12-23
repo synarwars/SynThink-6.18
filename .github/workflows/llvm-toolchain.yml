@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/llvm-toolchain.yml"
       - ".github/workflows/beryllium-artifact-acceptance.yml"
+      - ".github/workflows/beryllium-recovery-zips.yml"
       - ".github/workflows/beryllium-panel-flash-zips.yml"
       - ".github/workflows/beryllium-flashable-zips.yml"
       - "device/beryllium/anykernel/**"
