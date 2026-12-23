@@ -189,3 +189,14 @@ Working branch for isolated GPU experiment: `kgsl-port-experiment`
 - [x] Manually inspected `.config` from previous successful artifact `17646127634`; all 18 additional options were enabled.
 - [x] Run `51294471257` completed with both build and stricter artifact gate successful; report artifact `17647130396`, kernel artifact `17646640578`.
 - [ ] Configuration checks remain static; they do not prove first-stage init mounts the actual ROM partitions or that the phone reaches bootanimation/HOME.
+
+
+## KGSL branch consolidation update — 2026-12-23
+
+- [x] The KGSL compile/link candidate and pinned Qualcomm KGSL source are now on `main`; the dedicated main workflow completed successfully in run `51302352115` (commit tested: `932e2987c8675783cb6ffb81e25c26b0deca3137`).
+- [x] The main workflow passed source preparation, regression tests, LLVM setup, configuration, ARM64 Image.gz/DTB build, KGSL archive verification, vmlinux link verification, built-in `msm.skip_gpu` metadata verification and artifact upload.
+- [x] Boot-chain audit, runtime acceptance and recovery-evidence workflows/tools are already present on main. Stock-evidence workflow now targets main.
+- [x] Branch-only source audit review found the v2 `audit_kgsl_candidate.py` was obsolete: it explicitly expected KGSL not to be linked in-tree. It was not retained; the integrated archive/link verifiers are the authoritative checks.
+- [x] Existing main boot-chain manifest and progress/readiness documents already contain the evidence and historical CI results; no duplicate or stale copies were imported.
+- [ ] CI success is compile/link evidence only. It does not prove the POCO F1 passed the splash, Android bootanimation or HOME.
+- [ ] The KGSL branch refs remain present pending deletion through GitHub branch controls; the current GitHub integration available here can inspect and update files/refs but does not expose a branch-delete action.
