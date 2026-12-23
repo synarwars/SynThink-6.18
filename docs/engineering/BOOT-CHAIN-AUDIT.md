@@ -385,3 +385,17 @@ This gate is independent of Binder, storage, panel, touch and BakaSU checks: all
 - [ ] Even a passing KGSL compile test does not establish bootability: GPU-node ownership, firmware loading, vendor KGSL ioctl/sysfs ABI, OPP/power/interconnect, HWC/gralloc and SurfaceFlinger remain unverified.
 - [ ] Keep boot packaging blocked. Do not use standalone Image.gz/DTBs or generate a flashable ZIP from compile-only artifacts. The supplied known-good boot image must remain the reference input for exact header/ramdisk/cmdline inspection; do not ask the user to resend it.
 - [ ] No 6.18 physical boot has been demonstrated. POCO splash → Android bootanimation → launcher/home remains the required device-level acceptance test, not something CI can certify.
+
+
+## Superseding GPU build / boot gate — CI #182 (2026-12-23)
+
+This section supersedes older pending statements above that CI #156/#154 or the empty KGSL archive are still the current compile gate.
+
+- [x] The isolated `kgsl-port-experiment` has since passed combined KGSL + DRM MSM compilation/link in CI #180 and #181; CI #182 (run `51280960683`, commit `35037888754491842dcf6abb944e58dcc960a981`) also completed successfully.
+- [x] CI #182 produced `Image.gz`, EBBG and Tianma DTBs, `.config`, `System.map` and manifest. Artifact ID `17640172953`; SHA-256 `08683be002d189682a84723fe428b6a51ee64bcb3a0ff6d455446522f02d47eb`. This is a build artifact, not a boot.img or flashable ZIP.
+- [x] Source-level regression test for DRM Adreno skip and independent MDP component registration passed. It does not demonstrate actual boot-parameter parsing, GPU node ownership, DPU/DSI runtime binding, KGSL probe, firmware load or Android composition.
+- [ ] Earlier CI #149/#156 empty-archive notes are historical diagnostics, not the current state. Do not use them as evidence that the present experiment still has an empty archive.
+- [ ] Keep KGSL changes isolated on `kgsl-port-experiment`; no merge to `main` until the vendor KGSL ABI/HAL, GMU/ZAP firmware, OPP/power/interconnect, and DRM DPU/DSI coexistence are validated.
+- [ ] Original boot/DTBO/AVB evidence remains unavailable for direct inspection in this execution. Preserve all prior user-supplied device facts, but do not infer missing boot header, ramdisk, bootconfig, selected DTBO or AVB details.
+- [ ] Boot packaging remains blocked. Do not flash `Image.gz` or either standalone DTB. No physical 6.18 boot has been demonstrated.
+- [ ] Device acceptance remains: POCO splash → Android bootanimation → launcher/home, with display/backlight/touch, storage/Binder, SELinux and vendor graphics composition working. A splash-only or rebooting device is a failed test.
