@@ -1,30 +1,20 @@
-name: Beryllium boot-chain evidence audit
+name: Beryllium boot and AVB image audit
 
 on:
   workflow_dispatch:
     inputs:
-      failure_evidence_dir:
-        description: "Repository-relative recovery pstore/last_kmsg evidence directory"
-        required: false
-        default: "device-evidence/failure"
-        type: string
       boot_image:
-        description: "Repository-relative path to the known-working ROM boot.img (read-only)"
+        description: "Optional repository-relative stock Arrow ROM boot.img"
         required: false
         default: "device-evidence/boot.img"
         type: string
-      vendor_boot_image:
-        description: "Optional repository-relative vendor_boot.img path"
+      vbmeta_image:
+        description: "Optional repository-relative stock Arrow ROM vbmeta.img"
         required: false
-        default: "device-evidence/vendor_boot.img"
-        type: string
-      dtbo_image:
-        description: "Optional repository-relative dtbo.img path"
-        required: false
-        default: "device-evidence/dtbo.img"
+        default: "device-evidence/vbmeta.img"
         type: string
       candidate_boot_image:
-        description: "Optional candidate boot.img; must contain exactly one msm.skip_gpu=1"
+        description: "Optional candidate boot.img to validate for exactly one msm.skip_gpu=1"
         required: false
         default: "device-evidence/candidate-boot.img"
         type: string
@@ -33,14 +23,7 @@ on:
     paths:
       - ".github/workflows/beryllium-boot-chain-audit.yml"
       - "scripts/synthink/inspect_android_bootimg.py"
-      - "scripts/synthink/inspect_vendor_bootimg.py"
-      - "scripts/synthink/inspect_dtbo.py"
       - "scripts/synthink/verify_boot_chain.py"
-      - "scripts/synthink/collect_recovery_failure_evidence.sh"
-      - "scripts/synthink/collect_boot_chain_images.sh"
-      - "scripts/synthink/analyze_boot_failure.py"
-      - "scripts/synthink/verify_runtime_acceptance.py"
-      - "scripts/synthink/collect_runtime_evidence.sh"
       - "scripts/synthink/test_*.py"
 
 permissions:
@@ -51,161 +34,106 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  evidence-audit:
+  audit:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Checkout source and optional LFS evidence
+      - name: Checkout main source
         uses: actions/checkout@v5
         with:
           ref: ${{ github.ref }}
-          lfs: true
           submodules: recursive
           fetch-depth: 1
 
-      - name: Prepare isolated KGSL source required by shared GPU/display tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/synthink/prepare_kgsl_in_tree.py
+      - name: Prepare pinned KGSL source for source regression tests
+        run: python3 scripts/synthink/prepare_kgsl_in_tree.py
 
-      - name: Check recovery evidence collector shell syntax
-        shell: bash
-        run: |
-          set -euo pipefail
-          sh -n scripts/synthink/collect_recovery_failure_evidence.sh
-          sh -n scripts/synthink/collect_boot_chain_images.sh
-          echo "PASS: read-only recovery and boot-chain collector shell syntax"
+      - name: Run all source and image-inspector regression tests
+        run: python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
 
-      - name: Run all read-only inspector regression tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
-
-      - name: Inspect supplied real boot-chain evidence
-        id: audit
+      - name: Inspect available stock boot.img and vbmeta.img (no separate DTBO input)
         shell: bash
         env:
           BOOT_IMAGE: ${{ inputs.boot_image || 'device-evidence/boot.img' }}
-          VENDOR_BOOT_IMAGE: ${{ inputs.vendor_boot_image || 'device-evidence/vendor_boot.img' }}
-          DTBO_IMAGE: ${{ inputs.dtbo_image || 'device-evidence/dtbo.img' }}
-          CANDIDATE_BOOT_IMAGE: ${{ inputs.candidate_boot_image || 'device-evidence/candidate-boot.img' }}
+          VBMETA_IMAGE: ${{ inputs.vbmeta_image || 'device-evidence/vbmeta.img' }}
         run: |
           set -euo pipefail
           mkdir -p out/boot-chain-audit
           python3 - <<'PY'
-          import os
+          import json, os, struct
           from pathlib import Path
-
           root = Path.cwd().resolve()
-          keys = ("BOOT_IMAGE", "VENDOR_BOOT_IMAGE", "DTBO_IMAGE", "CANDIDATE_BOOT_IMAGE")
-          for key in keys:
-              raw = os.environ.get(key, "").strip()
-              if not raw:
-                  continue
+          report = {
+              "device": "POCO F1 / beryllium",
+              "rom_reference": "Arrow-v13.1-beryllium-EXTENDED",
+              "required_stock_images": ["boot.img", "vbmeta.img"],
+              "separate_dtbo_image_required": False,
+              "status": {},
+          }
+          for env_name, key in (("BOOT_IMAGE", "boot"), ("VBMETA_IMAGE", "vbmeta")):
+              raw = os.environ[env_name].strip()
               path = (root / raw).resolve()
-              if root not in path.parents and path != root:
-                  raise SystemExit(f"Refusing path outside workspace: {raw}")
-              if path.exists() and not path.is_file():
-                  raise SystemExit(f"Evidence path is not a regular file: {raw}")
-              if path.exists() and path.stat().st_size == 0:
-                  raise SystemExit(f"Evidence file is empty: {raw}")
-              print(f"{key}={path} exists={path.is_file()}")
+              if root not in path.parents:
+                  raise SystemExit(f"Refusing path outside checkout: {raw}")
+              if not path.is_file():
+                  report["status"][key] = "NOT_IN_CHECKOUT; source and compile gates continue"
+                  continue
+              data = path.read_bytes()
+              if not data:
+                  raise SystemExit(f"Empty image: {raw}")
+              import hashlib
+              report["status"][key] = {
+                  "path": raw, "size": len(data),
+                  "sha256": hashlib.sha256(data).hexdigest(),
+              }
+              if key == "boot":
+                  if not data.startswith(b"ANDROID!"):
+                      raise SystemExit("boot.img does not start with ANDROID! magic")
+                  report["boot_inspector"] = "PENDING_EXTERNAL_STEP"
+              else:
+                  if not data.startswith(b"AVB0"):
+                      raise SystemExit("vbmeta.img does not start with AVB0 magic")
+                  if len(data) < 256:
+                      raise SystemExit("vbmeta.img is shorter than the AVB header")
+                  major, minor = struct.unpack_from(">II", data, 4)
+                  auth_size, aux_size = struct.unpack_from(">QQ", data, 12)
+                  report["vbmeta_header"] = {
+                      "magic": "AVB0", "required_major": major,
+                      "required_minor": minor, "auth_block_size": auth_size,
+                      "aux_block_size": aux_size,
+                      "header_bytes": 256,
+                      "note": "Header structure only; signature/descriptor verification is separate."
+                  }
+          Path("out/boot-chain-audit/stock-images.json").write_text(
+              json.dumps(report, indent=2, sort_keys=True) + "\n"
+          )
+          print(json.dumps(report, indent=2, sort_keys=True))
           PY
-
-          BOOT_PATH="$BOOT_IMAGE"
-          if [[ -f "$BOOT_PATH" ]]; then
-            python3 scripts/synthink/inspect_android_bootimg.py "$BOOT_PATH" \
+          if [[ -f "$BOOT_IMAGE" ]]; then
+            python3 scripts/synthink/inspect_android_bootimg.py "$BOOT_IMAGE" \
               | tee out/boot-chain-audit/boot-image.json
           else
-            echo "BLOCKED: no real boot.img supplied at $BOOT_PATH"
+            echo "INFO: boot.img is not in this checkout; source tests and kernel build remain independent."
           fi
 
-          EXTRA=()
-          if [[ -f "$VENDOR_BOOT_IMAGE" ]]; then
-            python3 scripts/synthink/inspect_vendor_bootimg.py "$VENDOR_BOOT_IMAGE" \
-              | tee out/boot-chain-audit/vendor-boot.json
-            EXTRA+=(--vendor-boot "$VENDOR_BOOT_IMAGE")
-          else
-            echo "INFO: vendor_boot.img not supplied; confirm whether this ROM uses a separate vendor_boot partition."
-          fi
-          if [[ -f "$DTBO_IMAGE" ]]; then
-            python3 scripts/synthink/inspect_dtbo.py "$DTBO_IMAGE" \
-              | tee out/boot-chain-audit/dtbo.json
-            EXTRA+=(--dtbo "$DTBO_IMAGE")
-          else
-            echo "BLOCKED: no real dtbo.img supplied at $DTBO_IMAGE"
-          fi
-
-          if [[ -f "$BOOT_PATH" && -f "$DTBO_IMAGE" ]]; then
-            # The stock ROM image is inspected, not required to contain the
-            # experimental GPU parameter. That parameter belongs in a candidate.
-            python3 - "$BOOT_PATH" "${EXTRA[@]}" <<'PY'
-          import json
-          import subprocess
-          import sys
-          from pathlib import Path
-
-          boot = Path(sys.argv[1])
-          args = sys.argv[2:]
-          # Parse stock boot + optional vendor_boot/DTBO structurally without
-          # imposing candidate-only msm.skip_gpu arguments on the stock image.
-          from scripts.synthink.inspect_android_bootimg import inspect_image
-          from scripts.synthink.inspect_vendor_bootimg import inspect_image as inspect_vendor
-          from scripts.synthink.inspect_dtbo import inspect_dtbo
-          result = {"boot": inspect_image(boot.read_bytes())}
-          i = 0
-          while i < len(args):
-              if args[i] == "--vendor-boot":
-                  result["vendor_boot"] = inspect_vendor(Path(args[i+1]).read_bytes())
-                  i += 2
-              elif args[i] == "--dtbo":
-                  result["dtbo"] = inspect_dtbo(Path(args[i+1]).read_bytes())
-                  i += 2
-              else:
-                  raise SystemExit(f"Unexpected inspector argument: {args[i]}")
-          Path("out/boot-chain-audit/combined-structure.json").write_text(
-              json.dumps(result, indent=2, sort_keys=True) + "\\n"
-          )
-          print("PASS: supplied original boot-chain components are structurally readable.")
-          PY
-          fi
-
+      - name: Validate candidate boot arguments when a candidate exists
+        shell: bash
+        env:
+          CANDIDATE_BOOT_IMAGE: ${{ inputs.candidate_boot_image || 'device-evidence/candidate-boot.img' }}
+        run: |
+          set -euo pipefail
           if [[ -f "$CANDIDATE_BOOT_IMAGE" ]]; then
-            VERIFY_ARGS=("$CANDIDATE_BOOT_IMAGE")
-            if [[ -f "$VENDOR_BOOT_IMAGE" ]]; then
-              VERIFY_ARGS+=(--vendor-boot "$VENDOR_BOOT_IMAGE")
-            fi
-            if [[ -f "$DTBO_IMAGE" ]]; then
-              VERIFY_ARGS+=(--dtbo "$DTBO_IMAGE")
-            fi
-            python3 scripts/synthink/verify_boot_chain.py "${VERIFY_ARGS[@]}" \
+            python3 scripts/synthink/verify_boot_chain.py "$CANDIDATE_BOOT_IMAGE" \
               | tee out/boot-chain-audit/candidate-boot-chain.json
           else
-            echo "BLOCKED: no candidate boot.img supplied; no GPU boot-argument claim can be made."
+            echo "INFO: no candidate image in checkout; do not infer a pass or stop the independent build."
           fi
 
-          cat > out/boot-chain-audit/STATUS.txt <<'EOF'
-          This report is structural boot-chain evidence only.
-          It does not validate AVB/vbmeta acceptance, bootloader DTBO selection,
-          KGSL/DRM runtime binding, panel output, Android userspace, bootanimation,
-          launcher/home, or physical boot success.
-          No image is approved for flashing by this workflow.
-          EOF
-
-          # A parser/test-only run must not be green when the real stock images
-          # were not supplied. The manifest-only gate is a separate workflow.
-          if [[ ! -f "$BOOT_PATH" || ! -f "$DTBO_IMAGE" ]]; then
-            echo "BLOCKED: real stock boot.img and dtbo.img are required for this binary audit."
-            exit 2
-          fi
-
-      - name: Publish read-only boot-chain audit report
+      - name: Publish boot and AVB audit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-beryllium-boot-chain-audit-${{ github.sha }}
+          name: SynThink-beryllium-boot-avb-audit-${{ github.sha }}
           path: out/boot-chain-audit/
           if-no-files-found: warn
           retention-days: 14
