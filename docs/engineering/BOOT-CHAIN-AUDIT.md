@@ -228,3 +228,17 @@ This section supersedes the earlier entries above that say CI #107 is pending, r
 
 - [x] CI #113 source-validation step passed on commit `433dd1619cc9851c0fb43bbbc22e1e7a61368603`, including the corrected vendor_boot NUL-string test, all boot-image and DTBO synthetic tests, and BakaSU/Novatek source invariants.
 - [ ] CI #113 has not yet completed LLVM setup, kernel link, compiled-DTB checks or artifact publication; full-build result remains pending.
+
+
+## CI #113 parser/build handoff correction (2026-12-23)
+
+This entry supersedes the earlier lines in this file that describe CI #113 as running or awaiting LLVM/build completion.
+
+- [x] CI #113 / run `51221947039` completed successfully on `433dd1619cc9851c0fb43bbbc22e1e7a61368603`; all ten workflow steps passed.
+- [x] Android boot-image v0-v4, vendor_boot v3/v4 and DTBO v0-v2 synthetic parser suites passed in the source-validation stage.
+- [x] The full Linux 6.18.70 build, Image.gz, both Beryllium DTBs and manifest publication passed.
+- [x] Artifact `17615677838` downloaded; archive SHA-256 `5d99768191436fb3de1de4f6569d500e5c634f169a2c6dadec38b64aaed53c3b`. All five payload hashes independently match the embedded manifest.
+- [ ] No real POCO F1 boot.img, vendor_boot or DTBO bytes have been parsed in this work session. Synthetic fixtures do not establish the device's actual header version, component offsets, ramdisk format, cmdline, bootconfig or overlay selection.
+- [ ] Before packaging: inspect the actual boot image, ramdisk contents and fstab/init; inspect the actual DTBO image and match overlay board IDs/revisions against the compiled panel DTBs; inspect AVB/vbmeta and boot partition constraints.
+- [ ] Device partition facts previously collected indicate legacy static partitions and no super partition; no modern vendor_boot partition has been established. Do not create a vendor_boot image based only on the generic parser.
+- [ ] Boot.img reconstruction, recovery ZIP, physical boot/display/touch/suspend-wake and BakaSU runtime tests remain blocked on direct device-image/runtime evidence. Do not flash raw CI artifacts.
