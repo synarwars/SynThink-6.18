@@ -419,3 +419,12 @@ Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above
 - [x] Kept NVT and FTS matrix jobs parallel and independent; the change does not merge their configs or artifacts.
 - [ ] Verify the next run starts on the latest `main` revision and that the top-level DTB target succeeds.
 - [ ] Compare elapsed time and ccache statistics against the previous 30+ minute runs before recording a measured speed improvement.
+
+## 2026-12-23 — Correct Kbuild individual-DTB pattern target
+
+- [x] Inspected the kernel top-level Makefile DTB pattern rule: `%.dtb` itself prepends `arch/arm64/boot/dts/` before delegating to the DTB tree.
+- [x] Confirmed CI #36 FTS failure: `Image.gz` built successfully, but passing `arch/arm64/boot/dts/qcom/<board>.dtb` duplicated the source-tree prefix under `O=out` and produced a nonexistent nested target.
+- [x] Corrected the workflow to pass only `qcom/<board>.dtb` to the top-level pattern rule. Output validation still checks the expected `out/arch/arm64/boot/dts/qcom/<board>.dtb`. Commit: `00c3f8e441586196ec5322ec079d7d6f7b73bb53`.
+- [ ] Verify the new CI build compiles both selected DTBs, validates root and touch-node properties, creates `Image.gz-dtb`, packages ZIPs and uploads artifacts.
+- [ ] Measure build elapsed time and ccache hit rate after both panel jobs complete.
+- [ ] Physical boot acceptance remains pending: POCO splash must progress to bootanimation completion and HOME; CI alone cannot establish this.
