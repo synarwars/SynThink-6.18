@@ -331,3 +331,8 @@ CI run `51251141053` passed source preparation and entered compilation. Several 
 The Beryllium SDM845 DTS enables a single `&gpu` node with compatible `qcom,adreno-630.2` and the zap-shader child. Qualcomm KGSL's platform probe supports the standard `qcom,adreno` binding; DRM MSM also contains Adreno GPU support, while DRM MSM supplies the DPU/MDSS/DSI display path. This creates a driver-ownership gate that cannot be solved by simply disabling the whole DRM_MSM driver, because that risks removing the display pipeline needed to reach bootanimation and launcher. The port must identify a supported separation of display/KMS and GPU ownership, or use a compatible downstream architecture, before enabling KGSL on this node. No DT status/compatible change is made until that design is validated.
 
 CI `51254717774` passed the corrected const UBWC field transformation and device/source invariants; compiler cleanup is still in progress. This is not yet a successful kernel build.
+
+
+## 2026-12-23 — Latest KGSL compile follow-up
+- CI #51254717774 reached KGSL compilation and found the Linux 6.18 CoreSight callback API change. The isolated experiment branch now adapts the pinned source callback via commit `176feeec5117313597b00110282c58feba9cfece`; CI #51257060386 is the validation run.
+- This is recorded for traceability only. Do not merge KGSL yet: Adreno-vs-DRM MSM ownership, firmware handoff, linked-symbol validation, and physical Beryllium boot remain open gates.
