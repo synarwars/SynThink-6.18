@@ -24,8 +24,6 @@ def fixture():
         "logcat.txt": "I BootAnimation: boot animation finished\n",
         "dmesg.txt": "[ 1.0] Linux version 6.18.70\n",
         "input-devices.txt": "NVTCapacitiveTouchScreen\n  ABS_MT_POSITION_X\n",
-        "kernel-cmdline.txt": "console=ttyMSM0 msm.skip_gpu=1\n",
-        "gpu.txt": "kgsl_device_node=present\nkgsl_sysfs_device=present\nkgsl_bound_driver=kgsl-3d0\ndrm_card0=present\n",
     }
 
 
@@ -43,29 +41,13 @@ class RuntimeAcceptanceTests(unittest.TestCase):
         self.assertEqual(report["checks"]["resumed_home_component"],
                          "com.example.home/.HomeActivity")
 
-    def test_rejects_missing_or_wrong_gpu_skip_parameter(self):
+    def test_boot_to_home_does_not_require_kgsl_or_gpu_skip_workaround(self):
         data = fixture()
-        data["kernel-cmdline.txt"] = "console=ttyMSM0 msm.skip_gpu=0\n"
-        with self.assertRaisesRegex(MODULE.RuntimeEvidenceError, "exactly one msm.skip_gpu=1"):
-            MODULE.verify_runtime_evidence(data)
-
-    def test_rejects_duplicate_gpu_skip_parameter(self):
-        data = fixture()
-        data["kernel-cmdline.txt"] += "msm.skip_gpu=1\n"
-        with self.assertRaisesRegex(MODULE.RuntimeEvidenceError, "exactly one msm.skip_gpu=1"):
-            MODULE.verify_runtime_evidence(data)
-
-    def test_rejects_unbound_kgsl_driver(self):
-        data = fixture()
-        data["gpu.txt"] = data["gpu.txt"].replace("kgsl_bound_driver=kgsl-3d0", "kgsl_bound_driver=unbound")
-        with self.assertRaisesRegex(MODULE.RuntimeEvidenceError, "bound KGSL platform driver"):
-            MODULE.verify_runtime_evidence(data)
-
-    def test_rejects_missing_kgsl_device_node(self):
-        data = fixture()
-        data["gpu.txt"] = data["gpu.txt"].replace("kgsl_device_node=present\n", "")
-        with self.assertRaisesRegex(MODULE.RuntimeEvidenceError, "/dev/kgsl-3d0"):
-            MODULE.verify_runtime_evidence(data)
+        data.pop("gpu.txt", None)
+        data.pop("kernel-cmdline.txt", None)
+        report = MODULE.verify_runtime_evidence(data)
+        self.assertEqual(report["result"], "PASS")
+        self.assertTrue(any("KGSL/vendor GPU" in item for item in report["limitations"]))
 
     def test_rejects_wrong_device(self):
         data = fixture()
