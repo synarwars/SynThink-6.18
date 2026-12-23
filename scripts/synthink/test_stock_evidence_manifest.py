@@ -22,6 +22,17 @@ class StockEvidenceManifestTests(unittest.TestCase):
         self.assertTrue(any("bootanimation" in item for item in report["blockers"]))
         self.assertTrue(any("launcher/home" in item for item in report["blockers"]))
 
+
+    def test_boot_and_vbmeta_only_package_does_not_require_separate_dtbo(self):
+        data = copy.deepcopy(self.data)
+        data["partitions"].pop("dtbo", None)
+        data["images"].pop("dtbo", None)
+        report = validate_manifest(data)
+        self.assertEqual(report["manifest_schema"], "PASS")
+        self.assertEqual(report["dtbo_metadata"], "NOT_REQUIRED_AS_SEPARATE_ROM_IMAGE")
+        self.assertFalse(report["flash_approved"])
+        self.assertTrue(any("AVB" in item for item in report["blockers"]))
+
     def test_rejects_wrong_device(self):
         bad = copy.deepcopy(self.data)
         bad["device"]["codename"] = "unknown"
