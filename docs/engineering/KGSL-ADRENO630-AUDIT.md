@@ -117,3 +117,23 @@ CI #132 (run `51229497789`, commit `7731682cd1506b98d0603a9395271f8ce1a84190`) p
 - [ ] Build-test the complete candidate and its upstream stubs/dependencies before enabling it in the Beryllium config.
 - [ ] Verify the exact ROM's KGSL ioctl/sysfs ABI and HWC/gralloc userspace before deciding whether KGSL or DRM MSM should own the GPU.
 - [ ] Boot-image packaging and physical tests remain blocked until the above compatibility and boot-chain checks are complete.
+
+## Pinned Qualcomm source candidate — integration feasibility review (2026-12-23)
+
+Candidate: `qualcomm-linux/kgsl`, branch `gfx-kernel.le.0.0`, commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`.
+
+- [x] Inspected the candidate tree: 264 tracked paths, including 184 C/header source files; it contains the KGSL core, Adreno A6xx/GMU code, ioctl, IOMMU, power-control, sysfs, devfreq and trace components.
+- [x] Candidate `Kconfig` defines `QCOM_KGSL`, depending on `ARCH_QCOM` and QFPROM NVMEM support, and selects `QCOM_MDT_LOADER`, `INTERVAL_TREE` and `TRACE_GPU_MEM`.
+- [x] Candidate `Kbuild` links the driver as `msm_kgsl.o` and includes its A6xx/GMU implementation, optional compat support, KGSL sysfs and the `msm-adreno-tz` governor source when the matching upstream governor is unavailable.
+- [x] Candidate `config/gki_k2c.conf` enables the `QCOM_KGSL_UPSTREAM` compatibility define and chooses `simple_ondemand` unless `QCOM_SCM_ADDON` is enabled. This default differs from the user's current ROM governor (`msm-adreno-tz`) and must be an explicit device decision, not silently inherited.
+- [x] The source's A630v2 firmware names align with the observed vendor filenames `a630_sqe.fw`, `a630_gmu.bin` and `a630_zap.mdt`.
+- [ ] The candidate is distributed as a Qualcomm graphics driver project and its documented build path is via the `meta-qcom` recipe. Direct in-tree Kconfig/Kbuild integration into upstream stable v6.18 has not been tested.
+- [ ] The `QCOM_KGSL_UPSTREAM` stubs, `downstream_dependencies` headers, SDM845 QFPROM support, interconnect/LLCC/IOMMU interfaces and 6.18 API conditionals must be reviewed and compiled in a controlled branch before merging.
+- [ ] Reconcile the upstream Beryllium DTS ZAP declaration (`qcom/sdm845/beryllium/a630_zap.mbn`) with the KGSL candidate's `a630_zap.mdt` firmware request and the actual vendor filesystem packaging. Do not rename or copy firmware based on filename similarity alone.
+- [ ] Keep `DRM_MSM` and KGSL GPU-node ownership mutually exclusive until an explicit resource-binding design proves coexistence is safe. The current working ROM exposing both `/dev/dri/card0` and `/dev/kgsl-3d0` does not prove two new drivers can bind the same DT GPU node.
+
+## Latest upstream-kernel CI evidence (2026-12-23)
+
+- [x] CI #132 (run `51229497789`, commit `7731682cd1506b98d0603a9395271f8ce1a84190`) completed successfully. LLVM 23.1.8 compiled and linked `vmlinux`, produced `Image.gz`, built both EBBG/Tianma DTBs, passed the compiled-DTB panel/touch validators and uploaded artifact `17621493087` (SHA-256 `ec8dd84e1b18559d3c142e263b23e55a158243cb9185a3e238936388fedc207b`).
+- [x] CI #132 validates the current non-KGSL upstream DRM MSM baseline only; the artifact contains Image.gz, two DTBs, `.config`, `System.map` and manifest. It is not a boot image or recovery ZIP and does not validate GPU/HAL or physical boot.
+- [ ] Add KGSL only in an isolated port branch, then require a separate full build and inspect final `.config`, symbol/link map, DTB binding and firmware requests before considering a merge.
