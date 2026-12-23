@@ -36,14 +36,31 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - panel_variant: NVT
-            dtb: sdm845-xiaomi-beryllium-tianma
-            touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
-            disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
-            touch_compatible: novatek,nt36672a-ts
-            root_compatible: xiaomi,beryllium-tianma
-            touch_address: "1"
-            panel_name: Tianma-NT36672A
+          - panel_variant: NVT-P0-V2
+            board_variant: p0-v2
+            dtb: sdm845-xiaomi-beryllium-p0-v2-tianma
+            board_id: "60"
+            msm_revision: "131072"
+          - panel_variant: NVT-P0-V21
+            board_variant: p0-v2.1
+            dtb: sdm845-xiaomi-beryllium-p0-v2.1-tianma
+            board_id: "60"
+            msm_revision: "131073"
+          - panel_variant: NVT-P1-V21
+            board_variant: p1-v2.1
+            dtb: sdm845-xiaomi-beryllium-p1-v2.1-tianma
+            board_id: "61"
+            msm_revision: "131073"
+          - panel_variant: NVT-P2-V21
+            board_variant: p2-v2.1
+            dtb: sdm845-xiaomi-beryllium-p2-v2.1-tianma
+            board_id: "62"
+            msm_revision: "131073"
+          - panel_variant: NVT-MP-V21
+            board_variant: mp-v2.1
+            dtb: sdm845-xiaomi-beryllium-mp-v2.1-tianma
+            board_id: "69"
+            msm_revision: "131073"
     env:
       LLVM_VERSION: "23.1.8"
       LLVM_ARCHIVE: "llvm-23.1.8-x86_64.tar.xz"
@@ -185,16 +202,21 @@ jobs:
         shell: bash
         env:
           DTB_PATH: out/arch/arm64/boot/dts/qcom/${{ matrix.dtb }}.dtb
-          TOUCH_COMPATIBLE: ${{ matrix.touch_compatible }}
-          ROOT_COMPATIBLE: ${{ matrix.root_compatible }}
-          TOUCH_ADDRESS: ${{ matrix.touch_address }}
+          TOUCH_COMPATIBLE: novatek,nt36672a-ts
+          ROOT_COMPATIBLE: xiaomi,beryllium-tianma
+          TOUCH_ADDRESS: "1"
           PANEL_VARIANT: ${{ matrix.panel_variant }}
+          BOARD_VARIANT: ${{ matrix.board_variant }}
+          EXPECTED_BOARD_ID: ${{ matrix.board_id }}
+          EXPECTED_MSM_REVISION: ${{ matrix.msm_revision }}
         run: |
           set -euo pipefail
           ROOT_COMPATIBLES="$(fdtget -t s "$DTB_PATH" / compatible)"
           printf '%s\n' "$ROOT_COMPATIBLES" | grep -Fq "$ROOT_COMPATIBLE"
           printf '%s\n' "$ROOT_COMPATIBLES" | grep -Fq "xiaomi,beryllium"
           printf '%s\n' "$ROOT_COMPATIBLES" | grep -Fq "qcom,sdm845"
+          test "$(fdtget -t u "$DTB_PATH" / qcom,board-id | awk '{print $1}')" = "$EXPECTED_BOARD_ID"
+          test "$(fdtget -t u "$DTB_PATH" / qcom,msm-id | awk '{print $2}')" = "$EXPECTED_MSM_REVISION"
           fdtget "$DTB_PATH" / qcom,board-id
           fdtget "$DTB_PATH" / qcom,msm-id
           NODE="$(python3 - "$DTB_PATH" "$TOUCH_COMPATIBLE" <<'PY'
@@ -231,6 +253,7 @@ jobs:
             --reference-boot device-evidence/boot-known-good.img \
             --reference-manifest device-evidence/stock-boot-chain-manifest.json \
             --candidate-dtb "$DTB_PATH" \
+            --variant "$BOARD_VARIANT" \
             --output "out/dtb-identity/$PANEL_VARIANT.json"
           if fdtget -p "$DTB_PATH" "$NODE" | grep -qx status; then
             test "$(fdtget -t s "$DTB_PATH" "$NODE" status)" = "okay"
