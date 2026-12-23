@@ -38,6 +38,8 @@ jobs:
         run: |
           set -euo pipefail
           make ARCH=arm64 LLVM=1 defconfig
+          scripts/config --file .config --enable ARCH_QCOM
+          make ARCH=arm64 LLVM=1 olddefconfig
           grep -qx 'CONFIG_ARCH_QCOM=y' .config
 
       - name: Compile all five Beryllium Tianma DTBs
@@ -69,8 +71,35 @@ jobs:
             test "$actual_msm" = "$msm $revision"
             fdtget -t s "$file" / compatible | grep -Fq 'xiaomi,beryllium-tianma'
             fdtget -t s "$file" / compatible | grep -Fq 'qcom,sdm845'
-            # Confirm the NVT touchscreen node exists in each compiled tree.
-            fdtget -l "$file" /soc 2>/dev/null | grep -q . || true
+            # Verify the actual NVT touchscreen node and its panel geometry.
+            python3 - "$file" <<'PY'
+          import subprocess, sys
+          dtb = sys.argv[1]
+          def children(node):
+              result = subprocess.run(["fdtget", "-l", dtb, node], text=True, capture_output=True)
+              return result.stdout.splitlines() if result.returncode == 0 else []
+          def walk(node="/"):
+              for child in children(node):
+                  path = (node.rstrip("/") + "/" + child) or "/"
+                  prop = subprocess.run(["fdtget", "-t", "s", dtb, path, "compatible"],
+                                        text=True, capture_output=True)
+                  if prop.returncode == 0 and "novatek,nt36672a-ts" in prop.stdout.split():
+                      return path
+                  found = walk(path)
+                  if found:
+                      return found
+              return None
+          node = walk()
+          if not node:
+              raise SystemExit("missing Novatek NT36672A touchscreen node")
+          for prop, expected_value in (("reg", "1"), ("touchscreen-size-x", "1080"),
+                                       ("touchscreen-size-y", "2246")):
+              value = subprocess.check_output(["fdtget", "-t", "u", dtb, node, prop],
+                                               text=True).strip()
+              if value != expected_value:
+                  raise SystemExit(f"{node}: {prop}={value}, expected {expected_value}")
+          print(f"PASS touchscreen node {node}")
+          PY
             echo "PASS ${targets[$i]} board-id=$actual_board msm-id=$actual_msm"
             cp "$file" "out-dtb-audit/$(basename "$file")"
           done
