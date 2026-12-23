@@ -1802,3 +1802,10 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [x] Removed the conflicting `a630_zap.mbn` override from the common Beryllium DTS on `kgsl-port-experiment` only (commit `9f197cc6bdcc891cd0b202cc3b579dc48f9323d6`); this lets KGSL use its A630v2 default filename.
 - [ ] CI #181 is running to rebuild and validate the changed DTS and kernel artifact.
 - [ ] Runtime firmware/GMU, GPU ownership and display DPU/DSI behavior remain untested. No flashable boot image or physical bootanimation/home evidence; do not flash the experiment.
+
+
+## 2026-12-23 — Added GPU/display split source regression tests
+
+- [x] Added static regression tests on `kgsl-port-experiment` to verify the DRM Adreno skip gate, independent MDP component discovery, DPU/DSI default enablement, and KGSL legacy GPU-node match. The test is part of the existing unittest discovery in CI.
+- [ ] CI must confirm the new tests and full build pass.
+- [ ] Static source checks do not prove runtime GPU ownership or display/boot. No flashable image or physical bootanimation/homescreen result yet.
