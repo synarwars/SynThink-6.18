@@ -295,3 +295,12 @@ Keep production KGSL disabled until runtime single-owner and vendor-stack checks
 - [ ] There is also a boot-image fingerprint discrepancy in the records: prior supplied-image notes record SHA256 prefix `535ff601dc3c...`, while the checked-in manifest lists `daeabf584cbb...`. They must not be treated as the same image until independently reconciled. No binary is available in the current repository checkout to resolve this.
 - [ ] DTBO dump is recorded as all-zero/structurally invalid; bootloader DTBO selection remains unknown.
 - [ ] AVB signature verification, candidate boot repack, GPU/HAL runtime, and physical logo -> bootanimation -> HOME remain unverified. Flash approval remains false.
+
+
+## Compiled DTB binary inspection — build #270 artifact
+
+- [x] Downloaded and inspected the exact LLVM build #270 artifact (`17659606687`); the artifact acceptance workflow #23 also passed.
+- [x] Independently parsed the compiled Tianma DTB FDT root properties from the artifact: `qcom,board-id = [69, 0]`; `qcom,msm-id = [321, 131073]`.
+- [x] Compared these exact compiled values with the recorded prior device diagnostics: board-id `[1157627904, 0]`; msm-id `[1090584576, 16777728]`. Both root properties differ.
+- [ ] Resolve the legacy-vs-upstream ID encoding and actual Qualcomm bootloader DTB matching semantics before selecting or packaging this DTB. Do not treat matching model/compatible strings or panel DTB compilation as proof of bootloader selection.
+- [ ] Build #270's initial DTB audit report was `BLOCKED_REFERENCE_MISSING`; it did not compare IDs. The corrected workflow now uses the separately labelled recorded identity manifest; await its next run after a successful LLVM build.
