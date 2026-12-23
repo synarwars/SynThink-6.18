@@ -1,6 +1,6 @@
 # POCO F1 device-driver audit — Linux 6.18.70
 
-Audit date: 2026-12-22
+Audit date: 2026-12-23
 Target: Xiaomi POCO F1 / beryllium / SDM845
 
 ## Display paths
@@ -67,3 +67,14 @@ The CI workflow was extended to inspect the compiled DTBs and assert:
 - both touch nodes report 1080x2246 dimensions and both pinctrl states.
 
 Workflow change: `ee2c72f63988eba5ce4f3a5f8d623e987d3acf1e`. The new checks are pending the next workflow run; source DTS and driver match tables were independently inspected. A successful DTB assertion still does not prove I2C probing, interrupt behavior, panel pairing, touch calibration, or gesture wake on hardware.
+
+
+## Expanded compiled-DTB wiring checks (2026-12-23)
+
+- [x] Source audit reconfirmed the EBBG panel and FocalTech FT8719 match table, and the Tianma panel and Novatek NT36672A match table. Both touchscreen drivers are built-in in the device config fragment.
+- [x] Added `scripts/synthink/check_beryllium_dtb.py` to validate both compiled DTBs after `make Image.gz dtbs`.
+- [x] The validator checks the Beryllium board-id/MSM-id, enabled panel node, panel regulator/backlight/reset properties, touchscreen compatible, I2C bus enabled state and address (EBBG 0x38, Tianma 0x01), IRQ/reset, touch regulator supplies, default/sleep pinctrl, 1080x2246 geometry, and that the touchscreen's `panel` phandle points to the exact panel node.
+- [x] CI workflow invokes the validator after the existing root-compatible and panel-compatible checks.
+- [ ] CI #96 (run `51210923188`) must complete the full build and execute the new validator; earlier runs #93-#95 were cancelled during rapid checker/workflow corrections and are not evidence.
+- [ ] This remains structural DTB validation. It does not validate panel command sequencing, I2C controller electrical behavior, touch firmware/IRQ operation, screen-on, calibration, suspend wake or DTBO selection on the phone.
+- [ ] The observed legacy Tianma runtime mode reported by the user (147160) still differs from the in-tree driver clock (161331 kHz). Do not alter timings based only on this discrepancy; reconcile against the actual bootloader-selected DTB/DTBO and runtime DRM mode before changing the mode.
