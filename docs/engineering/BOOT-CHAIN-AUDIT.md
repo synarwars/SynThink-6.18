@@ -260,3 +260,12 @@ This entry supersedes the earlier lines in this file that describe CI #113 as ru
 - [ ] CI #119/#120 must complete the generic `unittest discover` suite before this inspector is marked validated. #119 may be superseded by #120 after the final test edit.
 - [ ] LZ4/Zstandard and vendor-specific wrappers are not decoded by this parser; it reports those formats as unsupported. Actual POCO F1 ramdisk compression must be identified from the real boot image before choosing the next decoder.
 - [ ] This tool has not been run against the device's original boot image. Real ramdisk/fstab/init facts, boot reconstruction, DTBO/AVB, recovery ZIP and device runtime remain pending.
+
+
+## Boot payload and OS-version inspection enhancement (2026-12-23)
+
+- [x] Extended the read-only Android boot image inspector to identify common kernel/ramdisk payload signatures: gzip, LZ4 frame/legacy, XZ, Zstandard, raw ARM64 Image, ELF and cpio-newc. Detection is signature-only; it does not decompress or extract payloads.
+- [x] Added decoding of the packed Android boot header OS-version field for legacy v0-v2 and modern v3-v4 headers, retaining the raw integer alongside major/minor/patch/year/month fields.
+- [x] Added synthetic regression tests for gzip kernel + cpio-newc ramdisk identification and packed Android OS-version decoding.
+- [ ] Await CI for the new parser/test changes before treating the enhancement as validated.
+- [ ] This enhancement does not reveal the actual POCO F1 image format until the original known-good boot image is parsed. It does not inspect ramdisk contents, fstab/init, bootconfig, AVB/vbmeta or select DTBO overlays.
