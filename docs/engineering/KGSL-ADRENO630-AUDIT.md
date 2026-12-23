@@ -47,3 +47,21 @@ The Beryllium common DTS currently has an A630 ZAP firmware declaration in its r
 ## Current CI note
 
 CI #131 (run `51226458670`) was cancelled during ARM64 configuration/preparation. It did not publish a build artifact and provides no validation of the current source/configuration.
+
+
+## Official Qualcomm KGSL source candidate (2026-12-23)
+
+Repository inspected: https://github.com/qualcomm-linux/kgsl
+Branch: `gfx-kernel.le.0.0`
+Exact branch commit inspected: `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`
+
+- [x] Qualcomm's maintained KGSL source contains `QCOM_KGSL` Kconfig and the `msm_kgsl` driver build, including the A6xx GPU/GMU implementation.
+- [x] `adreno-gpulist.h` contains an explicit `adreno_gpu_core_a630v2` definition. It requests firmware names `a630_sqe.fw`, `a630_gmu.bin`, and `a630_zap.mdt`, matching the three corresponding firmware files observed in the user's vendor partition.
+- [x] The source contains kernel-version conditionals covering Linux 6.17/6.18-era API changes (including a 6.19 boundary in the mmap helper), making this a materially better port candidate than an old 4.9-only KGSL tree.
+- [x] The source's `config/gki_k2c.conf` enables `QCOM_KGSL_UPSTREAM`; its Kconfig describes this option as stubbing downstream dependencies for upstream-kernel compilation.
+- [ ] This source is not yet integrated into SynThink. Its Kbuild/Kconfig wiring, upstream stub completeness, SDM845 QFPROM/NVMEM dependencies, devfreq governor, firmware search paths, and Android KGSL ioctl/sysfs ABI still require a clean compile and review.
+- [ ] The Qualcomm branch's build documentation describes integration through the Qualcomm `meta-qcom` build recipe. Direct integration into this upstream stable kernel has not yet been proven.
+
+### Port decision
+
+Treat commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473` as the pinned source candidate for a controlled port experiment, not as an already compatible driver. Do not merge it into the device kernel config or claim KGSL support until the integration compiles, the SDM845 DT node binds, and the required Android userspace ABI is checked. Keep the existing upstream DRM MSM path separate; do not enable both drivers on the same GPU node without an explicit resource/ownership design.
