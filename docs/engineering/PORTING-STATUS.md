@@ -1490,3 +1490,10 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] Latest compile experiment CI #140 (`51236348005`, commit `d2a2239bd684352e3de53592bf455de77e14e314`) is pending/in progress at the time of this update. Await the preparation step and full kernel link result.
 - [ ] Even if the compile-only experiment succeeds, review unresolved symbols/warnings, final `.config`, module/built-in mode, GPU-node binding, OPP/voltage/bandwidth, ZAP firmware contract, vendor ABI, HWC and actual device boot. Do not produce or flash a release artifact from this branch.
 - [ ] Production `main` remains without KGSL source/config enablement. The last known-good main build is CI #132; no 6.18 physical boot has been proven to reach Android bootanimation or launcher.
+
+## CI #140 — KGSL preparation stage passed (2026-12-23)
+
+- [x] CI #140 (`51236348005`, commit `d2a2239bd684352e3de53592bf455de77e14e314`) completed checkout of the pinned Qualcomm submodule, passed `prepare_kgsl_in_tree.py`, and passed the existing BakaSU/device invariant test step.
+- [x] The earlier CI #137 failure was isolated to the preparation script's governor-string matcher; no kernel compilation had started in that failed run.
+- [ ] CI #140 is still running through LLVM purge/install and the full ARM64 configuration/build/link path. KGSL compile result is not yet available.
+- [ ] No runtime or boot-to-home claim. The branch is compile-only and explicitly not flashable while DRM MSM/KGSL GPU-node ownership, OPP/voltage, firmware ZAP naming and vendor ABI remain unresolved.
