@@ -45,7 +45,7 @@ def checked_region(name: str, offset: int, size: int, total: int) -> dict:
 
 
 def c_string(data: bytes) -> str:
-    return data.split(b"\\0", 1)[0].decode("utf-8", errors="replace")
+    return data.split(b"\0", 1)[0].decode("utf-8", errors="replace")
 
 
 def inspect_image(data: bytes) -> dict:
