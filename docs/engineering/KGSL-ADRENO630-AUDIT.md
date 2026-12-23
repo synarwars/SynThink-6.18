@@ -324,3 +324,10 @@ Follow-up: CI run `51250974852` stopped before compilation because the preparati
 ## Const-storage compatibility finding (2026-12-23)
 
 CI run `51251141053` passed source preparation and entered compilation. Several KGSL objects were compiled, but `adreno.c` failed when assigning the Linux 6.18 const UBWC config pointer into the upstream driver's mutable `void *ubwc_cfg_data` field. Source inspection shows this payload is only read in the pinned source. The isolated preparation script now changes the field to `const void *` and asserts the change. Retest `51254603349` is queued. This does not yet establish a successful KGSL archive or link; GPU-node ownership versus DRM MSM, firmware/GMU handoff, Android KGSL ABI and physical boot remain unresolved.
+
+
+## Shared GPU node / display ownership gate (2026-12-23)
+
+The Beryllium SDM845 DTS enables a single `&gpu` node with compatible `qcom,adreno-630.2` and the zap-shader child. Qualcomm KGSL's platform probe supports the standard `qcom,adreno` binding; DRM MSM also contains Adreno GPU support, while DRM MSM supplies the DPU/MDSS/DSI display path. This creates a driver-ownership gate that cannot be solved by simply disabling the whole DRM_MSM driver, because that risks removing the display pipeline needed to reach bootanimation and launcher. The port must identify a supported separation of display/KMS and GPU ownership, or use a compatible downstream architecture, before enabling KGSL on this node. No DT status/compatible change is made until that design is validated.
+
+CI `51254717774` passed the corrected const UBWC field transformation and device/source invariants; compiler cleanup is still in progress. This is not yet a successful kernel build.
