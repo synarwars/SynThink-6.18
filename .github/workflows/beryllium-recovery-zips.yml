@@ -39,6 +39,7 @@ jobs:
             touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
             touch_compatible: novatek,nt36672a-ts
+            root_compatible: xiaomi,beryllium-tianma
             touch_address: "1"
             panel_name: Tianma-NT36672A
           - panel_variant: FTS
@@ -46,6 +47,7 @@ jobs:
             touch_config: TOUCHSCREEN_EDT_FT5X06
             disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             touch_compatible: focaltech,ft8719
+            root_compatible: xiaomi,beryllium-ebbg
             touch_address: "56"
             panel_name: EBBG-FT8719
     env:
@@ -183,10 +185,15 @@ jobs:
         env:
           DTB_PATH: out/arch/arm64/boot/dts/qcom/${{ matrix.dtb }}.dtb
           TOUCH_COMPATIBLE: ${{ matrix.touch_compatible }}
+          ROOT_COMPATIBLE: ${{ matrix.root_compatible }}
           TOUCH_ADDRESS: ${{ matrix.touch_address }}
           PANEL_VARIANT: ${{ matrix.panel_variant }}
         run: |
           set -euo pipefail
+          ROOT_COMPATIBLES="$(fdtget -t s "$DTB_PATH" / compatible)"
+          printf '%s\n' "$ROOT_COMPATIBLES" | grep -Fq "$ROOT_COMPATIBLE"
+          printf '%s\n' "$ROOT_COMPATIBLES" | grep -Fq "xiaomi,beryllium"
+          printf '%s\n' "$ROOT_COMPATIBLES" | grep -Fq "qcom,sdm845"
           fdtget "$DTB_PATH" / qcom,board-id
           fdtget "$DTB_PATH" / qcom,msm-id
           NODE="$(python3 - "$DTB_PATH" "$TOUCH_COMPATIBLE" <<'PY'
