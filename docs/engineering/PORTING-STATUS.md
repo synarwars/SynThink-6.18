@@ -914,3 +914,15 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] CI #86 run `51207987432` started from commit `75a6a8eff22ff60c3d53b30f4ddb9b3d41db7062`, after the KernelSU gitlink was moved to exact release commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`.
 - [x] Checkout and the custom BakaSU faccessat/faccessat2 Manual Hook source audit passed with the exact v1.0.0 submodule checkout.
 - [ ] LLVM purge, toolchain install/verification, ARM64 configuration, full Image.gz + DTB build, manifest checks and artifact upload are still in progress; no result is claimed yet.
+
+
+## CI #86 — exact BakaSU v1.0.0 build verified (2026-12-23)
+
+- [x] CI #86 run `51207987432` completed successfully for commit `75a6a8eff22ff60c3d53b30f4ddb9b3d41db7062`; exact submodule pin `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac` was checked out and the custom faccessat/faccessat2 Manual Hook audit passed.
+- [x] Full clean ARM64 kernel build completed with kernel.org LLVM 23.1.8; Image.gz, EBBG DTB, Tianma DTB, config and System.map were published as artifact `17611490813` (17,440,622 bytes; archive SHA-256 `6affbfe99a5cbcab7f533de3bd4eeb88a7d747b138b05473ffe78286fa7f76fc`).
+- [x] Downloaded the artifact and independently checked all five payload hashes against the manifest; all five match. Image.gz SHA-256 `06d52a6805a90403756c6437d3f6656008a9895a99a395e34863ea0f55bd4025`; EBBG DTB `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`; Tianma DTB `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`; config `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`; System.map `1ff562fbb941ce348490e1ac5daa181c2194d1a7ff39e1c34697f8622c46d77d`.
+- [x] Independently inspected `.config`: `CONFIG_ARM64=y`, `CONFIG_COMPAT=y`, `CONFIG_SECURITY_SELINUX=y`, `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, `CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y`, `CONFIG_KALLSYMS_ALL=y`; SUSFS, automatic setuid and automatic initrc hooks are disabled.
+- [x] Build log confirms DTB board IDs and MSM IDs passed, and both panel compatible nodes were found. This validates compiled DTB contents, not actual panel initialization on hardware.
+- [ ] AArch32 legacy `newfstat`/`fstat` by-fd return hook remains unresolved: the compat syscall writes `struct compat_stat`, while the existing BakaSU return hook is typed for native `struct stat`; no unsafe pointer cast will be introduced. Need a compat-layout-aware implementation or an explicitly justified upstream API extension.
+- [ ] Boot image/DTB/DTBO placement, AVB/vbmeta and recovery ZIP packaging remain open; CI artifact is not flashable as-is.
+- [ ] Physical POCO F1 boot, display, touch, suspend/resume and BakaSU Manager/root runtime verification remain pending.
