@@ -1266,3 +1266,13 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [ ] No real POCO F1 boot image/ramdisk has been parsed in this turn. Header, ramdisk format/content, fstab/init, DTBO selection, AVB/vbmeta and boot partition constraints remain open.
 - [ ] No boot.img or recovery ZIP has been produced. Physical boot/display/touch/suspend-wake and BakaSU Manager/root runtime remain untested. DT2W remains unverified.
 - [ ] Continue recording completed and pending work under `docs/engineering/`; README remains untouched.
+
+
+## Parser CI handoff correction — current candidate #123 (2026-12-23)
+
+- [x] The vendor_boot v4 ramdisk-entry overlap guard and synthetic regression are committed and present on main.
+- [x] Ramdisk CPIO CRC validation/trailer checks and boot payload format/OS-version identification were added by subsequent source commits; these are now part of the current source tree.
+- [x] CI #119–#122 were cancelled/superseded by later pushes before complete validation; do not count them as passes.
+- [ ] CI #123 / run `51223950604` is the current candidate for the full synthetic parser suite, BakaSU/Novatek source checks, LLVM 23.1.8 build, compiled DTB validation and artifact publication.
+- [ ] No physical boot image has been parsed and no flashable boot.img/recovery ZIP exists. Device boot/display/touch/suspend-wake and BakaSU runtime remain pending.
+- [ ] README remains untouched; status tracking continues in `docs/engineering/`.
