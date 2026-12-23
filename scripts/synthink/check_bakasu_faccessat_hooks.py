@@ -241,11 +241,11 @@ def main() -> int:
     # struct stat. Do not pass its pointer to the native BakaSU return hook.
     compat_newfstat = function_body(
         stat_source,
-        r"COMPAT_SYSCALL_DEFINE2\\s*\\(\\s*newfstat\\s*,",
+        r"COMPAT_SYSCALL_DEFINE2\s*\(\s*newfstat\s*,",
         "compat newfstat",
     )
-    require_call(compat_newfstat, r"vfs_fstat\\s*\\(\\s*fd\\s*,\\s*&stat\\s*\\)", "compat newfstat source stat")
-    require_call(compat_newfstat, r"cp_compat_stat\\s*\\(\\s*&stat\\s*,\\s*statbuf\\s*\\)", "compat newfstat compat layout copy")
+    require_call(compat_newfstat, r"vfs_fstat\s*\(\s*fd\s*,\s*&stat\s*\)", "compat newfstat source stat")
+    require_call(compat_newfstat, r"cp_compat_stat\s*\(\s*&stat\s*,\s*statbuf\s*\)", "compat newfstat compat layout copy")
     require(
         "ksu_handle_newfstat_ret" not in compat_newfstat
         and "ksu_handle_fstat64_ret" not in compat_newfstat,
