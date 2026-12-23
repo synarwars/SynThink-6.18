@@ -1617,3 +1617,13 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] Re-run CI against the latest experiment commit; verify final .config first, then actual KGSL objects and linked symbols.
 - [ ] Do not mark KGSL validated until nonempty object archive and symbols are confirmed. DRM/KGSL GPU-node ownership, ZAP firmware path, OPP/voltage/bandwidth, KGSL ioctl/sysfs ABI and Android HWC remain unresolved.
 - [ ] No flashable boot image/ZIP and no physical test through POCO splash → Android bootanimation → launcher. Experiment artifacts remain non-flashable.
+
+## GPU driver ownership audit — 2026-12-23
+
+- [x] Compared pinned Qualcomm KGSL `adreno_match_table`/probe logic with upstream Linux 6.18 DRM MSM `dt_match`/probe logic.
+- [x] Both drivers can match the SDM845 GPU node whose compatible list includes `qcom,adreno-630.2` and fallback `qcom,adreno`. KGSL explicitly chooses the `qcom,adreno` node when no legacy `qcom,kgsl`/`qcom,kgsl-3d0` node exists; DRM MSM also matches `qcom,adreno`.
+- [x] This confirms a real GPU-node ownership conflict risk if both drivers are enabled unchanged.
+- [ ] Do not simply disable `CONFIG_DRM_MSM`: MSM DRM also supplies the display/DSI pipeline needed to reach bootanimation. Investigate a controlled split in which KGSL owns the GPU node while DRM MSM retains the display controller, or use a known-good downstream binding arrangement.
+- [ ] No change to device-tree `compatible` or DRM matching is approved until the display component graph and GPU probe path are traced and compile-tested.
+- [ ] KGSL firmware path (`a630_zap.mbn` in DTS vs vendor `a630_zap.mdt/.elf/.b00...`) remains unresolved. No firmware rename/symlink assumption.
+- [ ] Boot image/ramdisk/DTBO packaging and physical boot remain unverified; preserve known-good 4.9 rollback.
