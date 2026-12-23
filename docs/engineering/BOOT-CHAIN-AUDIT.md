@@ -225,3 +225,6 @@ This section supersedes the earlier entries above that say CI #107 is pending, r
 
 - [x] CI #112 / run `51221898986` was cancelled by the next source push before checkout completed; it is not a test result.
 - [ ] CI #113 / run `51221947039` is in progress on vendor_boot string fix commit `433dd1619cc9851c0fb43bbbc22e1e7a61368603`; source validation has not yet completed.
+
+- [x] CI #113 source-validation step passed on commit `433dd1619cc9851c0fb43bbbc22e1e7a61368603`, including the corrected vendor_boot NUL-string test, all boot-image and DTBO synthetic tests, and BakaSU/Novatek source invariants.
+- [ ] CI #113 has not yet completed LLVM setup, kernel link, compiled-DTB checks or artifact publication; full-build result remains pending.
