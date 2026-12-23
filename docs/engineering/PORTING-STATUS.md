@@ -1299,3 +1299,11 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [ ] No actual POCO F1 boot image or ramdisk has been parsed. Real ramdisk compression may be LZ4 or another format not currently decoded; do not infer its contents.
 - [ ] Boot image reconstruction, DTBO overlay matching, AVB/vbmeta, recovery ZIP, physical boot/display/touch/suspend-wake and BakaSU runtime remain pending. DT2W remains unverified.
 - [ ] All progress remains in `docs/engineering/`; README untouched.
+
+
+## Ramdisk parser resource guard (2026-12-23)
+
+- [x] Added a 512 MiB decoded-output ceiling to gzip, XZ and LZMA-alone ramdisk parsing, including explicit truncated-stream rejection.
+- [x] Added regression coverage proving gzip and XZ output above the configured ceiling is rejected.
+- [ ] CI validation of the latest parser guard/test commits is pending.
+- [ ] Actual POCO F1 boot.img/ramdisk/DTBO/AVB inspection, boot reconstruction and recovery ZIP remain pending. No physical boot/display/touch/suspend-wake or BakaSU runtime test has been performed. README remains untouched.
