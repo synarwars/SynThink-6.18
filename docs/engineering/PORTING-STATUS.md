@@ -1794,3 +1794,11 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [ ] KGSL/DRM GPU-node single-owner binding, DRM DPU/DSI behavior with Adreno GPU registration skipped, KGSL GMU/ZAP firmware resolution, exact Beryllium OPP/bandwidth values, Android KGSL ioctl ABI and GPU HAL remain unvalidated.
 - [ ] The artifact is not a boot.img or flashable recovery ZIP. No physical boot test exists; reaching Android bootanimation and homescreen is not yet proven. Preserve the known-good 4.9 rollback path.
 - [ ] Continue on the existing experiment branch only; do not create branches, merge KGSL into main, or flash the experiment before the runtime and boot-chain gates pass. Progress details are maintained in `docs/engineering/`, not README.
+
+
+## 2026-12-23 — A630v2 ZAP firmware path corrected in isolated experiment
+
+- [x] Pinned KGSL A630v2 source identifies its default ZAP firmware as `a630_zap.mdt`, matching the working ROM's observed firmware inventory.
+- [x] Removed the conflicting `a630_zap.mbn` override from the common Beryllium DTS on `kgsl-port-experiment` only (commit `9f197cc6bdcc891cd0b202cc3b579dc48f9323d6`); this lets KGSL use its A630v2 default filename.
+- [ ] CI #181 is running to rebuild and validate the changed DTS and kernel artifact.
+- [ ] Runtime firmware/GMU, GPU ownership and display DPU/DSI behavior remain untested. No flashable boot image or physical bootanimation/home evidence; do not flash the experiment.
