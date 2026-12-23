@@ -46,19 +46,44 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out/dtb-identity
-          mapfile -t candidates < <(find incoming -type f -name 'sdm845-xiaomi-beryllium-tianma.dtb')
-          test "${#candidates[@]}" -eq 1
-          python3 scripts/synthink/audit_beryllium_dtb_identity.py \
-            --reference-boot device-evidence/boot-known-good.img \
-            --reference-manifest device-evidence/stock-boot-chain-manifest.json \
-            --candidate-dtb "${candidates[0]}" \
-            --output out/dtb-identity/report.json
+          status=0
+          for variant in ebbg tianma; do
+            mapfile -t candidates < <(find incoming -type f -name "sdm845-xiaomi-beryllium-${variant}.dtb")
+            if [[ "${#candidates[@]}" -ne 1 ]]; then
+              echo "ERROR: expected exactly one ${variant} DTB, found ${#candidates[@]}"
+              status=1
+              continue
+            fi
+            python3 scripts/synthink/audit_beryllium_dtb_identity.py \
+              --reference-boot device-evidence/boot-known-good.img \
+              --reference-manifest device-evidence/stock-boot-chain-manifest.json \
+              --candidate-dtb "${candidates[0]}" \
+              --output "out/dtb-identity/${variant}.json" || status=1
+          done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          reports = {}
+          for variant in ("ebbg", "tianma"):
+              path = Path("out/dtb-identity") / f"{variant}.json"
+              reports[variant] = json.loads(path.read_text()) if path.exists() else {
+                  "result": "ERROR", "error": "missing report"
+              }
+          summary = {
+              "result": "PASS" if all(x.get("result") == "PASS" for x in reports.values()) else "FAIL",
+              "flash_approval": False,
+              "variants": reports,
+          }
+          Path("out/dtb-identity/summary.json").write_text(json.dumps(summary, indent=2) + "\\n")
+          print(json.dumps(summary, indent=2))
+          PY
+          exit "$status"
 
       - name: Publish stock-vs-build DTB identity report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: SynThink-beryllium-dtb-identity-${{ github.event.workflow_run.id }}
-          path: out/dtb-identity/report.json
+          path: out/dtb-identity/*.json
           if-no-files-found: warn
           retention-days: 14
