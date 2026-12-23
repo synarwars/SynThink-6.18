@@ -304,19 +304,19 @@ def main() -> int:
     bakasu_runtime = Path("KernelSU/kernel/runtime/ksud_integration.c").read_text(encoding="utf-8")
     common_stat_helper = function_body(
         bakasu_runtime,
-        r"static\\s+__always_inline\\s+void\\s+ksu_common_newfstat_ret\\s*\\(",
+        r"static\s+__always_inline\s+void\s+ksu_common_newfstat_ret\s*\(",
         "BakaSU ksu_common_newfstat_ret",
     )
     require(
-        re.search(r"STAT_COMPAT\\s*,\\s*//\\s*struct compat_stat", bakasu_runtime) is not None,
+        re.search(r"STAT_COMPAT\s*,\s*//\s*struct compat_stat", bakasu_runtime) is not None,
         "pinned BakaSU stat layout enum no longer declares STAT_COMPAT; review the upstream API",
     )
     compat_wrapper_present = re.search(
-        r"ksu_common_newfstat_ret\\s*\\([^;]*STAT_COMPAT\\s*\\)", bakasu_runtime, re.S
+        r"ksu_common_newfstat_ret\s*\([^;]*STAT_COMPAT\s*\)", bakasu_runtime, re.S
     ) is not None
     compat_layout_present = (
-        re.search(r"offsetof\\s*\\(\\s*struct compat_stat\\s*,\\s*st_size\\s*\\)", common_stat_helper) is not None
-        and re.search(r"sizeof\\s*\\([^)]*compat_stat[^)]*st_size", common_stat_helper) is not None
+        re.search(r"offsetof\s*\(\s*struct compat_stat\s*,\s*st_size\s*\)", common_stat_helper) is not None
+        and re.search(r"sizeof\s*\([^)]*compat_stat[^)]*st_size", common_stat_helper) is not None
     )
     require(
         compat_wrapper_present == compat_layout_present,
