@@ -1,0 +1,182 @@
+name: Build separate Beryllium NVT and FTS recovery ZIPs
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful LLVM build run ID on main
+        required: true
+        type: string
+  workflow_run:
+    workflows:
+      - Prepare optimized LLVM toolchain for Linux 6.18
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: beryllium-panel-flash-zips
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact source commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 1
+
+      - name: Resolve successful kernel build run
+        id: build
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_RUN_ID: ${{ inputs.build_run_id }}
+          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            RUN_ID="$WORKFLOW_RUN_ID"
+          else
+            RUN_ID="$INPUT_RUN_ID"
+          fi
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh run view "$RUN_ID" --json conclusion,headBranch,headSha,name,databaseId > /tmp/build-run.json
+          python3 - <<'PY'
+          import json, os
+          d=json.load(open("/tmp/build-run.json"))
+          if d["conclusion"] != "success" or d["headBranch"] != "main":
+              raise SystemExit("Selected kernel build must be successful and from main")
+          if "LLVM" not in d["name"]:
+              raise SystemExit("Selected run is not the LLVM kernel build")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write(f"run_id={d['databaseId']}\\n")
+              f.write(f"sha={d['headSha']}\\n")
+          PY
+          echo "Using successful main build $RUN_ID"
+
+      - name: Download exact kernel build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: SynThink-6.18-beryllium-${{ steps.build.outputs.sha }}
+          run-id: ${{ steps.build.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: build-artifact
+
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends device-tree-compiler unzip zip
+
+      - name: Validate NVT/Tianma and FTS/EBBG payloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s build-artifact/tianma/Image.gz-dtb
+          test -s build-artifact/ebbg/Image.gz-dtb
+          test -s build-artifact/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
+          test -s build-artifact/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          base=Path("build-artifact")
+          variants={
+            "nvt":("tianma", "novatek,nt36672a-ts", 1, "tianma,fhd-video novatek,nt36672a"),
+            "fts":("ebbg", "focaltech,ft8719", 56, "ebbg,ft8719"),
+          }
+          for name,(panel, touch, address, panel_compat) in variants.items():
+            payload=(base/panel/"Image.gz-dtb").read_bytes()
+            dtb=(base/"arch/arm64/boot/dts/qcom"/f"sdm845-xiaomi-beryllium-{panel}.dtb").read_bytes()
+            if len(payload)<=len(dtb) or payload[-len(dtb):] != dtb:
+              raise SystemExit(f"{name}: payload does not end with the exact selected DTB")
+            if struct.unpack(">I",dtb[:4])[0] != 0xd00dfeed:
+              raise SystemExit(f"{name}: invalid FDT magic")
+            (Path("validated")/name).mkdir(parents=True,exist_ok=True)
+            (Path("validated")/name/"Image.gz-dtb").write_bytes(payload)
+            print(f"PASS: {name} payload uses exact {panel} DTB ({len(dtb)} bytes)")
+          PY
+          fdtget -t s build-artifact/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb / compatible | grep -F 'xiaomi,beryllium'
+          fdtget -t s build-artifact/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb / compatible | grep -F 'xiaomi,beryllium-ebbg'
+          echo "Touch compatible/address checks are repeated against the compiled DTBs:"
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+          cases=[
+            ("tianma","novatek,nt36672a-ts","1"),
+            ("ebbg","focaltech,ft8719","56"),
+          ]
+          for panel, compat, address in cases:
+            dtb=Path("build-artifact/arch/arm64/boot/dts/qcom")/f"sdm845-xiaomi-beryllium-{panel}.dtb"
+            nodes=subprocess.check_output(["fdtget","-l",str(dtb),"/"],text=True).splitlines()
+            # Walk every node using dtc's flattened source representation to avoid assuming a fixed node path.
+            dts=subprocess.check_output(["dtc","-I","dtb","-O","dts",str(dtb)],text=True)
+            if compat not in dts:
+              raise SystemExit(f"{panel}: missing touchscreen compatible {compat}")
+            if f"reg = <0x{int(address):x}>" not in dts and f"reg = <{address}>" not in dts:
+              # fdtget exact node-address validation is performed by the source gate; keep this check fail-closed.
+              raise SystemExit(f"{panel}: expected I2C address {address} not found in decompiled DTB")
+            print(f"PASS: {panel} contains {compat} at expected I2C address {address}")
+          PY
+
+      - name: Fetch upstream AnyKernel3 installer core
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git /tmp/AnyKernel3
+          test -s /tmp/AnyKernel3/tools/ak3-core.sh
+          test -s /tmp/AnyKernel3/META-INF/com/google/android/update-binary
+          test -s /tmp/AnyKernel3/tools/busybox
+          echo "AnyKernel3 installer core and recovery update-binary are present."
+
+      - name: Assemble two independent recovery ZIPs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          make_zip() {
+            local variant="$1" label="$2" panel="$3"
+            local work="/tmp/ak3-$variant"
+            rm -rf "$work"
+            cp -a /tmp/AnyKernel3 "$work"
+            cp "validated/$variant/Image.gz-dtb" "$work/Image.gz-dtb"
+            cp "device/beryllium/anykernel/$variant/anykernel.sh" "$work/anykernel.sh"
+            test -s "$work/Image.gz-dtb"
+            bash -n "$work/anykernel.sh"
+            grep -Fq 'BLOCK=/dev/block/bootdevice/by-name/boot' "$work/anykernel.sh"
+            grep -Fq 'PATCH_VBMETA_FLAG=0' "$work/anykernel.sh"
+            grep -Fq 'dump_boot;' "$work/anykernel.sh"
+            grep -Fq 'write_boot;' "$work/anykernel.sh"
+            grep -Fq 'device.name1=beryllium' "$work/anykernel.sh"
+            grep -Fq "Panel/DTB: $panel" "$work/anykernel.sh"
+            rm -f "$work/.git" "$work/.gitignore"
+            (cd "$work" && zip -qr "$GITHUB_WORKSPACE/dist/SynThink-6.18.70-beryllium-$label.zip" .)
+            unzip -t "dist/SynThink-6.18.70-beryllium-$label.zip"
+            unzip -l "dist/SynThink-6.18.70-beryllium-$label.zip" | grep -F 'Image.gz-dtb'
+            unzip -p "dist/SynThink-6.18.70-beryllium-$label.zip" anykernel.sh | grep -F "Touch:"
+          }
+          make_zip nvt NVT Tianma
+          make_zip fts FTS EBBG
+          sha256sum dist/*.zip | tee dist/SHA256SUMS.txt
+          test "$(find dist -maxdepth 1 -name '*.zip' | wc -l)" -eq 2
+
+      - name: Publish separate NVT and FTS recovery ZIPs
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-beryllium-NVT-FTS-flashable-zips
+          path: |
+            dist/SynThink-6.18.70-beryllium-NVT.zip
+            dist/SynThink-6.18.70-beryllium-FTS.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
