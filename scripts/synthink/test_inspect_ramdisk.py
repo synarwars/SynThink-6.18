@@ -48,6 +48,24 @@ class RamdiskInspectorTests(unittest.TestCase):
         report = MODULE.inspect_ramdisk(lzma.compress(make_archive()))
         self.assertEqual(report["compression"], "xz")
 
+    def test_lzma_alone_archive(self):
+        report = MODULE.inspect_ramdisk(
+            lzma.compress(make_archive(), format=lzma.FORMAT_ALONE)
+        )
+        self.assertEqual(report["compression"], "lzma")
+        self.assertTrue(report["has_init"])
+
+    def test_corrupt_gzip_is_reported_as_ramdisk_error(self):
+        data = bytearray(gzip.compress(make_archive()))
+        data[-8] ^= 0x01
+        with self.assertRaisesRegex(MODULE.RamdiskError, "invalid gzip"):
+            MODULE.inspect_ramdisk(bytes(data))
+
+    def test_nonempty_cpio_trailer_rejected(self):
+        data = cpio_entry("TRAILER!!!", b"unexpected")
+        with self.assertRaisesRegex(MODULE.RamdiskError, "trailer"):
+            MODULE.inspect_ramdisk(data)
+
     def test_truncated_header_rejected(self):
         with self.assertRaises(MODULE.RamdiskError):
             MODULE.inspect_ramdisk(b"070701")
