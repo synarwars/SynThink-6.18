@@ -1073,3 +1073,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] The CI artifact is still not a boot.img or recovery ZIP. Boot header/DTB placement, DTBO/AVB handling, packaging, physical boot/display/touch and BakaSU runtime validation remain pending.
 
 - [x] CI #99 was automatically triggered by the workflow correction: run `51211830423`, source commit `0eaea087631d460163dc0dd4bd6b28944645ddbb`. The run has started; no final build or artifact result is claimed yet.
+
+
+## CI #99 successful build and artifact verification (2026-12-23)
+
+- [x] CI #99 run `51211830423`, source commit `0eaea087631d460163dc0dd4bd6b28944645ddbb`, completed successfully: all 10 workflow steps passed, including BakaSU and Novatek source checks, clean LLVM 23.1.8 installation, ARM64 config validation, kernel link, both DTBs, compiled-DTB assertions, manifest checks and artifact publication.
+- [x] Downloaded artifact `17611974272` (`SynThink-6.18-beryllium-0eaea087631d460163dc0dd4bd6b28944645ddbb`). Archive SHA-256: `dc0fff2787a161dc20c2362216874b2baaa9aa38bad98cd162904f8a4a4235ce`; GitHub artifact digest agrees.
+- [x] Independently extracted the artifact and recomputed all five manifest payload hashes. Image.gz `66a77a34449cb6900641cd6738465b8e2d3035810f2233333f255412f03f2a23`; EBBG DTB `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`; Tianma DTB `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`; .config `6d941a7038c56f7cf05bc637ccc4b69b6af4aeaa4a540b3a96356dd546f0f9a0`; System.map `bef38303f96779b394645eb137c0d072e7674614aa34f9e56905176059e8aee4`. All match the embedded manifest exactly.
+- [x] Inspected final config: ARM64, COMPAT, initramfs support and flattened Device Tree are enabled; kernel command line is empty, and appended-DTB mode is not enabled. This is a kernel build artifact, not a complete Android boot image.
+- [ ] Determine the exact POCO F1 boot image header version, page size, kernel/ramdisk/DTB layout, cmdline and boot signature/AVB expectations from the known-good boot image and matching DTBO before packaging.
+- [ ] Produce a correctly assembled boot image and recovery ZIP only after the boot-chain facts above are confirmed. Do not flash the current standalone Image.gz/DTBs.
+- [ ] Physical boot, display, touchscreen, suspend/resume, BakaSU Manager/root and runtime AArch32 checks remain outstanding.
