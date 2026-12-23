@@ -242,3 +242,11 @@ This entry supersedes the earlier lines in this file that describe CI #113 as ru
 - [ ] Before packaging: inspect the actual boot image, ramdisk contents and fstab/init; inspect the actual DTBO image and match overlay board IDs/revisions against the compiled panel DTBs; inspect AVB/vbmeta and boot partition constraints.
 - [ ] Device partition facts previously collected indicate legacy static partitions and no super partition; no modern vendor_boot partition has been established. Do not create a vendor_boot image based only on the generic parser.
 - [ ] Boot.img reconstruction, recovery ZIP, physical boot/display/touch/suspend-wake and BakaSU runtime tests remain blocked on direct device-image/runtime evidence. Do not flash raw CI artifacts.
+
+
+## Vendor_boot v4 ramdisk table overlap hardening (2026-12-23)
+
+- [x] Read-only vendor_boot v4 inspector now rejects ramdisk table entries whose byte ranges overlap another entry, in addition to existing bounds checks against the vendor ramdisk section.
+- [x] Added a synthetic regression fixture with overlapping platform/recovery ramdisk ranges.
+- [ ] The new regression is pending the next complete CI run; do not count the source change as CI-verified until the test suite and full build pass.
+- [ ] This parser hardening does not establish that this POCO F1 uses vendor_boot. Device partition evidence still indicates legacy separate boot and DTBO partitions; inspect actual image/partition metadata before packaging.
