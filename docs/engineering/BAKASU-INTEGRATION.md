@@ -73,3 +73,13 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [x] Artifact `17607871325` was downloaded and its manifest's five SHA-256 entries independently recalculated; all match the payloads.
 - [ ] The additional guard for an unexpected `access` syscall-table entry was committed after CI #68 and must be confirmed by the next run.
 - [ ] Static checks are not runtime proof. Native/compat BakaSU behavior and device boot remain unverified.
+
+
+## CI #82 — AArch32 compat checker result (2026-12-23)
+
+- [x] CI #82 (run 51203287927, commit 33e5037de59703378786400582062b0177ad5070) passed the expanded static checker and the complete LLVM 23.1.8 ARM64 kernel/DTB build workflow.
+- [x] The checker now validates AArch32 compat newstat, newlstat, and newfstatat path hooks; stat64/lstat64 hooks; compat execve/execveat convergence into do_execveat_common(); and setresuid16/setresuid32 routing to the hooked common setresuid implementation. It also retains checks for legacy access, faccessat, faccessat2, read, reboot, native/compat stat and exec hook families.
+- [x] Artifact 17608663271 was downloaded and all five payload SHA-256 values independently matched the embedded build manifest. This confirms artifact integrity, not device runtime behavior.
+- [ ] AArch32 legacy fstat (compat_sys_newfstat, struct compat_stat) remains deliberately outside the native/stat64 return-hook casts. Determine whether a layout-aware compat return hook is needed before changing it.
+- [ ] Review statx path-rewrite coverage and validate actual compat execution on-device.
+- [ ] No boot, display/touch, or BakaSU runtime success is implied by CI #82.
