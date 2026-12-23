@@ -1809,3 +1809,11 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [x] Added static regression tests on `kgsl-port-experiment` to verify the DRM Adreno skip gate, independent MDP component discovery, DPU/DSI default enablement, and KGSL legacy GPU-node match. The test is part of the existing unittest discovery in CI.
 - [ ] CI must confirm the new tests and full build pass.
 - [ ] Static source checks do not prove runtime GPU ownership or display/boot. No flashable image or physical bootanimation/homescreen result yet.
+
+
+## 2026-12-23 — CI #181 passed; CI #182 adds GPU/display split checks
+
+- [x] CI #181 passed the A630v2 ZAP DTS correction and complete build/static DTB validation. Artifact includes Image.gz, both Beryllium panel DTBs, .config, System.map and manifest; it is not a boot image or flashable ZIP.
+- [x] Confirmed DRM MSM is linked as composite `msm.o`; `msm.skip_gpu=1` is the expected built-in parameter namespace derived from that object, not a runtime-tested boot argument.
+- [ ] CI #182 is running the new source regression tests for GPU skip and independent display component paths.
+- [ ] No physical boot test; bootanimation and homescreen remain unverified.
