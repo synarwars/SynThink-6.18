@@ -89,3 +89,14 @@ branches until the mainline CI runs above finish and the remaining held-back
 items are either intentionally discarded or reconciled. Branch deletion must
 be performed from GitHub's Branches page; the available repository connection
 can inspect/update refs but does not expose a delete-ref operation.
+
+
+## CI follow-up after migration
+
+- [x] Recovery analysis run `51303988192`: shell syntax, pstore analyzer regression tests, and workflow completed successfully. No previous-boot pstore/last_kmsg was supplied; this is not a clean-boot result.
+- [x] Runtime acceptance run `51303988158`: collector syntax and all runtime parser/collector tests passed. The final evidence step failed closed because no real `device-evidence/runtime` capture was present.
+- [x] Boot-chain audit run `51304193570`: KGSL preparation, shell syntax and all inspector regression tests passed. The binary evidence step failed closed because actual stock boot/DTBO files were not supplied.
+- [ ] LLVM build run `51303988007` is still in progress at configuration/preparation; artifact upload has not happened yet.
+- [ ] KGSL compile/link run `51302352115` is still in progress at configuration/build; archive/link verification and artifact upload have not happened yet.
+
+These three evidence-workflow outcomes are intentionally conservative: they validate the tooling and block missing evidence. They do not prove a successful POCO F1 boot.
