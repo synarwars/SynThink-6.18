@@ -3,7 +3,7 @@ name: Beryllium stock boot evidence manifest gate
 on:
   workflow_dispatch:
   push:
-    branches: [kgsl-port-experiment]
+    branches: [main]
     paths:
       - ".github/workflows/beryllium-stock-evidence.yml"
       - "device-evidence/stock-boot-chain-manifest.json"
