@@ -62,6 +62,25 @@ class BootImageInspectorTests(unittest.TestCase):
                 self.assertEqual(report["components"]["kernel"]["offset"], 4096)
                 self.assertEqual(report["components"]["ramdisk"]["offset"], 12288)
 
+    def test_reports_kernel_and_ramdisk_payload_formats(self):
+        image = legacy_image(
+            0,
+            kernel=b"\\x1f\\x8b" + b"K" * 100,
+            ramdisk=b"070701" + b"R" * 100,
+        )
+        report = MODULE.inspect_image(image)
+        self.assertEqual(report["payload_formats"]["kernel"], "gzip")
+        self.assertEqual(report["payload_formats"]["ramdisk"], "cpio-newc")
+
+    def test_decodes_packed_os_version(self):
+        packed = (13 << 25) | (2 << 18) | (1 << 11) | (26 << 4) | 12
+        decoded = MODULE.decode_os_version(packed)
+        self.assertEqual(
+            (decoded["major"], decoded["minor"], decoded["patch"],
+             decoded["year"], decoded["month"]),
+            (13, 2, 1, 2026, 12),
+        )
+
     def test_rejects_bad_magic(self):
         with self.assertRaises(MODULE.BootImageError):
             MODULE.inspect_image(b"NOTBOOT!" + bytes(4096))
