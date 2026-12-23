@@ -26,6 +26,16 @@ class BerylliumDtbIdentityTests(unittest.TestCase):
         self.assertTrue(any("qcom,board-id" in item for item in errors))
         self.assertTrue(any("qcom,msm-id" in item for item in errors))
 
+    def test_both_panel_variants_reject_unmatched_upstream_ids(self):
+        stock = {"qcom,board-id": ["1157627904", "0"],
+                 "qcom,msm-id": ["1090584576", "16777728"]}
+        # EBBG and Tianma share the same Beryllium common DTS identity.
+        compiled = {"qcom,board-id": ["69", "0"],
+                    "qcom,msm-id": ["321", "131073"]}
+        for variant in ("EBBG", "Tianma"):
+            with self.subTest(variant=variant):
+                self.assertEqual(len(compare_identities(stock, compiled)), 2)
+
     def test_manifest_preserves_raw_device_diagnostic_ids(self):
         manifest = {
             "device": {
