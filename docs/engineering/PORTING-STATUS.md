@@ -1544,3 +1544,13 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] Resolve DRM MSM versus KGSL GPU-node ownership, exact firmware path/name selection, OPP table differences (ROM: 844/710/596/520/414/342/257/144 MHz; current upstream DTS differs), and SDM845 resource/power dependencies.
 - [ ] Boot-chain extraction/reconstruction, DTBO/AVB validation, recovery ZIP, and physical POCO F1 test remain incomplete. No bootanimation or homescreen result exists yet.
 - [ ] Preserve the known-good 4.9.337-Chimera-V4 rollback path. Do not flash the KGSL experiment build.
+
+## GPU DT / KGSL continuation (2026-12-23)
+
+- [x] Inspected SDM845 GPU DT node: `qcom,adreno-630.2`, KGSL register-name resource, IRQ, Adreno SMMU, GMU, OPP and GFX3D interconnect are declared in `sdm845.dtsi`.
+- [x] Beryllium common DTS enables `&gpu` and declares ZAP firmware at `qcom/sdm845/beryllium/a630_zap.mbn`.
+- [ ] Firmware lookup/packaging mismatch is open: user-visible vendor inventory lists `a630_zap.mdt/.elf/.b00/.b01/.b02` under `/vendor/firmware`; do not change firmware-name or copy files until the actual firmware search path and symlinks are inspected.
+- [ ] KGSL vs DRM MSM single-owner binding plan is unresolved. Do not enable both drivers against the same GPU node.
+- [x] CI #145 (run `51241722312`, commit `7ca847f2abb28e186d61886c07209a79e53c0ef4`) passed KGSL preparation and source-invariant checks at last poll.
+- [ ] CI #145 was still in progress at last poll; no build pass/artifact is claimed.
+- [ ] Boot image/ramdisk/DTBO/AVB reconstruction and physical boot to bootanimation + launcher remain open. Do not flash compile-only KGSL experiment output.
