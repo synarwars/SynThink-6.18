@@ -124,3 +124,13 @@ Only `main` is active. Older references in historical entries to `kgsl-port-expe
 - [ ] Next gate: parse the stock boot.img header, page size, kernel/ramdisk/DTB layout and cmdline; preserve ramdisk; generate a candidate only after matching format; verify vbmeta/AVB metadata and rollback constraints before marking flashable.
 - [ ] Keep release gate closed until device evidence confirms POCO splash -> completed bootanimation -> HOME/launcher foreground and working display/touch/GPU/BakaSU runtime.
 
+
+
+## 2026-12-23 — AVB vbmeta structural CI added
+
+- [x] Added `scripts/synthink/inspect_avb_vbmeta.py`: read-only parser for AVB0 header, authentication/auxiliary block lengths, hash/signature/public-key/descriptor region bounds, rollback index metadata and SHA-256.
+- [x] Added `scripts/synthink/test_inspect_avb_vbmeta.py` with valid-header, bad-magic, truncated-header, declared-block-overrun and descriptor-overrun regression cases.
+- [x] Extended `.github/workflows/beryllium-boot-chain-audit.yml` to run the vbmeta inspector automatically when `device-evidence/vbmeta.img` exists; no standalone `dtbo.img` is required.
+- [ ] CI execution for this addition is pending; do not mark it passed until the new Actions run completes.
+- [ ] This is structural validation only. Cryptographic signature verification, chained descriptors, rollback policy and bootloader acceptance remain pending; it does not authorize flashing.
+- [ ] No physical evidence yet confirms POCO splash -> completed Android bootanimation -> launcher/HOME. Keep flash/release gate closed.
