@@ -1,0 +1,145 @@
+name: Beryllium kernel artifact acceptance audit
+
+on:
+  workflow_run:
+    workflows: ["Prepare optimized LLVM toolchain for Linux 6.18"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: beryllium-artifact-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact source commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Download kernel artifacts from successful build
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: SynThink-6.18-beryllium-*
+          merge-multiple: true
+          path: incoming
+
+      - name: Locate manually dispatched build artifact
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Manual audit mode: attach/download a build artifact into incoming before running locally, or use workflow_run mode after a successful main build."
+          mkdir -p incoming
+
+      - name: Verify build manifest, compressed kernel, panel DTBs and combined payloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import gzip, hashlib, json, struct
+
+          root = Path("incoming")
+          required = [
+              "Image.gz",
+              "ebbg/Image.gz-dtb",
+              "tianma/Image.gz-dtb",
+              "sdm845-xiaomi-beryllium-ebbg.dtb",
+              "sdm845-xiaomi-beryllium-tianma.dtb",
+              ".config",
+              "System.map",
+              "BUILD-MANIFEST.txt",
+              "PACKAGE-MANIFEST.txt",
+          ]
+          files = [p for p in root.rglob("*") if p.is_file()]
+          if not files:
+              raise SystemExit("No kernel artifact files were downloaded.")
+          def find(name):
+              matches = [p for p in files if p.name == name]
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected exactly one {name}, found {len(matches)}")
+              return matches[0]
+          image = find("Image.gz")
+          config = find(".config")
+          system_map = find("System.map")
+          build_manifest = find("BUILD-MANIFEST.txt")
+          package_manifest = find("PACKAGE-MANIFEST.txt")
+          ebbg = find("sdm845-xiaomi-beryllium-ebbg.dtb")
+          tianma = find("sdm845-xiaomi-beryllium-tianma.dtb")
+          ebbg_combo = next((p for p in files if p.as_posix().endswith("ebbg/Image.gz-dtb")), None)
+          tianma_combo = next((p for p in files if p.as_posix().endswith("tianma/Image.gz-dtb")), None)
+          if not ebbg_combo or not tianma_combo:
+              raise SystemExit("Missing panel-specific Image.gz-dtb payload.")
+          kernel_bytes = image.read_bytes()
+          raw_kernel = gzip.decompress(kernel_bytes)
+          if len(raw_kernel) < 64 or raw_kernel[0x38:0x3c] != b"ARM\x64":
+              raise SystemExit("Decompressed payload does not have the arm64 Image magic.")
+          def check_dtb(path):
+              data = path.read_bytes()
+              if len(data) < 40 or struct.unpack(">I", data[:4])[0] != 0xD00DFEED:
+                  raise SystemExit(f"Invalid FDT magic/header: {path}")
+              total = struct.unpack(">I", data[4:8])[0]
+              if total > len(data) or total < 40:
+                  raise SystemExit(f"Invalid FDT total size: {path}")
+              return data[:total]
+          for panel, dtb, combo in (("ebbg", ebbg, ebbg_combo), ("tianma", tianma, tianma_combo)):
+              dtb_data = check_dtb(dtb)
+              payload = combo.read_bytes()
+              if payload[:len(kernel_bytes)] != kernel_bytes:
+                  raise SystemExit(f"{panel}: combined payload kernel bytes differ from Image.gz")
+              if payload[len(kernel_bytes):] != dtb_data:
+                  raise SystemExit(f"{panel}: combined payload DTB bytes differ from validated DTB")
+              print(f"PASS: {panel} Image.gz-dtb exact concatenation; {len(payload)} bytes")
+          cfg = config.read_text(errors="replace")
+          for setting in ("CONFIG_KSU=y", "CONFIG_KSU_MANUAL_HOOK=y", "CONFIG_DRM_MSM=y",
+                          "CONFIG_DRM_PANEL_EBBG_FT8719=y", "CONFIG_DRM_PANEL_NOVATEK_NT36672A=y",
+                          "CONFIG_TOUCHSCREEN_EDT_FT5X06=y", "CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y"):
+              if setting not in cfg:
+                  raise SystemExit(f"Required config missing: {setting}")
+              print(f"PASS: {setting}")
+          hashes = {}
+          for path in (image, ebbg, tianma, ebbg_combo, tianma_combo, config, system_map):
+              hashes[str(path.relative_to(root))] = {
+                  "size": path.stat().st_size,
+                  "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+              }
+          report = {
+              "target": "POCO F1 / beryllium / SDM845",
+              "source_commit": "${{ github.event.workflow_run.head_sha || github.sha }}",
+              "result": "PASS",
+              "kernel_format": "arm64 Image.gz",
+              "panel_payloads": ["EBBG Image.gz-dtb", "Tianma Image.gz-dtb"],
+              "bakasu": "built-in + Manual Hook enabled in .config",
+              "flashable_boot_img": False,
+              "physical_boot_verified": False,
+              "acceptance_limit": "Artifact consistency only; does not prove bootloader acceptance, panel selection, bootanimation or HOME.",
+              "files": hashes,
+          }
+          Path("audit-report.json").write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Publish independent artifact audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-beryllium-artifact-audit-${{ github.run_id }}
+          path: audit-report.json
+          if-no-files-found: warn
+          retention-days: 14
