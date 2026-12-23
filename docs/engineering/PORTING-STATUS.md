@@ -1554,3 +1554,14 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [x] CI #145 (run `51241722312`, commit `7ca847f2abb28e186d61886c07209a79e53c0ef4`) passed KGSL preparation and source-invariant checks at last poll.
 - [ ] CI #145 was still in progress at last poll; no build pass/artifact is claimed.
 - [ ] Boot image/ramdisk/DTBO/AVB reconstruction and physical boot to bootanimation + launcher remain open. Do not flash compile-only KGSL experiment output.
+
+
+## KGSL CI #145 result and next validation step (2026-12-23)
+
+- [x] CI #145 / run `51241722312` completed with failure after LLVM 23.1.8 installation, ARM64 configuration validation, and kernel link. The build produced `vmlinux` and `Image.gz`; artifact publication was skipped.
+- [x] The failing stage was the post-link KGSL evidence check, not compiler installation or the main kernel link.
+- [x] The initial check was too specific: it required the literal archive member `msm_kgsl.o`, although Kbuild may archive constituent objects under different names. The log confirms `out/drivers/gpu/kgsl/built-in.a` was created but does not expose its member list, so the exact failing predicate is not yet proven.
+- [x] Added a diagnostic verifier on `kgsl-port-experiment` that prints every KGSL archive member and KGSL-named defined symbol from `vmlinux`, and fails unless both object membership and linked symbols are present. Updated the experiment workflow to use it.
+- [ ] Re-run the isolated KGSL build and inspect the verifier output. Do not weaken the proof or mark KGSL validated if the archive is empty, has no KGSL/Adreno objects, or vmlinux has no KGSL symbols.
+- [ ] KGSL remains isolated and is not merged into `main`. The firmware/OPP/resource and DRM-vs-KGSL ownership audits remain open.
+- [ ] No boot.img or recovery ZIP exists; no POCO F1 bootanimation or launcher test has been performed. Never flash compile-only output. Preserve the known-good 4.9.337-Chimera-V4 rollback.
