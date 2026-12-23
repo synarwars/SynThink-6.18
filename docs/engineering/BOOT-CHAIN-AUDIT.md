@@ -75,3 +75,18 @@ The following must be extracted from the actual known-good boot image and its ma
 - [x] Replaced the fragile individual choice-symbol text assertions with semantic checks of the final numeric values in commit `bee7144ae281ba2f458b63c74429ddc64c82e29b`.
 - [ ] CI #102 (run `51214309355`, commit `bee7144ae281ba2f458b63c74429ddc64c82e29b`) is running. The effective 48-bit config, full Image.gz/DTB build, validators and artifact are not yet confirmed.
 - [ ] Boot header/ramdisk/DTBO/AVB extraction, recovery ZIP, and physical boot/display/touch/BakaSU runtime tests remain open. Do not use CI #99's old config artifact as a flashable package.
+
+## CI #102 — 48-bit SDM845 build verified (2026-12-23)
+
+- [x] CI #102 completed successfully: run `51214309355`, source commit `bee7144ae281ba2f458b63c74429ddc64c82e29b`. All workflow steps passed, including BakaSU Manual Hook source checks, clean LLVM 23.1.8 setup, final Kconfig validation, kernel link, both DTBs, compiled-DTB validator, manifest validation and artifact publication.
+- [x] Effective configuration verified in the CI log and downloaded artifact: `CONFIG_ARM64_VA_BITS=48`, `CONFIG_ARM64_PA_BITS=48`; 52-bit VA, 52-bit PA and LPA2 are disabled. `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y` are enabled; page size is 4K.
+- [x] Compiled EBBG and Tianma DTBs both passed the board/panel/touchscreen wiring validator, including I2C addresses, IRQ/reset, regulators, pinctrl and 1080x2246 geometry.
+- [x] Artifact `17614043704` downloaded and independently inspected. Archive SHA-256: `7349dbebdc22106a4d7f47469b4ceeabc22e20980cd26f48e1fbef75f278ca93`. It contains exactly six entries: Image.gz, two DTBs, .config, System.map and BUILD-MANIFEST.txt. It is not a boot.img or recovery ZIP.
+- [x] Independently recomputed payload SHA-256 values and matched the embedded manifest:
+  - Image.gz: `12c8acf0a435773388a2a76152a7ca48d96f38969c04f33d1f8ec1ec8acc8f9e`
+  - EBBG DTB: `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`
+  - Tianma DTB: `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`
+  - .config: `d82961da36d590b20dd5a714e58ab59379a34b78ae91087d8ef9cb0cfd2e9e02`
+  - System.map: `696abc349ca947cc76ee9715bad1b7939afb899db615074de14436634f6cf6eb`
+- [ ] Original Android boot image header/ramdisk/cmdline/bootconfig, DTBO metadata and AVB/vbmeta policy still need device-matched inspection. No boot image or flashable ZIP has been generated.
+- [ ] Physical boot, display, touch, suspend/wake and BakaSU Manager/root runtime remain untested. DT2W is not implemented/verified.
