@@ -1,4 +1,4 @@
-name: Build single NVT Beryllium kernel and DTB
+name: Build five-board NVT and FTS Beryllium kernel/DTB matrix
 
 on:
   workflow_dispatch:
@@ -39,6 +39,10 @@ jobs:
           - panel_variant: NVT-P0-V2
             touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
+            panel_kind: nvt
+            touch_compatible: novatek,nt36672a-ts
+            root_compatible: xiaomi,beryllium-tianma
+            touch_address: "1"
             board_variant: p0-v2
             dtb: sdm845-xiaomi-beryllium-p0-v2-tianma
             board_id: "60"
@@ -46,6 +50,10 @@ jobs:
           - panel_variant: NVT-P0-V21
             touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
+            panel_kind: nvt
+            touch_compatible: novatek,nt36672a-ts
+            root_compatible: xiaomi,beryllium-tianma
+            touch_address: "1"
             board_variant: p0-v2.1
             dtb: sdm845-xiaomi-beryllium-p0-v2.1-tianma
             board_id: "60"
@@ -53,6 +61,10 @@ jobs:
           - panel_variant: NVT-P1-V21
             touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
+            panel_kind: nvt
+            touch_compatible: novatek,nt36672a-ts
+            root_compatible: xiaomi,beryllium-tianma
+            touch_address: "1"
             board_variant: p1-v2.1
             dtb: sdm845-xiaomi-beryllium-p1-v2.1-tianma
             board_id: "61"
@@ -60,6 +72,10 @@ jobs:
           - panel_variant: NVT-P2-V21
             touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
+            panel_kind: nvt
+            touch_compatible: novatek,nt36672a-ts
+            root_compatible: xiaomi,beryllium-tianma
+            touch_address: "1"
             board_variant: p2-v2.1
             dtb: sdm845-xiaomi-beryllium-p2-v2.1-tianma
             board_id: "62"
@@ -67,8 +83,67 @@ jobs:
           - panel_variant: NVT-MP-V21
             touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
+            panel_kind: nvt
+            touch_compatible: novatek,nt36672a-ts
+            root_compatible: xiaomi,beryllium-tianma
+            touch_address: "1"
             board_variant: mp-v2.1
             dtb: sdm845-xiaomi-beryllium-mp-v2.1-tianma
+            board_id: "69"
+            msm_revision: "131073"
+          - panel_variant: FTS-P0-V2
+            touch_config: TOUCHSCREEN_EDT_FT5X06
+            disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
+            panel_kind: fts
+            touch_compatible: focaltech,ft8719
+            root_compatible: xiaomi,beryllium-ebbg
+            touch_address: "56"
+            board_variant: p0-v2
+            dtb: sdm845-xiaomi-beryllium-p0-v2-ebbg
+            board_id: "60"
+            msm_revision: "131072"
+          - panel_variant: FTS-P0-V21
+            touch_config: TOUCHSCREEN_EDT_FT5X06
+            disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
+            panel_kind: fts
+            touch_compatible: focaltech,ft8719
+            root_compatible: xiaomi,beryllium-ebbg
+            touch_address: "56"
+            board_variant: p0-v2.1
+            dtb: sdm845-xiaomi-beryllium-p0-v2-1-ebbg
+            board_id: "60"
+            msm_revision: "131073"
+          - panel_variant: FTS-P1-V21
+            touch_config: TOUCHSCREEN_EDT_FT5X06
+            disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
+            panel_kind: fts
+            touch_compatible: focaltech,ft8719
+            root_compatible: xiaomi,beryllium-ebbg
+            touch_address: "56"
+            board_variant: p1-v2.1
+            dtb: sdm845-xiaomi-beryllium-p1-v2-1-ebbg
+            board_id: "61"
+            msm_revision: "131073"
+          - panel_variant: FTS-P2-V21
+            touch_config: TOUCHSCREEN_EDT_FT5X06
+            disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
+            panel_kind: fts
+            touch_compatible: focaltech,ft8719
+            root_compatible: xiaomi,beryllium-ebbg
+            touch_address: "56"
+            board_variant: p2-v2.1
+            dtb: sdm845-xiaomi-beryllium-p2-v2-1-ebbg
+            board_id: "62"
+            msm_revision: "131073"
+          - panel_variant: FTS-MP-V21
+            touch_config: TOUCHSCREEN_EDT_FT5X06
+            disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
+            panel_kind: fts
+            touch_compatible: focaltech,ft8719
+            root_compatible: xiaomi,beryllium-ebbg
+            touch_address: "56"
+            board_variant: mp-v2.1
+            dtb: sdm845-xiaomi-beryllium-mp-v2-1-ebbg
             board_id: "69"
             msm_revision: "131073"
     env:
@@ -159,7 +234,7 @@ jobs:
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" \
             CC="ccache $LLVM_HOME/bin/clang" olddefconfig
           python3 scripts/synthink/check_beryllium_boot_config.py \
-            --panel-variant nvt out/.config
+            --panel-variant ${{ matrix.panel_kind }} out/.config
           grep -qx "CONFIG_${{ matrix.touch_config }}=y" out/.config
           grep -qx "# CONFIG_${{ matrix.disabled_touch_config }} is not set" out/.config
           grep -qx 'CONFIG_KSU=y' out/.config
@@ -212,9 +287,9 @@ jobs:
         shell: bash
         env:
           DTB_PATH: out/arch/arm64/boot/dts/qcom/${{ matrix.dtb }}.dtb
-          TOUCH_COMPATIBLE: novatek,nt36672a-ts
-          ROOT_COMPATIBLE: xiaomi,beryllium-tianma
-          TOUCH_ADDRESS: "1"
+          TOUCH_COMPATIBLE: ${{ matrix.touch_compatible }}
+          ROOT_COMPATIBLE: ${{ matrix.root_compatible }}
+          TOUCH_ADDRESS: ${{ matrix.touch_address }}
           PANEL_VARIANT: ${{ matrix.panel_variant }}
           BOARD_VARIANT: ${{ matrix.board_variant }}
           EXPECTED_BOARD_ID: ${{ matrix.board_id }}
