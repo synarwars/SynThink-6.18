@@ -226,6 +226,15 @@ jobs:
           test "$(fdtget -t u "$DTB_PATH" "$NODE" reg)" = "$TOUCH_ADDRESS"
           test "$(fdtget -t u "$DTB_PATH" "$NODE" touchscreen-size-x)" = "1080"
           test "$(fdtget -t u "$DTB_PATH" "$NODE" touchscreen-size-y)" = "2246"
+          # Fail closed before producing a flashable ZIP. The recorded stock
+          # device IDs currently match only after byte swapping, which is not
+          # sufficient evidence to alter DTB identity or approve flashing.
+          mkdir -p out/dtb-identity
+          python3 scripts/synthink/audit_beryllium_dtb_identity.py \
+            --reference-boot device-evidence/boot-known-good.img \
+            --reference-manifest device-evidence/stock-boot-chain-manifest.json \
+            --candidate-dtb "$DTB_PATH" \
+            --output "out/dtb-identity/$PANEL_VARIANT.json"
           if fdtget -p "$DTB_PATH" "$NODE" | grep -qx status; then
             test "$(fdtget -t s "$DTB_PATH" "$NODE" status)" = "okay"
           fi
@@ -329,6 +338,7 @@ jobs:
             out/arch/arm64/boot/Image.gz
             out/arch/arm64/boot/dts/qcom/${{ matrix.dtb }}.dtb
             out/synthink-package/${{ matrix.panel_variant }}/Image.gz-dtb
+            out/dtb-identity/
             ${{ runner.temp }}/synthink-output/
           if-no-files-found: warn
           retention-days: 14
