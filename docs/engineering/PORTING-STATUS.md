@@ -1858,3 +1858,13 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - Physical release acceptance is only achieved when the POCO F1 demonstrably passes POCO splash, completes Android bootanimation, resolves and foregrounds HOME, and has working display/backlight/touch, Binder, storage, GPU composition and BakaSU. No such physical 6.18 evidence is recorded yet.
 - User has explicitly said no more file uploads will be supplied. Continue independent source, CI, artifact, config, and packaging-tool work; never stop those tasks because an optional file is absent from a checkout.
 - ROM reference layout is Arrow-v13.1-beryllium-EXTENDED with `boot.img` and `vbmeta.img`; a separate `dtbo.img` is not a required input.
+ 
+
+## 2026-12-23 update — confirmed build and KGSL results
+
+- [x] Linux 6.18 build #251 succeeded; artifact contains kernel/DTB build outputs, not a flashable boot image.
+- [x] KGSL experiment compile/link #4 succeeded; no runtime GPU/HAL acceptance is implied.
+- [x] Independent artifact audit #4 succeeded.
+- [x] Stock manifest validator now models Arrow's supplied boot.img + vbmeta.img package; a separate dtbo.img is optional diagnostic evidence, not a required ROM image.
+- [ ] Re-run stock manifest CI and inspect results.
+- [ ] AVB verification, boot packaging, runtime GPU/display and physical boot-to-HOME remain pending.
