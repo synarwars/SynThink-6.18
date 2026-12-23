@@ -1059,3 +1059,5 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 
 - [ ] CI #98 (run `51211072625`, source commit `f43064ff8ca1e8133f3fe49ecc5a1015484abd5f`) is the active validation run for the compiled-DTB wiring validator and Novatek reset/IRQ ordering regression checker. At the latest poll it had started but was still in checkout; no checker/build result is claimed yet.
 - [x] CI #96 and #97 were cancelled by subsequent source pushes before completion; they are not validation evidence.
+
+- [x] CI #98 source-check step completed successfully: BakaSU faccessat/faccessat2 checker and Novatek touchscreen reset/IRQ sequencing checker both passed. Toolchain install, full Image.gz/DTB build, compiled-DTB wiring validation and artifact upload remain in progress.
