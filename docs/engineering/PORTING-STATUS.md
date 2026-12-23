@@ -1666,3 +1666,12 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] Inspect CI #156: require actual KGSL source compile lines, non-empty KGSL archive members and final linked KGSL symbols. If compile errors arise, fix source compatibility rather than weakening checks.
 - [ ] Keep branch isolated. Do not merge or flash. This forced obj-y is diagnostic only until the full Kconfig/Kbuild integration is understood and validated.
 - [ ] Firmware path, GPU DT ownership (KGSL vs DRM MSM), OPP/regulator/interconnect values, vendor ioctl/sysfs ABI, HWC/gralloc, boot image/ramdisk/DTBO/AVB and physical boot remain unresolved. No bootanimation or homescreen test exists.
+
+## KGSL follow-up — 2026-12-23
+
+- [x] CI #156 reached compilation of the pinned Qualcomm KGSL sources; LLVM 23.1.8 installation and AArch64 checks passed.
+- [x] Identified the first real Linux 6.18 KGSL API blocker in the 6.17+ UBWC path: const-qualification mismatch and unsafe handling of an `ERR_PTR` result.
+- [ ] Guarded UBWC adaptation is present only on `kgsl-port-experiment`; follow-up CI #158 (run `51250663526`) is running. Do not treat the patch or forced built-in Kbuild rule as production-ready until the complete build passes.
+- [ ] KGSL archive/symbol validation, full Image.gz + both DTBs, boot image packaging and physical POCO boot-to-home remain unverified.
+- [ ] No flashable artifact is approved. Preserve the working 4.9.337-Chimera-V4 rollback path.
+
