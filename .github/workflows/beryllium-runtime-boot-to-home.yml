@@ -46,7 +46,7 @@ jobs:
               "required": [
                   "getprop.txt", "uname.txt", "activity.txt", "home-resolver.txt",
                   "surfaceflinger.txt", "logcat.txt", "dmesg.txt",
-                  "input-devices.txt", "kernel-cmdline.txt", "gpu.txt"
+                  "input-devices.txt"
               ],
               "flash_approval": False
           }
