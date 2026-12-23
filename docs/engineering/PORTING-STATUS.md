@@ -1340,3 +1340,18 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [ ] Confirm real device filesystem/encryption and fstab flags against the original boot ramdisk and ROM. Current known partition context says static ext4; do not infer AVB/verity policy without inspecting boot/vbmeta/fstab.
 - [ ] Explicit no-stuck-logo acceptance: successful boot must progress from POCO splash to Android bootanimation, then launcher/home screen. A build, kernel link, or early kernel log alone is not acceptance. Also verify touch, display/backlight, storage mount, SELinux enforcing, and no reboot loop.
 - [ ] Preserve rollback to the known-good 4.9 boot path. No flashable artifact is permitted until original boot image/ramdisk, matching DTBO, boot arguments/bootconfig, AVB/vbmeta and partition sizes are established.
+
+ 
+## POCO F1 KGSL runtime evidence and Linux 6.18 compatibility blocker (2026-12-23)
+
+- [x] User-provided ROM diagnostics confirm the current legacy kernel exposes both `/dev/kgsl-3d0` and `/dev/dri/card0`.
+- [x] KGSL sysfs identifies the GPU as `Adreno630v2`; available clocks are 844/710/596/520/414/342/257/144 MHz and governor is `msm-adreno-tz`. The reported current clock was 257 MHz.
+- [x] Platform driver `kgsl-3d` is bound to `5000000.qcom,kgsl-3d0`; KGSL sysfs exposes devfreq, gpubusy, power-level and clock controls. This is direct evidence that the ROM's active kernel has a downstream KGSL interface.
+- [x] User-provided input diagnostics identify the active touchscreen as `NVTCapacitiveTouchScreen`, with 1080x2246 coordinate range.
+- [x] Audited current SynThink-6.18 source tree: no `drivers/gpu/msm/` KGSL implementation and no KGSL source files are present. The in-tree `drivers/gpu/drm/msm/` Adreno A6xx implementation is DRM/MSM, not the KGSL character-device ABI.
+- [ ] KGSL compatibility is a hard GPU/userspace integration blocker for this ROM until a compatible SDM845 KGSL implementation is ported and built, or runtime evidence establishes that the ROM's vendor graphics stack can use the DRM path without KGSL.
+- [ ] Do not claim that `CONFIG_DRM_MSM=y`, `/dev/dri/card0`, or successful Adreno DRM compilation substitutes for `/dev/kgsl-3d0`. Do not invent `CONFIG_KGSL`: the current upstream tree has no such Kconfig symbol.
+- [ ] KGSL port work must audit the exact SDM845 downstream source baseline, Adreno 630 firmware/ZAP loading, GMU, IOMMU/SMMU, OPP/devfreq, regulators, clocks, interconnect/bus scaling, power collapse, ioctl/UAPI and sysfs compatibility with the ROM's vendor blobs. Port only a coherent compatible source set; do not cherry-pick isolated files.
+- [ ] SELinux diagnostics show the untrusted Franco Kernel app is denied reads of KGSL `gpubusy` and devfreq. These AVCs concern that app's access and are not evidence that KGSL itself failed to initialize; do not weaken SELinux globally to hide them.
+- [ ] Display remains a separate validation track: MSM DPU/DSI and panel drivers need actual boot/runtime validation even after KGSL is addressed. Acceptance remains POCO splash -> Android bootanimation -> launcher/home with display/backlight/touch and GPU composition operational.
+- [ ] No flashable image/ZIP or physical SynThink-6.18 boot has been validated. README remains untouched.
