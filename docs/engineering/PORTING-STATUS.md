@@ -1172,3 +1172,6 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Added regression tests for overlapping recovery-DTBO, unaligned recovery-DTBO and v2 DTB overrun.
 - [ ] CI #106/#107 are running or queued; await the final successful test/build result before marking this hardening verified.
 - [ ] Actual known-good POCO F1 boot image inspection and all boot-chain/runtime gates remain open.
+
+- [x] CI #106 (run `51221113180`) was cancelled by the subsequent push and is not counted as a pass.
+- [ ] CI #107 (run `51221121166`) is currently in progress; checkout started, and the new regression tests have not yet reported a result.
