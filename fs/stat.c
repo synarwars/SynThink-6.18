@@ -867,7 +867,15 @@ SYSCALL_DEFINE5(statx,
 		struct statx __user *, buffer)
 {
 	int ret;
-	struct filename *name = getname_maybe_null(filename, flags);
+	int ksu_flags = flags;
+	struct filename *name;
+
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	if (filename)
+		ksu_handle_stat(&dfd, &filename, &ksu_flags);
+#endif
+	flags = ksu_flags;
+	name = getname_maybe_null(filename, flags);
 
 	if (!name && dfd >= 0)
 		return do_statx_fd(dfd, flags & ~AT_NO_AUTOMOUNT, mask, buffer);
