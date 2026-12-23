@@ -1012,3 +1012,11 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Engineering decision: do not add a `struct compat_stat` return hook solely for legacy AArch32 `fstat`. The supported Android use-case is the `fstat64` path; adding a compat hook would require modifying the pinned BakaSU helper, whose `STAT_COMPAT` enum currently has no distinct layout handling.
 - [ ] Validate on the target Android 13 userspace (and, if available, a 32-bit process) that the relevant metadata query uses `fstat64`. Reopen this decision only if runtime tracing demonstrates a required legacy `fstat` path.
 - [ ] Physical boot, display/touch, BakaSU Manager/root, suspend/resume and boot-image/DTBO/AVB packaging remain pending. CI #88 is compile/static-check evidence only.
+
+## AArch32 syscall-table audit correction (2026-12-23)
+
+- [x] Corrected the checker to interpret `arch/arm64/tools/syscall_32.tbl` columns by ABI: AArch32 `fstat` is syscall 108 and must use column 5 (`compat_sys_newfstat`); `fstat64` is 197 using column 4 (`sys_fstat64`); `fstatat64` is 327 using column 4 (`sys_fstatat64`).
+- [x] The earlier generic table check could inspect the native-entry column for `fstat`; the corrected checker now validates syscall number and the actual AArch32 handler column. Change: `b544954b639c35952bd838d544f59f9ae6ecfd3a`.
+- [x] CI #92 (`51210081297`) has passed checkout and the BakaSU hook checker with the corrected column assertions; full LLVM build and artifact publication are still running.
+- [ ] Legacy AArch32 `fstat` still has no BakaSU fd-return metadata rewrite: it copies to `struct compat_stat`. The decision not to add this hook applies to the expected Android `fstat64` use-case only; runtime tracing on Android 13 is still required before claiming all 32-bit callers are covered.
+- [ ] Do not confuse the passing `fstat64` route with implementation of the legacy `fstat` return hook. No pointer cast or speculative API patch is permitted.
