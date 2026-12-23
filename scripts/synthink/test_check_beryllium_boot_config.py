@@ -9,7 +9,7 @@ from check_beryllium_boot_config import REQUIRED_BUILTIN, validate
 
 class BootConfigTests(unittest.TestCase):
     def make_config(self, overrides=None):
-        values = dict(REQUIRED_BUILTIN)
+        values = {key: ('"binder,hwbinder,vndbinder"' if key == "CONFIG_ANDROID_BINDER_DEVICES" else "y") for key in REQUIRED_BUILTIN}
         values.update(overrides or {})
         lines = []
         for key, value in values.items():
