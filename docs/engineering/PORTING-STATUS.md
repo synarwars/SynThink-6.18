@@ -1876,3 +1876,15 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [x] Boot/AVB source audit #40 passed the full source and image-inspector suite.
 - [ ] LLVM build #253 remains in progress; do not infer compile success yet.
 - [ ] Physical boot-to-home and runtime GPU/display acceptance remain outstanding.
+
+
+## Latest verified state — 2026-12-23
+
+- [x] Main LLVM/kernel build #253 / `51313931163` SUCCESS; artifact `17654592866`, 49,169,895 bytes, SHA-256 `f1b8d8ca1a6ca16addf891dddbf79206cadd2a54f1e4c3868f8e959fee2ca265`.
+- [x] Independent artifact acceptance #6 / `51314468940` SUCCESS; downloaded #253 output and verified ARM64 Image.gz, both Beryllium panel DTBs, exact panel Image.gz-dtb payloads, required config and hashes.
+- [x] Stock boot evidence gate #9 / `51313931267` SUCCESS; boot.img + vbmeta.img contract passes without separate dtbo.img; flash approval remains false.
+- [x] Boot/AVB audit #40 / `51313931156` SUCCESS; source/image inspector regression suite passed.
+- [ ] Flashable boot image/recovery ZIP not yet produced. Preserve stock ramdisk and verify Android boot header/page size/DTB/cmdline plus vbmeta/AVB semantics before release.
+- [ ] KGSL remains experiment-only: compile/link is not proof of runtime ownership, firmware/GMU/SQE/ZAP, vendor KGSL ABI or GPU HAL.
+- [ ] No confirmed physical bootanimation or HOME on 6.18. Logo-only boot is failure.
+- [ ] Continue on `main` only; no new branches and no separate dtbo.img upload requirement.
