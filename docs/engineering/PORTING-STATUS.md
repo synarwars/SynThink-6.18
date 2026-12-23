@@ -1744,3 +1744,9 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - The experiment CI was changed to compile the KGSL composite object/archive independently instead of attempting a vmlinux link while the coexistence strategy is being validated. The archive verifier checks the composite `msm_kgsl.o` member and KGSL-defined symbols. This is not evidence of final kernel integration or runtime operation.
 - Latest validation run: [CI #51259806411](https://github.com/synarwars/SynThink-6.18/actions/runs/51259806411), commit `e198b4d7b77d574001063d78118d16dec7255d5a`; status pending at documentation update. Prior run #51257060386 did compile KGSL translation units but failed final vmlinux link on the nine duplicate symbols before namespace prefixing was introduced.
 - KGSL remains isolated/not merge-ready. Boot image reconstruction, recovery ZIP, and physical boot to bootanimation/homescreen remain unverified.
+
+### 2026-12-23 — KGSL experiment status update
+- Latest isolated KGSL CI (`51259806411`) compiled 84 archive members successfully but exposed an incorrect verifier assumption: this Qualcomm source builds separate `obj-y` objects rather than a single `msm_kgsl.o`.
+- The verifier correction is committed only on `kgsl-port-experiment` (`781b869cf7c36783f75ec3bd02ae3cb5ecdeb1de`); its rerun is CI `51260318784`. No KGSL driver code has been merged into `main`.
+- **Current gate:** confirm the corrected archive check; then solve the duplicate DRM MSM/KGSL Adreno symbol ownership before attempting a complete link. Preserve DRM MSM DPU/DSI display support.
+- **Boot gate remains open:** no validated 6.18 boot image/flashable ZIP and no physical confirmation of POCO splash → Android bootanimation → launcher. Do not flash compile-only artifacts.
