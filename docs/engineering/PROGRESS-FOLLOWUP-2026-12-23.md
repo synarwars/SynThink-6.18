@@ -11,15 +11,18 @@ Active branch: `main` only. README unchanged.
 - [x] Added a regression test for the exact byte-swapped relationship.
 - [x] Updated dual-panel identity workflow summary to distinguish `REVIEW_BYTE_ORDER` from PASS and ordinary FAIL.
 - [x] Added `docs/engineering/DTB-IDENTITY-ENCODING-INVESTIGATION.md` with evidence, interpretation and blockers.
+- [x] Corrected a contradictory runtime gate: boot-to-HOME acceptance no longer requires KGSL binding or `msm.skip_gpu=1`, because production KGSL is intentionally isolated/disabled pending vendor ABI and firmware validation. KGSL acceleration is now explicitly a separate release gate.
+- [x] Updated runtime validator tests to prove HOME acceptance is independent of GPU workaround flags and KGSL artifacts; the actual HOME, bootanimation, display and touchscreen checks remain mandatory.
 
 ## Current Actions (latest observed)
 
-- [ ] LLVM build #276 (`51332029961`): IN PROGRESS at latest poll; its full source/image-inspector regression step completed successfully. Build #275 was cancelled by the newer same-branch run; no result is inferred from the cancelled run.
+- [x] LLVM build #276 (`51332029961`): SUCCESS; all steps completed and artifact published. Build #275 was cancelled by the newer same-branch run.
 - [x] Preboot gate #16 (`51332023790`): SUCCESS.
 - [ ] Preboot gate #17 (`51332029998`): PENDING at last poll.
 - [x] Boot/AVB source audit #54 (`51332030047`): SUCCESS for source and image-inspector checks only; not AVB signature validation.
 - [x] Boot/AVB source audit #54 and build #276 source regression step both passed the new byte-order diagnostic tests.
-- [ ] Wait for build #276, its artifact acceptance and its dependent dual-panel DTB report. The updated report must complete before considering the DTB identity review resolved.
+- [x] Artifact acceptance #29 (`51332557824`): structural manifest, compressed kernel, panel DTBs and combined payload checks passed; report upload was still running at last poll.
+- [ ] DTB identity audit #8 (`51332557613`): running against exact #276 build artifact; report not yet available.
 
 ## Still pending / release blockers
 
@@ -30,6 +33,7 @@ Active branch: `main` only. README unchanged.
 - [ ] Validate byte-preserving Android boot image repack, including header, ramdisk, cmdline and selected DTB.
 - [ ] Complete production KGSL/vendor GPU runtime integration and display/touch runtime checks.
 - [ ] Obtain physical runtime proof for POCO splash -> completed bootanimation -> foreground HOME, with display/touch active. CI cannot emulate this handset acceptance.
+- [ ] Add and pass a separate GPU/KGSL runtime acceptance gate before release; boot-to-HOME PASS does not certify GPU acceleration.
 - [ ] No flashable ZIP or boot image is approved. No bootanimation or HOME success is claimed.
 
 ## Rules retained
