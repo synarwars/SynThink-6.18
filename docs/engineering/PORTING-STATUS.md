@@ -1730,3 +1730,10 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 ## 2026-12-23 — Isolated KGSL link-stage finding
 - Experiment CI #51257060386 progressed through configuration and compilation of the KGSL/DRM MSM objects but failed at vmlinux link due to duplicate global A6xx symbols shared by the two drivers. The experiment branch now namespaces the KGSL copies (commit `8ce046db6d83370b83994e5d1bcb623b667c8e17`) for a further isolated build test.
 - Main remains unchanged with respect to KGSL integration. No flashable artifact or physical POCO F1 boot result exists. Do not merge or flash KGSL experiment output.
+
+
+## 2026-12-23 — KGSL / DRM MSM duplicate-symbol gate
+- CI #51257060386 passed the preparation, device-source checks, toolchain install, and configuration stages; KGSL translation units compiled. Final vmlinux link failed on duplicate global symbols shared by Qualcomm KGSL and DRM MSM: `adreno_zap_shader_load`, `a6xx_fenced_write`, `a6xx_gmu_gx_is_on`, `a6xx_gmu_sptprac_is_on`, `a6xx_gmu_wait_for_idle`, `a6xx_gmu_remove`, `a6xx_hfi_init`, `a6xx_hfi_start`, and `a6xx_hfi_stop`.
+- The linker identified the competing definitions in `drivers/gpu/drm/msm/adreno/*` and `drivers/gpu/kgsl/*`. This confirms the two Adreno implementations cannot both be linked into vmlinux unchanged.
+- Experiment workflow now performs isolated KGSL object/archive compilation only and explicitly does not claim vmlinux integration. Added `scripts/synthink/verify_kgsl_archive.py` to verify the expected object archive. Commits: `5579557f`, `e42b633d`.
+- Open: choose a supported GPU/display architecture or a module strategy with validated Android module loading/packaging. Do not disable DRM_MSM wholesale; preserve DPU/DSI display. KGSL is not merge-ready and no flashable artifact is approved.
