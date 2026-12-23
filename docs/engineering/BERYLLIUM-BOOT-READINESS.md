@@ -363,3 +363,16 @@ The workflow has been connected to the preboot source gate. Its existence does n
 - [ ] No boot.img or flashable recovery ZIP is approved. No physical boot-to-HOME success is claimed.
 
 CI build and artifact acceptance are necessary but do not replace real-device boot acceptance.
+
+
+## 2026-12-23 — NVT/FTS ZIP build #28 diagnosis and correction
+
+- [x] LLVM toolchain workflow #313 (run 51342468466) completed SUCCESS: source checks, compiler purge/install, AArch64 toolchain validation, kernel config preparation and artifact publication passed.
+- [x] Preboot source gate #29 (run 51342468523) completed SUCCESS: source regression, production/experiment config boundary, BakaSU/touch checks and collector checks passed.
+- [ ] NVT/FTS ZIP workflow #28 (run 51342468503) failed in both matrix jobs at the combined kernel/DTB build step. The kernel linked and `Image.gz` was generated; the diagnostic artifacts contained the merged config and Image.gz but did not contain the requested Beryllium DTB. The selected DTB validation and packaging steps were skipped.
+- [x] Confirmed both Beryllium DTB targets are listed in `arch/arm64/boot/dts/qcom/Makefile` and both DTS source files exist on main.
+- [x] Corrected `.github/workflows/beryllium-recovery-zips.yml` to build the exact matrix-selected DTB target explicitly instead of relying on the aggregate `dtbs` target. Added fail-closed diagnostics for `CONFIG_ARCH_QCOM` and any generated Beryllium DTB files.
+- [ ] Rerun NVT/FTS ZIP workflow after this correction; verify both exact DTBs, panel/touch compatibles and I2C addresses, combined Image.gz-dtb payloads, AnyKernel3 ZIP integrity and uploaded artifacts.
+- [ ] Physical boot acceptance remains NOT PASSED: no verified boot.img/vbmeta/AVB chain and no real-device evidence for completed bootanimation and foreground HOME. Do not flash based on this CI correction alone.
+
+Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above as SUCCESS; the failed dual-panel ZIP workflow in the latest commit is run #28. If another workflow's #20/#21 is intended, identify it by its workflow name rather than reusing the run number alone.
