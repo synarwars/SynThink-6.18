@@ -121,3 +121,12 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [x] Updated the CI submodule SHA assertion to require the v1.0.0 commit. CI must re-run to prove the exact release source still passes the full hook audit and build.
 - [ ] Verify all manual-hook APIs and build behavior against the exact v1.0.0 source in the next CI run; do not rely solely on the older-pin CI results.
 - [ ] AArch32 legacy fstat return layout, boot-image packaging, and physical device tests remain open.
+
+
+## Exact v1.0.0 CI result and remaining AArch32 stat gap (2026-12-23)
+
+- [x] CI #86 (`51207987432`) built successfully with submodule commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`, the exact official `v1.0.0` release tag target.
+- [x] The custom faccessat/faccessat2 source assertions passed against the release checkout; the full LLVM 23.1.8 ARM64 Image.gz + two DTB build completed and published artifact `17611490813`.
+- [x] Artifact `.config` independently confirms built-in KSU, Manual Hook, automatic input-handler hook, KALLSYMS_ALL and SELinux; SUSFS and auto setuid/initrc hooks remain disabled.
+- [ ] Compat `newfstat`/legacy `fstat` uses `struct compat_stat`; the existing `ksu_handle_newfstat_ret` hook expects `struct stat __user **`. Reinterpreting a compat pointer as native stat is unsafe and is explicitly not done. Investigate an API-level compat return hook with matching layout before marking this complete.
+- [ ] Runtime root/manager, sucompat behavior and actual device boot remain unverified.
