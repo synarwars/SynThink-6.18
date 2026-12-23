@@ -1,0 +1,109 @@
+name: Beryllium recovery previous-boot failure analysis
+
+on:
+  workflow_dispatch:
+    inputs:
+      evidence_dir:
+        description: "Repository-relative directory containing recovery-captured pstore/ and optional last_kmsg.txt"
+        required: false
+        default: "device-evidence/boot-failure"
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/beryllium-recovery-failure-analysis.yml"
+      - "scripts/synthink/collect_recovery_failure_evidence.sh"
+      - "scripts/synthink/analyze_boot_failure.py"
+      - "scripts/synthink/test_analyze_boot_failure.py"
+      - "scripts/synthink/test_recovery_collector.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beryllium-recovery-failure-analysis
+  cancel-in-progress: false
+
+jobs:
+  analyze-previous-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source and optional reviewed evidence
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+          lfs: true
+          fetch-depth: 1
+
+      - name: Check recovery collector shell syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh -n scripts/synthink/collect_recovery_failure_evidence.sh
+          echo "PASS: recovery pstore collector shell syntax"
+
+      - name: Run pstore failure-analyzer regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts.synthink.test_analyze_boot_failure scripts.synthink.test_recovery_collector -v
+
+      - name: Analyze supplied previous-boot evidence
+        id: analysis
+        shell: bash
+        env:
+          EVIDENCE_DIR: ${{ inputs.evidence_dir || 'device-evidence/boot-failure' }}
+        run: |
+          set -euo pipefail
+          python3 - "${EVIDENCE_DIR}" <<'PY'
+          import sys
+          from pathlib import Path
+
+          root = Path.cwd().resolve()
+          raw = sys.argv[1]
+          target = (root / raw).resolve()
+          if root not in target.parents:
+              raise SystemExit(f"Evidence directory must stay inside the checkout: {raw}")
+          target.mkdir(parents=True, exist_ok=True)
+          print(f"Evidence directory: {target}")
+          PY
+
+          set +e
+          python3 scripts/synthink/analyze_boot_failure.py "${EVIDENCE_DIR}" \
+            --output out/recovery-failure-analysis/report.json
+          rc=$?
+          set -e
+          mkdir -p out/recovery-failure-analysis
+          case "$rc" in
+            0)
+              echo "Analysis completed without a fatal signature; inspect whether result is INCONCLUSIVE."
+              ;;
+            1)
+              echo "::error::Fatal previous-boot kernel signature found. Do not retry flashing/booting this candidate."
+              exit 1
+              ;;
+            2)
+              echo "::warning::BLOCKED: no previous-boot pstore/last_kmsg evidence. Recovery dmesg is not a substitute."
+              ;;
+            *)
+              echo "Unexpected analyzer exit code: $rc"
+              exit "$rc"
+              ;;
+          esac
+
+      - name: Publish previous-boot failure analysis report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-beryllium-recovery-failure-${{ github.sha }}
+          path: out/recovery-failure-analysis/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: State boot-success boundary
+        if: success()
+        run: |
+          echo "This workflow only classifies previous-boot failure logs."
+          echo "No fatal signature is not proof of bootanimation or HOME."
+          echo "Physical boot acceptance is handled separately by Beryllium runtime boot-to-home acceptance."

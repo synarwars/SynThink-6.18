@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Validate captured on-device Android boot-to-home evidence (read-only)."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+REQUIRED_FILES = (
+    "getprop.txt", "uname.txt", "activity.txt", "home-resolver.txt",
+    "surfaceflinger.txt", "logcat.txt", "dmesg.txt", "input-devices.txt",
+    "kernel-cmdline.txt", "gpu.txt",
+)
+
+
+class RuntimeEvidenceError(ValueError):
+    pass
+
+
+def read_evidence(directory: Path) -> dict[str, str]:
+    result = {}
+    for name in REQUIRED_FILES:
+        path = directory / name
+        if not path.is_file():
+            raise RuntimeEvidenceError(f"missing required evidence file: {name}")
+        data = path.read_text(encoding="utf-8", errors="replace")
+        if not data.strip():
+            raise RuntimeEvidenceError(f"evidence file is empty: {name}")
+        result[name] = data
+    return result
+
+
+def prop(data: str, name: str) -> str | None:
+    match = re.search(r"^\[" + re.escape(name) + r"\]:\s*\[(.*?)\]\s*$", data, re.M)
+    return match.group(1) if match else None
+
+
+def resumed_component(activity: str) -> str | None:
+    patterns = (
+        r"(?:mResumedActivity|topResumedActivity)\s*[:=]\s*[^\n]*?([A-Za-z0-9_.]+/[A-Za-z0-9_.$]+)",
+        r"ResumedActivity[^\n]*?([A-Za-z0-9_.]+/[A-Za-z0-9_.$]+)",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, activity)
+        if match:
+            return match.group(1)
+    return None
+
+
+def verify_runtime_evidence(evidence: dict[str, str]) -> dict:
+    missing = set(REQUIRED_FILES) - set(evidence)
+    if missing:
+        raise RuntimeEvidenceError(f"missing evidence keys: {sorted(missing)}")
+
+    properties = evidence["getprop.txt"]
+    device = prop(properties, "ro.product.device") or prop(properties, "ro.build.product")
+    if device != "beryllium":
+        raise RuntimeEvidenceError(f"device must identify as beryllium, got {device!r}")
+
+    kernel = evidence["uname.txt"].strip()
+    if not re.search(r"\b6\.18\.70(?:[-+.\s]|$)", kernel):
+        raise RuntimeEvidenceError(f"running kernel must be 6.18.70, got {kernel!r}")
+
+    gpu_args = [
+        token for token in evidence["kernel-cmdline.txt"].split()
+        if token.startswith("msm.skip_gpu=")
+    ]
+    if gpu_args != ["msm.skip_gpu=1"]:
+        raise RuntimeEvidenceError(
+            "effective kernel command line must contain exactly one msm.skip_gpu=1"
+        )
+
+    gpu = evidence["gpu.txt"]
+    for marker, description in (
+        ("kgsl_device_node=present", "/dev/kgsl-3d0"),
+        ("kgsl_sysfs_device=present", "/sys/class/kgsl/kgsl-3d0"),
+        ("kgsl_bound_driver=kgsl-3d0", "bound KGSL platform driver"),
+        ("drm_card0=present", "/dev/dri/card0"),
+    ):
+        if not re.search(r"(?m)^" + re.escape(marker) + r"\s*$", gpu):
+            raise RuntimeEvidenceError(f"GPU runtime evidence missing {description}")
+
+    boot_completed = prop(properties, "sys.boot_completed")
+    surfaceflinger_state = prop(properties, "init.svc.surfaceflinger")
+    bootanim_state = prop(properties, "init.svc.bootanim")
+    if boot_completed != "1":
+        raise RuntimeEvidenceError(f"sys.boot_completed must be 1, got {boot_completed!r}")
+    if surfaceflinger_state != "running":
+        raise RuntimeEvidenceError(
+            f"init.svc.surfaceflinger must be running, got {surfaceflinger_state!r}"
+        )
+    if bootanim_state != "stopped":
+        raise RuntimeEvidenceError(
+            f"init.svc.bootanim must be stopped after boot, got {bootanim_state!r}"
+        )
+    if not re.search(r"bootanimation|BootAnimation", evidence["logcat.txt"], re.I):
+        raise RuntimeEvidenceError("logcat contains no BootAnimation/bootanimation evidence")
+    if not re.search(r"boot animation finished|bootanimation.*(?:finished|complete)", evidence["logcat.txt"], re.I):
+        raise RuntimeEvidenceError("logcat does not prove BootAnimation completed")
+
+    resolved = re.search(
+        r"(?m)^\s*([A-Za-z0-9_.]+/[A-Za-z0-9_.$]+)\s*$",
+        evidence["home-resolver.txt"],
+    )
+    if not resolved:
+        raise RuntimeEvidenceError("home-resolver.txt has no resolved HOME component")
+    expected_home = resolved.group(1)
+    resumed = resumed_component(evidence["activity.txt"])
+    if not resumed:
+        raise RuntimeEvidenceError("activity.txt has no resumed/top-resumed activity")
+    if resumed != expected_home:
+        raise RuntimeEvidenceError(
+            f"foreground activity {resumed!r} does not match resolved HOME {expected_home!r}"
+        )
+
+    if not re.search(r"Display\s+[0-9]|Display\s+\{", evidence["surfaceflinger.txt"], re.I):
+        raise RuntimeEvidenceError("SurfaceFlinger dump has no recognizable display entry")
+    if not re.search(r"state\s*=\s*ON|isConnected\s*=\s*1|connected\s*[:=]\s*true", evidence["surfaceflinger.txt"], re.I):
+        raise RuntimeEvidenceError("SurfaceFlinger display is not proven active/connected")
+    if not re.search(
+        r"touch|NVT|FTS|Goodix|ABS_MT_POSITION_[XY]",
+        evidence["input-devices.txt"],
+        re.I,
+    ):
+        raise RuntimeEvidenceError("input-device evidence does not identify a touchscreen")
+
+    fatal = re.search(
+        r"Kernel panic - not syncing|BUG: unable to handle|Oops:\s|"
+        r"watchdog bite|Unable to handle kernel",
+        evidence["dmesg.txt"],
+        re.I,
+    )
+    if fatal:
+        raise RuntimeEvidenceError(f"fatal kernel diagnostic found: {fatal.group(0)!r}")
+
+    return {
+        "result": "PASS",
+        "checks": {
+            "device": device,
+            "running_kernel": kernel,
+            "gpu_skip_parameter": gpu_args[0],
+            "kgsl_bound": True,
+            "drm_card0_present": True,
+            "android_boot_completed": boot_completed,
+            "surfaceflinger": surfaceflinger_state,
+            "bootanimation_observed_and_stopped": True,
+            "resolved_home_component": expected_home,
+            "resumed_home_component": resumed,
+            "display_dump_present": True,
+            "touchscreen_identified": True,
+            "fatal_kernel_diagnostic_found": False,
+        },
+        "limitations": [
+            "Evidence is user-captured text; this validator does not connect to or boot a phone.",
+            "A passing report supports that the captured session reached Android HOME; it does not prove long-term stability or certify a flash package.",
+        ],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("evidence_dir", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    try:
+        result = verify_runtime_evidence(read_evidence(args.evidence_dir))
+    except (OSError, RuntimeEvidenceError) as exc:
+        result = {"result": "BLOCKED", "error": str(exc)}
+        code = 2
+    else:
+        code = 0
+    rendered = json.dumps(result, indent=2, sort_keys=True)
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered + "\n", encoding="utf-8")
+    print(rendered)
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

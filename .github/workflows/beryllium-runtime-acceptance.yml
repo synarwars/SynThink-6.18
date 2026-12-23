@@ -1,0 +1,91 @@
+name: Beryllium runtime boot-to-home acceptance
+# Runtime parser is intentionally independent of the kernel build job.
+
+on:
+  workflow_dispatch:
+    inputs:
+      evidence_dir:
+        description: "Repository-relative directory containing captured on-device evidence"
+        required: false
+        default: "device-evidence/runtime"
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/beryllium-runtime-acceptance.yml"
+      - "scripts/synthink/verify_runtime_acceptance.py"
+      - "scripts/synthink/test_verify_runtime_acceptance.py"
+      - "scripts/synthink/test_runtime_collector.py"
+      - "scripts/synthink/test_runtime_collector.py"
+      - "scripts/synthink/collect_runtime_evidence.sh"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beryllium-runtime-acceptance
+  cancel-in-progress: false
+
+jobs:
+  validate-runtime-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source and evidence
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+          lfs: true
+          fetch-depth: 1
+
+      - name: Check Android shell evidence collector syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh -n scripts/synthink/collect_runtime_evidence.sh
+          echo "PASS: read-only Android runtime evidence collector shell syntax"
+
+      - name: Run runtime evidence validator regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts.synthink.test_verify_runtime_acceptance scripts.synthink.test_runtime_collector -v
+
+      - name: Validate captured device boot-to-home evidence
+        id: acceptance
+        shell: bash
+        env:
+          EVIDENCE_DIR: ${{ inputs.evidence_dir || 'device-evidence/runtime' }}
+        run: |
+          set -euo pipefail
+          python3 - "${EVIDENCE_DIR}" <<'PY'
+          import sys
+          from pathlib import Path
+          root = Path.cwd().resolve()
+          raw = sys.argv[1]
+          target = (root / raw).resolve()
+          if root not in target.parents:
+              raise SystemExit(f"Evidence directory must stay inside the checkout: {raw}")
+          if not target.is_dir():
+              Path("out/runtime-acceptance").mkdir(parents=True, exist_ok=True)
+              Path("out/runtime-acceptance/STATUS.txt").write_text(
+                  "BLOCKED: no captured device evidence directory was supplied.\n"
+                  "This run validates the parser/tests only; it is not a phone boot test.\n"
+              )
+              print(f"BLOCKED: evidence directory not found: {raw}")
+              print("Required: getprop.txt, uname.txt (6.18.70), kernel-cmdline.txt (exactly one msm.skip_gpu=1), gpu.txt (KGSL bound + DRM card0), activity.txt, home-resolver.txt, surfaceflinger.txt, logcat.txt, dmesg.txt, input-devices.txt")
+              sys.exit(2)
+          PY
+          if [[ -d "$EVIDENCE_DIR" ]]; then
+            python3 scripts/synthink/verify_runtime_acceptance.py "$EVIDENCE_DIR" \
+              --output out/runtime-acceptance/runtime-report.json
+          fi
+
+      - name: Publish runtime acceptance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-beryllium-runtime-acceptance-${{ github.sha }}
+          path: out/runtime-acceptance/
+          if-no-files-found: warn
+          retention-days: 14
