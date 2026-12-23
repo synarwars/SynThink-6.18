@@ -140,3 +140,11 @@ Reference: AOSP [Boot image header](https://source.android.com/docs/core/archite
 - [ ] Independently download/extract artifact and recompute each payload hash against its manifest; archive digest alone is not payload-level verification.
 - [ ] The artifact is not an Android `boot.img` or recovery ZIP. Do not flash the standalone kernel or DTBs.
 - [ ] Actual known-good POCO F1 boot image parsing, ramdisk/fstab/init, bootconfig/cmdline, DTBO/AVB audit, recovery packaging and physical boot/display/touch/suspend/BakaSU runtime remain pending. Synthetic parser tests are not device-image evidence.
+
+ 
+## Boot inspector hardening — pending CI #106/#107 (2026-12-23)
+
+- [x] Hardened the legacy v1/v2 recovery-DTBO parser to reject a declared recovery-DTBO region that starts before the end of the preceding header/kernel/ramdisk/second-stage data. Page-alignment and total-image bounds checks remain enforced.
+- [x] Added synthetic regression cases for overlapping recovery-DTBO, unaligned recovery-DTBO and v2 DTB overrun.
+- [ ] CI #106 (run `51221113180`) and CI #107 (run `51221121166`) were triggered by the parser/test commits; final status and test results have not yet been confirmed. Do not mark these new cases passed until a run completes successfully.
+- [ ] These are parser safety checks only; they do not provide the missing real-device boot image, ramdisk, DTBO or AVB facts.
