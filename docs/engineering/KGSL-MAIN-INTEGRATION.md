@@ -44,3 +44,14 @@ The production synthink_beryllium.config is not changed to enable KGSL. The sepa
 - [ ] Main-branch KGSL compile/link CI run 51302352115 must finish successfully before declaring the transferred integration validated.
 - [ ] The experiment branch's historical CI results and documentation are not physical boot proof. Actual POCO F1 bootanimation and HOME remain unverified.
 - [ ] Branch deletion is pending final CI review; do not delete either KGSL branch until the main-branch run is green and all branch-only files have been accounted for.
+
+
+
+## Main-only continuation update — 2026-12-23
+
+- [x] Repository branch search now returns only `main`. Continue all future work on `main`; do not recreate deleted experiment branches.
+- [x] Main KGSL CI run `51302352115` completed successfully. Its 8 job steps passed, including source pin/regression checks, KGSL compile/archive checks, combined vmlinux link verification, built-in GPU parameter symbol check, and artifact upload.
+- [ ] Runtime single-owner binding between KGSL and DRM MSM is still not verified on the phone.
+- [ ] GMU/SQE/ZAP firmware loading, vendor KGSL ioctl/sysfs ABI, Android GPU HAL, and exact OPP/voltage/bandwidth remain unverified.
+- [ ] Boot image/DTBO/AVB packaging and physical boot remain blocked. Do not flash the compile/link artifact.
+- [ ] The required device acceptance remains POCO splash → Android bootanimation completes → launcher/HOME foreground, with working display and touch. No such evidence has been captured.
