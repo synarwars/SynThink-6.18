@@ -9,6 +9,9 @@ from pathlib import Path
 
 REQUIRED_BUILTIN = {
     "CONFIG_BLK_DEV_INITRD": "initramfs support",
+    "CONFIG_PROC_FS": "Android procfs",
+    "CONFIG_SYSFS": "Android sysfs",
+    "CONFIG_TMPFS": "Android tmpfs",
     "CONFIG_DEVTMPFS": "device node population",
     "CONFIG_DEVTMPFS_MOUNT": "early devtmpfs mount",
     "CONFIG_MODULES": "vendor module loading",
@@ -16,10 +19,12 @@ REQUIRED_BUILTIN = {
     "CONFIG_SCSI_UFSHCD": "UFS host core",
     "CONFIG_SCSI_UFSHCD_PLATFORM": "platform UFS host",
     "CONFIG_SCSI_UFS_QCOM": "Qualcomm UFS host glue",
-    "CONFIG_BLK_DEV_DM": "device mapper for Android logical/verified partitions",
+    "CONFIG_BLK_DEV_DM": "device mapper for Android verified/block partitions",
     "CONFIG_DM_VERITY": "Android verified block devices",
-    "CONFIG_EXT4_FS": "ext4 system/vendor partitions",
-    "CONFIG_FS_ENCRYPTION": "Android userdata encryption",
+    "CONFIG_EXT4_FS": "ext4 system/vendor/userdata partitions",
+    "CONFIG_F2FS_FS": "F2FS userdata alternative advertised by ROM fstab",
+    "CONFIG_F2FS_FS_SECURITY": "F2FS SELinux security labels",
+    "CONFIG_FS_ENCRYPTION": "fscrypt framework",
     "CONFIG_ANDROID_BINDER_IPC": "Android Binder IPC",
     "CONFIG_ANDROID_BINDERFS": "Binder filesystem",
     "CONFIG_SERIAL_MSM": "Qualcomm early serial",
@@ -38,7 +43,7 @@ REQUIRED_BUILTIN = {
     "CONFIG_BACKLIGHT_CLASS_DEVICE": "panel backlight framework",
     "CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS": "Tianma Novatek touchscreen",
     "CONFIG_TOUCHSCREEN_EDT_FT5X06": "EBBG FocalTech touchscreen",
-    "CONFIG_ANDROID_BINDER_DEVICES": 'binder,hwbinder,vndbinder',
+    "CONFIG_ANDROID_BINDER_DEVICES": "binder,hwbinder,vndbinder",
 }
 
 
@@ -72,7 +77,7 @@ def main() -> int:
     errors = validate(args.config)
     if errors:
         raise SystemExit("BOOT CONFIG BLOCKED:\n" + "\n".join(errors))
-    print("PASS: UFS, device-mapper/verity, ext4/fscrypt, Binder, devtmpfs, console, SDM845 pinctrl, PMIC regulators, SELinux, display and both touch drivers are built-in.")
+    print("PASS: initramfs, proc/sys/tmpfs, UFS, DM/verity, ext4/F2FS/fscrypt, Binder, console, SDM845 power/pinctrl, SELinux, display and both touch drivers are built-in.")
     return 0
 
 
