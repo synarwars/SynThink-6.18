@@ -25,26 +25,26 @@ class RamdiskError(ValueError):
 
 
 def decompress(data: bytes) -> tuple[bytes, str]:
-    if data.startswith(b"\\x1f\\x8b"):
+    if data.startswith(b"\x1f\x8b"):
         try:
             return gzip.decompress(data), "gzip"
         except (OSError, EOFError) as exc:
             raise RamdiskError(f"invalid gzip ramdisk: {exc}") from exc
-    if data.startswith(b"\\xfd7zXZ\\x00"):
+    if data.startswith(b"\xfd7zXZ\x00"):
         try:
             return lzma.decompress(data, format=lzma.FORMAT_XZ), "xz"
         except lzma.LZMAError as exc:
             raise RamdiskError(f"invalid xz ramdisk: {exc}") from exc
-    if data.startswith(b"\\x5d\\x00\\x00"):
+    if data.startswith(b"\x5d\x00\x00"):
         try:
             return lzma.decompress(data, format=lzma.FORMAT_ALONE), "lzma"
         except lzma.LZMAError as exc:
             raise RamdiskError(f"invalid LZMA ramdisk: {exc}") from exc
     if data.startswith(CPIO_MAGICS):
         return data, "none"
-    if data.startswith((b"\\x02!\\x4c\\x18", b"\\x04\\x22\\x4d\\x18")):
+    if data.startswith((b"\x02!\x4c\x18", b"\x04\x22\x4d\x18")):
         raise RamdiskError("LZ4 ramdisk detected; this read-only parser does not decode LZ4")
-    if data.startswith(b"\\x28\\xb5\\x2f\\xfd"):
+    if data.startswith(b"\x28\xb5\x2f\xfd"):
         raise RamdiskError("Zstandard ramdisk detected; decoder is not included")
     raise RamdiskError("unknown ramdisk compression or wrapper")
 
@@ -71,7 +71,7 @@ def parse_newc(data: bytes) -> list[dict]:
         if name_end > len(data):
             raise RamdiskError("CPIO pathname exceeds archive bounds")
         raw_name = data[name_start:name_end]
-        if raw_name[-1:] != b"\\x00":
+        if raw_name[-1:] != b"\x00":
             raise RamdiskError("CPIO pathname is not NUL terminated")
         name = raw_name[:-1].decode("utf-8", errors="replace")
         file_start = (name_end + 3) & ~3
