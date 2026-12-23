@@ -22,3 +22,8 @@ Both packages use the upstream osm0sis AnyKernel3 core. The installer:
 ## Validation boundary
 
 CI checks archive integrity, required AnyKernel3 installer files, shell syntax, boot target, the selected panel/touch DTB, and the embedded DTB bytes. This does not simulate the POCO F1 bootloader or Android init, and does not prove bootanimation or HOME. These are two recovery test candidates, not a claim that either variant has booted successfully. If the current ROM boot partition layout differs from the expected by-name boot link, the installer must abort rather than guessing another partition.
+
+
+## Known release caveat
+
+The DTB identity audit has reported `REVIEW_BYTE_ORDER` for both variants because the stored device diagnostic encoding provenance is incomplete. The two ZIPs are therefore generated as separate recovery test candidates after package-level validation; this CI does not certify the bootloader's DTB selection semantics or authorize blind flashing. Do not cross-flash NVT/Tianma and FTS/EBBG. The physical panel must match the package.
