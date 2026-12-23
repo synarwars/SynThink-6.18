@@ -4,7 +4,6 @@ on:
   workflow_run:
     workflows: ["Prepare optimized LLVM toolchain for Linux 6.18"]
     types: [completed]
-  workflow_dispatch:
 
 permissions:
   actions: read
@@ -62,12 +61,16 @@ jobs:
           def nodes(path, wanted, node="/"):
               found=[]
               try:
-                  comp=subprocess.check_output(["fdtget","-t","s",path,node,"compatible"],text=True).strip()
+                  comp=subprocess.check_output(["fdtget","-t","s",path,node,"compatible"],text=True,stderr=subprocess.DEVNULL).strip()
               except subprocess.CalledProcessError:
                   comp=""
               if comp == wanted:
                   found.append(node)
-              for child in subprocess.check_output(["fdtget","-l",path,node],text=True).splitlines():
+              try:
+                  children=subprocess.check_output(["fdtget","-l",path,node],text=True,stderr=subprocess.DEVNULL).splitlines()
+              except subprocess.CalledProcessError:
+                  children=[]
+              for child in children:
                   child_path=(node.rstrip("/")+"/"+child) if node != "/" else "/"+child
                   found.extend(nodes(path,wanted,child_path))
               return found
@@ -143,8 +146,8 @@ jobs:
             unzip -p "dist/$out" Image.gz-dtb | sha256sum
             echo "PASS: $out"
           }
-          make_zip nvt "$EBBG_IMAGE" device/beryllium/anykernel/nvt/anykernel.sh SynThink-6.18-beryllium-NVT-Tianma.zip
-          make_zip fts "$TIANMA_IMAGE" device/beryllium/anykernel/fts/anykernel.sh SynThink-6.18-beryllium-FTS-EBBG.zip
+          make_zip nvt "$TIANMA_IMAGE" device/beryllium/anykernel/nvt/anykernel.sh SynThink-6.18-beryllium-NVT-Tianma.zip
+          make_zip fts "$EBBG_IMAGE" device/beryllium/anykernel/fts/anykernel.sh SynThink-6.18-beryllium-FTS-EBBG.zip
           # Explicitly prevent accidental cross-flashing of the two touch/display variants.
           unzip -p dist/SynThink-6.18-beryllium-NVT-Tianma.zip anykernel.sh | grep -Fq 'Novatek NVT NT36672A'
           unzip -p dist/SynThink-6.18-beryllium-FTS-EBBG.zip anykernel.sh | grep -Fq 'FocalTech FTS FT8719'
