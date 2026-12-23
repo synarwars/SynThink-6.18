@@ -176,3 +176,20 @@ Pinned candidate reviewed at `qualcomm-linux/kgsl` commit `9ae39989ab1fe8e2bbcbd
 ### Safety gate
 
 The experiment build is compile-only and must never be packaged or flashed. The active `main` branch remains GPU-incomplete for the target ROM. Keep DRM MSM and KGSL hardware ownership mutually exclusive until a deliberate device-tree/driver ownership plan is reviewed. Do not claim the device will reach bootanimation or launcher until boot-chain, GPU/HAL, display, touch, and physical runtime tests pass.
+
+## SDM845 GPU/GMU Device Tree cross-check (2026-12-23)
+
+- [x] Inspected `sdm845.dtsi`: the GPU node is `gpu@5000000`, compatible `qcom,adreno-630.2`, with register names `kgsl_3d0_reg_memory` and `cx_mem`, GPU IRQ, Adreno SMMU, OPP table, GMU phandle and graphics-memory interconnect. This is the device-tree resource set that a KGSL/DRM driver must consume.
+- [x] Inspected Beryllium common DTS: it enables `&gpu` and declares the ZAP shader firmware as `qcom/sdm845/beryllium/a630_zap.mbn`.
+- [x] Cross-checked the user's vendor firmware inventory: it contains `a630_zap.mdt` and `a630_zap.elf` plus split `.b00/.b01/.b02`, and GMU/SQE files. The DTS firmware path/format does not directly match the raw vendor path shown by the user. This is a packaging/path question, not proof of a missing firmware file. Do not rename or rewrite the DT firmware path until the original vendor firmware symlink/firmware search path and the actual remoteproc/DRM/KGSL request path are inspected.
+- [x] The GPU node is common to the SDM845 device tree; the Beryllium common DTS currently enables it. Both DRM MSM and the KGSL experiment could attempt to bind the same node. A single-driver ownership decision is mandatory; do not enable both on the same node.
+- [ ] Inspect exact binding behavior and driver match tables for the pinned KGSL source and upstream DRM MSM. Determine whether the experiment's KGSL driver binds the existing `qcom,adreno-630.2` node without competing with DRM MSM.
+- [ ] Validate GMU remoteproc/firmware handoff, Adreno SMMU, GPUCC power domain, interconnect, OPP and QFPROM requirements against the KGSL port.
+- [ ] Confirm the vendor firmware mount/symlink and file lookup behavior before changing any `firmware-name`.
+- [ ] No hardware GPU probe or Android graphics userspace test has been performed.
+
+## Latest KGSL CI attempt #145
+
+- [x] CI #145 / run `51241722312` checked out `kgsl-port-experiment` at `7ca847f2abb28e186d61886c07209a79e53c0ef4`; the KGSL preparation and source-invariant test steps passed.
+- [ ] At last poll, the job was still running before compiler setup/build. No final result or artifact is claimed here.
+- [ ] The preceding run #144's post-link check failed. Run #145 removed the invalid intermediate-object assertion; it must still prove the composite archive and final vmlinux symbols rather than merely compile the base kernel.
