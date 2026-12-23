@@ -9,7 +9,6 @@ on:
       - ".github/workflows/beryllium-artifact-acceptance.yml"
       - ".github/workflows/beryllium-recovery-zips.yml"
       - ".github/workflows/beryllium-recovery-zips.yml"
-      - ".github/workflows/beryllium-flashable-zips.yml"
       - "device/beryllium/anykernel/**"
       - ".gitmodules"
       - "KernelSU/**"
