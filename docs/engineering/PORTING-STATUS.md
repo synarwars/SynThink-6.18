@@ -1229,3 +1229,6 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 
 - [x] CI #112 was cancelled by the next push before checkout and is not counted as a pass.
 - [ ] CI #113 is running the vendor_boot NUL-string correction; await source test results and full build before closing this item.
+
+- [x] CI #113 source-validation passed after the vendor_boot NUL-termination fix; the complete synthetic parser suite and BakaSU/Novatek checks passed.
+- [ ] LLVM setup, full kernel/DTB build and artifact publication in CI #113 are still running/pending.
