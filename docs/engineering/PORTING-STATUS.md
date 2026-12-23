@@ -1637,3 +1637,12 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] CI #154 (run `51248180532`) is queued for this fix; must prove non-empty `built-in.a`, KGSL/Adreno object members, and linked symbols.
 - [ ] Even after compile/link passes, this is not runtime GPU validation. DRM MSM/KGSL node ownership, ZAP firmware resolution, OPP/power/bandwidth, Android vendor KGSL ABI/HWC and boot-chain packaging remain open.
 - [ ] No boot.img/ZIP or physical boot test exists. Do not flash this experiment; POCO splash → Android bootanimation → launcher remains a required release gate.
+
+## CI #149 — root cause and in-tree Makefile correction (2026-12-23)
+
+- [x] CI #149 (run `51245794506`, commit `1ca5931beea0a456a07ec2f44e52b3e9910b1d6b`) completed compiler installation and AArch64 validation, then compiled the kernel to `Image.gz` but correctly failed the KGSL gate: `drivers/gpu/kgsl/built-in.a` had zero members.
+- [x] Confirmed the pinned Qualcomm repository's top-level `Makefile` is an external-module wrapper (`all`, `modules_install`, and recursive `$(KERNEL_SRC)` calls), while `Kbuild` contains the actual `obj-$(CONFIG_QCOM_KGSL) += msm_kgsl.o` composite-object rules.
+- [x] Updated `prepare_kgsl_in_tree.py` to preserve both upstream external-build files (`Kbuild.external`, `Makefile.external`) and install the transformed Kbuild object rules as the active in-tree `drivers/gpu/kgsl/Makefile`. It explicitly verifies the active composite-object rule exists.
+- [x] Fix commit: `5d2a25d757f0c84bfaafd79e797bbbb8976d52ef` on `kgsl-port-experiment`; the workflow path filter starts a fresh validation run.
+- [ ] CI rerun must prove non-empty `built-in.a`, KGSL/Adreno object members, and linked symbols before compile integration is accepted.
+- [ ] GPU node ownership, actual vendor firmware resolution, OPP/voltage/bandwidth, Android KGSL ABI/HWC compatibility, boot image packaging and physical boot remain incomplete. No flashable artifact or successful bootanimation/home screen has been produced.
