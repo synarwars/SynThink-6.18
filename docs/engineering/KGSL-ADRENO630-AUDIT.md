@@ -269,3 +269,10 @@ The experiment build is compile-only and must never be packaged or flashed. The 
 - [x] Fix commit: `5d2a25d757f0c84bfaafd79e797bbbb8976d52ef` on `kgsl-port-experiment`; the workflow path filter starts a fresh validation run.
 - [ ] CI rerun must prove non-empty `built-in.a`, KGSL/Adreno object members, and linked symbols before compile integration is accepted.
 - [ ] GPU node ownership, actual vendor firmware resolution, OPP/voltage/bandwidth, Android KGSL ABI/HWC compatibility, boot image packaging and physical boot remain incomplete. No flashable artifact or successful bootanimation/home screen has been produced.
+
+## CI #155 — in-tree KGSL Makefile rerun (2026-12-23)
+
+- [x] Run #155 started on commit `5d2a25d757f0c84bfaafd79e797bbbb8976d52ef` (run ID `51248435936`, job `158301633594`).
+- [x] Checkout, pinned KGSL preparation, boot-image inspector/BakaSU/Novatek invariant tests, legacy LLVM purge and build dependency installation passed.
+- [ ] LLVM 23.1.8 installation is in progress; ARM64 config/build and the strict KGSL archive/symbol verifier have not run yet.
+- [ ] No bootable image, recovery ZIP, or physical POCO F1 boot validation is available from this run.
