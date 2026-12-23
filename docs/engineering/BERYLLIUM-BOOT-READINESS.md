@@ -376,3 +376,13 @@ CI build and artifact acceptance are necessary but do not replace real-device bo
 - [ ] Physical boot acceptance remains NOT PASSED: no verified boot.img/vbmeta/AVB chain and no real-device evidence for completed bootanimation and foreground HOME. Do not flash based on this CI correction alone.
 
 Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above as SUCCESS; the failed dual-panel ZIP workflow in the latest commit is run #28. If another workflow's #20/#21 is intended, identify it by its workflow name rather than reusing the run number alone.
+
+
+## 2026-12-23 — NVT/FTS ZIP build #29 follow-up
+
+- [x] Inspected NVT job logs from run 51361596647. Source checks, config merge, LLVM install, kernel build step setup, and boot-safety regression tests passed up to the DTB command.
+- [x] Root cause confirmed: the explicit target was passed as `arch/arm64/boot/dts/qcom/<board>.dtb` to the top-level make. Kbuild prepended the DTS root again and failed with `No rule to make target 'arch/arm64/boot/dts/arch/arm64/boot/dts/qcom/...'`.
+- [x] Corrected workflow in commit `4597b5f`: build `Image.gz` separately, then invoke make with `-C arch/arm64/boot/dts` and the relative target `qcom/<board>.dtb`; validate the actual output under `out/arch/arm64/boot/dts/qcom/`.
+- [ ] Confirm FTS job conclusion from run 51361596647; it was still running when the NVT failure was diagnosed.
+- [ ] Validate both selected DTBs, touch-panel compatibles, generated Image.gz-dtb payloads, AnyKernel3 ZIP contents and checksums on the next run.
+- [ ] Physical boot remains unverified. Do not claim no POCO-logo hang until the exact boot image/DTB/AVB chain has been flashed and logs or user confirmation show bootanimation and HOME.
