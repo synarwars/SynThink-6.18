@@ -19,8 +19,8 @@ def vbmeta():
     struct.pack_into(">QQ", data, 64, 0, 32)
     struct.pack_into(">QQ", data, 80, 32, 0)
     struct.pack_into(">Q", data, 96, 7)
-    struct.pack_into(">I", data, 120, 0)
-    struct.pack_into(">I", data, 124, 0)
+    struct.pack_into(">I", data, 104, 0)
+    struct.pack_into(">I", data, 108, 0)
     struct.pack_into(">QQ", data, 112, 32, 32)
     return bytes(data)
 
