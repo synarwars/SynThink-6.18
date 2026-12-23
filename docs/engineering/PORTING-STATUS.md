@@ -1201,3 +1201,12 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [x] BakaSU v1.0.0 and Novatek source checks, LLVM 23.1.8/AArch64 toolchain checks, ARM64 config, full kernel link, Image.gz, EBBG/Tianma DTB validation and artifact publication passed.
 - [x] Artifact `17614094983` published; archive SHA-256 `1f876eea1088bea74afe9f785d56b5c223d2e8fbd109005c43cdb53cddcf15f6`. It is build output only, not a flashable image.
 - [ ] Independently recompute payload hashes for #107 artifact; actual boot image parsing, boot packaging, and all physical-device tests remain open.
+
+
+## Vendor boot inspector work (2026-12-23)
+
+- [x] Added read-only vendor_boot v3/v4 inspector with v4 ramdisk table metadata and board-ID parsing.
+- [x] Added synthetic regression tests for valid v3/v4 layouts and malformed header/table/DTB ranges. The existing generic unittest discovery includes this test file.
+- [ ] CI #108/#109 are triggered by the inspector and test commits; wait for a successful complete run before marking them passed.
+- [ ] No evidence yet that POCO F1 uses a separate modern vendor_boot partition. Existing device layout evidence indicates static legacy partitions; verify actual partition map before any packaging decision.
+- [ ] Real image inspection, DTBO/AVB, ramdisk and physical boot/runtime remain pending.
