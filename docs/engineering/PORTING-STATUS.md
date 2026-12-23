@@ -1355,3 +1355,15 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [ ] SELinux diagnostics show the untrusted Franco Kernel app is denied reads of KGSL `gpubusy` and devfreq. These AVCs concern that app's access and are not evidence that KGSL itself failed to initialize; do not weaken SELinux globally to hide them.
 - [ ] Display remains a separate validation track: MSM DPU/DSI and panel drivers need actual boot/runtime validation even after KGSL is addressed. Acceptance remains POCO splash -> Android bootanimation -> launcher/home with display/backlight/touch and GPU composition operational.
 - [ ] No flashable image/ZIP or physical SynThink-6.18 boot has been validated. README remains untouched.
+
+
+## Adreno 630 / KGSL compatibility gate (2026-12-23)
+
+- [x] Recorded new device diagnostics: Adreno630v2, 8 KGSL power levels (indices 0-7), device 234:0, sampled 257 MHz, and A630 GMU/SQE/ZAP firmware files present under `/vendor/firmware`.
+- [x] Recursive source-tree audit found upstream DRM MSM A6xx/A630 code, but no `drivers/gpu/msm/` KGSL implementation or KGSL Kconfig symbol.
+- [x] Confirmed `CONFIG_DRM_MSM=y` is not equivalent to the ROM's observed `/dev/kgsl-3d0` and KGSL sysfs ABI. The config intentionally does not invent/enable a nonexistent KGSL symbol.
+- [ ] Integrate and validate a compatible SDM845 KGSL port, or prove the target ROM GPU userspace supports the DRM MSM interfaces. Until then GPU/HAL compatibility and boot-to-home readiness remain blocked.
+- [ ] Audit A630 GMU/SQE/ZAP firmware lookup, GPU DT node, OPPs, clocks, power domains, interconnects and IOMMU against the actual vendor firmware package.
+- [x] CI #131 (run `51226458670`) was cancelled during config/preparation and did not produce a validated artifact; it is not a passing build.
+- [x] Detailed evidence and next steps recorded in `docs/engineering/KGSL-ADRENO630-AUDIT.md`.
+
