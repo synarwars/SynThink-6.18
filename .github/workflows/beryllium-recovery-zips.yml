@@ -170,7 +170,8 @@ jobs:
           }
           make_zip nvt NVT Tianma
           make_zip fts FTS EBBG
-          sha256sum dist/*.zip | tee dist/SHA256SUMS.txt\n          cp /tmp/ANYKERNEL3-COMMIT.txt dist/
+          sha256sum dist/*.zip | tee dist/SHA256SUMS.txt
+          cp /tmp/ANYKERNEL3-COMMIT.txt dist/
           test "$(find dist -maxdepth 1 -name '*.zip' | wc -l)" -eq 2
 
       - name: Publish separate NVT and FTS recovery ZIPs
