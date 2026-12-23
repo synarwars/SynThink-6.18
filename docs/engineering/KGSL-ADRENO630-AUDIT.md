@@ -296,3 +296,10 @@ CI #156 (run `51248720121`) passed the clean LLVM 23.1.8 setup and entered compi
 
 A guarded adaptation has been committed only to `kgsl-port-experiment` (preparing CI #158, run `51250663526`). It keeps the returned pointer const and routes error pointers to the existing legacy UBWC fallback. This has not yet passed a rebuild and is not integrated into `main`.
 
+
+
+## KGSL compile evidence — CI #156 (2026-12-23)
+
+CI #156 (run `51248720121`, candidate commit `b04b971710b9ca5b6cb144d0dc5a25c45449e121`) proves the pinned Qualcomm source is reached by the kernel's in-tree build: several KGSL objects were compiled, including debugfs, IOMMU, sync, pool, the msm-adreno-tz governor, and Adreno core. The build then failed in `adreno.c` because `qcom_ubwc_config_get_data()` returns a const pointer in Linux 6.18 while this KGSL revision declared a mutable pointer. This is a real source compatibility failure, not a missing archive member.
+
+The experiment-only preparation script now applies a const-correct declaration and converts an `ERR_PTR` result to NULL before the existing optional-config handling. Retest run `51250800578` is pending. Until it passes the complete object/link verifier, no KGSL integration claim is made. Even a successful compile will not resolve the shared GPU-node ownership conflict with DRM MSM, firmware/GMU bring-up, Android KGSL ioctl/sysfs ABI, or physical boot-to-home validation.
