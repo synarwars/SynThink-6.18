@@ -250,3 +250,13 @@ This entry supersedes the earlier lines in this file that describe CI #113 as ru
 - [x] Added a synthetic regression fixture with overlapping platform/recovery ramdisk ranges.
 - [ ] The new regression is pending the next complete CI run; do not count the source change as CI-verified until the test suite and full build pass.
 - [ ] This parser hardening does not establish that this POCO F1 uses vendor_boot. Device partition evidence still indicates legacy separate boot and DTBO partitions; inspect actual image/partition metadata before packaging.
+
+
+## Read-only ramdisk inspection tooling (2026-12-23)
+
+- [x] Added `scripts/synthink/inspect_ramdisk.py`: read-only parser for Android ramdisk CPIO newc/crc archives, with gzip, xz and LZMA-alone decoding. It reports paths, file sizes/types, SHA-256 of regular-file payloads, init presence and fstab candidates; it does not extract, execute, write or repack.
+- [x] Added CPIO bounds and NUL-terminated pathname checks; CRC-format (`070702`) payload checksums are validated rather than silently accepted.
+- [x] Added synthetic tests for uncompressed newc/crc, gzip, xz, truncated headers, malformed names, payload overrun, CRC mismatch and explicit LZ4 detection.
+- [ ] CI #119/#120 must complete the generic `unittest discover` suite before this inspector is marked validated. #119 may be superseded by #120 after the final test edit.
+- [ ] LZ4/Zstandard and vendor-specific wrappers are not decoded by this parser; it reports those formats as unsupported. Actual POCO F1 ramdisk compression must be identified from the real boot image before choosing the next decoder.
+- [ ] This tool has not been run against the device's original boot image. Real ramdisk/fstab/init facts, boot reconstruction, DTBO/AVB, recovery ZIP and device runtime remain pending.
