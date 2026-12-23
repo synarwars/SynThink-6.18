@@ -1588,3 +1588,11 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [ ] KGSL is still experimental and not merged to `main`; do not enable a dual DRM-MSM/KGSL GPU binding or flash this experiment.
 - [ ] Firmware path, ROM OPP alignment, GPU power/resource dependencies, Android HWC/gralloc compatibility, boot image/DTBO/AVB packaging and physical boot remain unvalidated.
 - [ ] No 6.18 bootanimation or launcher/home result exists yet. Acceptance remains actual POCO F1 boot through Android bootanimation to homescreen; preserve 4.9.337-Chimera-V4 rollback.
+
+
+## CI queue correction (2026-12-23)
+
+- [x] The first diagnostic rerun (#148, run `51245739439`) was superseded/cancelled during checkout by a newer verifier commit; it did not produce build evidence.
+- [x] The latest existing-branch verifier update is commit `1ca5931b` (run #149 / `51245794506`). It expands evidence inspection to archive members, `vmlinux`, `vmlinux.unstripped`, and `System.map` without accepting an empty KGSL archive.
+- [ ] Run #149 is pending/queued at this update. Do not infer pass/fail until its job starts and the final verifier output is read.
+- [ ] No flashable image, Android bootanimation, or homescreen has been validated. Boot-chain packaging and physical testing remain mandatory before release.
