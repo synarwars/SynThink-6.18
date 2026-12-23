@@ -54,21 +54,26 @@ def compare_identities(reference: dict, candidate: dict) -> list[str]:
     return errors
 
 
-def load_upstream_identity(path: Path | None) -> tuple[dict | None, dict | None]:
+def load_upstream_identity(path: Path | None, variant: str | None = None) -> tuple[dict | None, dict | None]:
     if path is None or not path.is_file():
         return None, None
     data = json.loads(path.read_text(encoding="utf-8"))
     source = data.get("upstream_dtb_identity")
     if not isinstance(source, dict):
         return None, None
+    selected = source
+    if variant:
+        selected = source.get("variants", {}).get(variant)
+        if not isinstance(selected, dict):
+            raise IdentityError(f"{path}: no pinned DTB identity for variant {variant}")
     normalized = {
-        key: [str(value) for value in source.get(key, [])]
+        key: [str(value) for value in selected.get(key, [])]
         for key in PROPERTIES
     }
     if any(not normalized.get(key) for key in PROPERTIES):
         raise IdentityError(f"{path}: upstream_dtb_identity must contain both root properties")
     provenance = {
-        key: source.get(key) for key in (
+        key: selected.get(key, source.get(key)) for key in (
             "source_repository", "source_ref", "common_dtsi_path",
             "common_dtsi_last_commit", "tianma_dts_path",
             "tianma_touchscreen_commit", "common_touchscreen_commit",
@@ -80,11 +85,11 @@ def load_upstream_identity(path: Path | None) -> tuple[dict | None, dict | None]
 
 
 def audit(reference_boot: Path, candidate_dtb: Path,
-          reference_manifest: Path | None = None) -> dict:
+          reference_manifest: Path | None = None, variant: str | None = None) -> dict:
     if not candidate_dtb.is_file():
         raise IdentityError(f"candidate DTB not found: {candidate_dtb}")
 
-    upstream_ids, upstream_provenance = load_upstream_identity(reference_manifest)
+    upstream_ids, upstream_provenance = load_upstream_identity(reference_manifest, variant)
     reference_ids = None
     reference_source = None
     header_version = None
@@ -118,6 +123,10 @@ def audit(reference_boot: Path, candidate_dtb: Path,
             "flash_approval": False,
         }
 
+    if variant and upstream_ids:
+        reference_ids = upstream_ids
+        reference_source = f"pinned-vendor-board-variant:{variant}"
+
     candidate_ids = read_identity(candidate_dtb)
     errors = compare_identities(reference_ids, candidate_ids)
     result = "PASS" if not errors else "FAIL"
@@ -132,7 +141,7 @@ def audit(reference_boot: Path, candidate_dtb: Path,
         "candidate_dtb_identity": candidate_ids,
         "errors": errors,
         "interpretation": (
-            "Candidate root identity exactly matches the pinned upstream Beryllium v6.18 DTS cells."
+            f"Candidate root identity exactly matches pinned Beryllium variant {variant or 'default'}."
             if not errors else "Candidate root identity differs from the authoritative reference."
         ),
         "flash_approval": False,
@@ -148,11 +157,12 @@ def main() -> int:
     parser.add_argument("--reference-boot", type=Path, required=True)
     parser.add_argument("--candidate-dtb", type=Path, required=True)
     parser.add_argument("--reference-manifest", type=Path)
+    parser.add_argument("--variant", help="Pinned board-revision identity key")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--allow-missing-reference", action="store_true")
     args = parser.parse_args()
     try:
-        report = audit(args.reference_boot, args.candidate_dtb, args.reference_manifest)
+        report = audit(args.reference_boot, args.candidate_dtb, args.reference_manifest, args.variant)
     except (OSError, IdentityError, KeyError, TypeError, json.JSONDecodeError) as exc:
         report = {"result": "ERROR", "error": str(exc), "flash_approval": False}
     rendered = json.dumps(report, indent=2, sort_keys=True)
