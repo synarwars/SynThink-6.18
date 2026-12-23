@@ -62,6 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/synthink/check_bakasu_faccessat_hooks.py
+          python3 scripts/synthink/check_novatek_touch_sequence.py
 
       - name: Audit and completely purge preinstalled Clang and LLVM
         shell: bash
