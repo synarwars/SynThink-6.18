@@ -88,6 +88,17 @@ class RamdiskInspectorTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.RamdiskError, "CRC mismatch"):
             MODULE.inspect_ramdisk(bytes(data))
 
+    def test_compressed_output_limit_is_enforced(self):
+        original_limit = MODULE.MAX_DECOMPRESSED_SIZE
+        MODULE.MAX_DECOMPRESSED_SIZE = 32
+        try:
+            with self.assertRaisesRegex(MODULE.RamdiskError, "size limit"):
+                MODULE.inspect_ramdisk(gzip.compress(b"A" * 4096))
+            with self.assertRaisesRegex(MODULE.RamdiskError, "size limit"):
+                MODULE.inspect_ramdisk(lzma.compress(b"A" * 4096))
+        finally:
+            MODULE.MAX_DECOMPRESSED_SIZE = original_limit
+
     def test_lz4_is_reported_not_misparsed(self):
         with self.assertRaisesRegex(MODULE.RamdiskError, "LZ4"):
             MODULE.inspect_ramdisk(b"\x04\x22\x4d\x18" + bytes(16))
