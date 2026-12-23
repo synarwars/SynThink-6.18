@@ -85,5 +85,5 @@ Workflow change: `ee2c72f63988eba5ce4f3a5f8d623e987d3acf1e`. The new checks are 
 - [x] Changed the start sequence to enable the regulators, release reset, wait 100 ms (matching the controller startup delay already used during probe), then enable the IRQ.
 - [x] Kept shutdown ordering as IRQ disable, reset assertion, then regulator disable.
 - [x] Added `scripts/synthink/check_novatek_touch_sequence.py` and wired it into the LLVM CI workflow to guard both sequences and the `IRQF_NO_AUTOEN`/input open-close callback wiring.
-- [ ] Full CI validation of the source checker and complete kernel build is pending. Hardware touch, interrupt, suspend/resume and wake testing remain required.
+- [x] CI #98 source-check step passed, including the new Novatek ordering regression checker. Full kernel/DTB build and compiled-DTB wiring validator are still pending. Hardware touch, interrupt, suspend/resume and wake testing remain required.
 - [ ] This change does not implement double-tap-to-wake. The in-tree NVT driver currently does not provide a verified gesture-wake protocol for this panel/controller; do not claim DT2W support until implemented and tested.
