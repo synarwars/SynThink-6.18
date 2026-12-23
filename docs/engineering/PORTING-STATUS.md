@@ -1464,3 +1464,12 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [x] Created `kgsl-port-experiment` from main and added `.gitmodules` plus a gitlink at `drivers/gpu/kgsl`, pinned to Qualcomm commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`.
 - [x] Verified GitHub tree metadata reports `drivers/gpu/kgsl` as mode `160000`, type `commit`, with the exact pinned SHA. Main branch has not imported or enabled this driver.
 - [ ] Convert candidate Kbuild from its external-module assumptions to safe in-tree integration, resolve QFPROM and vendor-stub dependencies, and build before changing device config.
+
+## Qualcomm KGSL compile experiment — isolated branch (2026-12-23)
+
+- [x] `kgsl-port-experiment` now has guarded KGSL Kconfig/Kbuild entries, compile-only `QCOM_KGSL=y` and QFPROM config, a preparation adapter for the candidate's external-module Makefile, and a deliberate `msm-adreno-tz` governor override matching the running ROM.
+- [x] LLVM workflow can build the selected branch and applies the KGSL adapter only on `kgsl-port-experiment`; main remains unmodified for KGSL runtime selection.
+- [x] CI #137 run `51236147444` for commit `66948aa6658cc1b73fd2f4f5d4adb5f51e40a5dd` was queued at the time of this update.
+- [ ] Validate the adapter and compile/link result. Do not treat queued/running CI as a successful build.
+- [ ] Resolve GPU-node ownership between DRM MSM's Adreno driver and KGSL before any runtime image; retain the DPU/DSI display path.
+- [ ] No flashable image or physical boot-to-home test. Keep main as the known non-KGSL build baseline and preserve 4.9 rollback.
