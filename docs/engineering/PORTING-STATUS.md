@@ -1103,3 +1103,5 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Added post-`olddefconfig` CI assertions for 48-bit VA/PA and LPA2 disabled (workflow commit `4ebe67bfdeeca42851c8f59327cfd4bf7ffe71a0`).
 - [ ] The 48-bit address-space change requires a fresh complete CI build. The successful CI #99 artifact predates this change and must not be presented as validating it.
 - [ ] Boot image reconstruction, DTBO/AVB audit, recovery ZIP and physical boot/display/touch validation remain pending. DT2W is not implemented/verified.
+- [x] CI #100 (run `51213764103`, config commit `02dc0332a83ccca35f905fe66d84d5564951145a`) was cancelled during checkout when the subsequent workflow change triggered CI #101; it did not reach any source/config/build checks and is not validation evidence.
+- [ ] CI #101 (run `51213776414`, workflow commit `4ebe67bfdeeca42851c8f59327cfd4bf7ffe71a0`) is pending runner execution at the latest poll; await its final config assertions and full build.
