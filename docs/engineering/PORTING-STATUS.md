@@ -877,3 +877,10 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] AArch32 legacy fstat returning struct compat_stat is not yet covered by a layout-aware BakaSU return hook. Keep this explicitly open; do not reuse native/stat64 pointer handlers.
 - [ ] Boot image header/DTB/DTBO placement, AVB/vbmeta and recovery package remain unresolved. Artifact is Image.gz + DTBs + config/map/manifest, not a flashable boot image or recovery ZIP.
 - [ ] Physical POCO F1 boot, panel, touchscreen, suspend/resume and BakaSU manager/root tests remain pending.
+
+
+## statx regression-check refinement (2026-12-23)
+
+- [x] Strengthened the BakaSU checker to validate statx flags snapshot, hook-before-path-resolution ordering, adjusted dirfd/flags forwarding, and the filename-NULL fd-only branch. Checker commit 799570022fc9fb8628d8a03883ddecc9cab37dad.
+- [x] CI #85 run 51205378116 has started; checkout and the BakaSU source-checker step passed.
+- [ ] Remaining LLVM purge, toolchain verification, config/build, DTB checks, manifest validation and artifact publication are still running/pending. Do not treat the source-checker pass as a completed kernel build.
