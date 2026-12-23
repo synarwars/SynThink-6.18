@@ -14,6 +14,7 @@ import hashlib
 import json
 import lzma
 import sys
+import zlib
 from pathlib import Path
 
 CPIO_MAGICS = (b"070701", b"070702")
@@ -28,17 +29,17 @@ def decompress(data: bytes) -> tuple[bytes, str]:
     if data.startswith(b"\x1f\x8b"):
         try:
             return gzip.decompress(data), "gzip"
-        except (OSError, EOFError) as exc:
+        except (OSError, EOFError, zlib.error) as exc:
             raise RamdiskError(f"invalid gzip ramdisk: {exc}") from exc
     if data.startswith(b"\xfd7zXZ\x00"):
         try:
             return lzma.decompress(data, format=lzma.FORMAT_XZ), "xz"
-        except lzma.LZMAError as exc:
+        except (lzma.LZMAError, EOFError) as exc:
             raise RamdiskError(f"invalid xz ramdisk: {exc}") from exc
     if data.startswith(b"\x5d\x00\x00"):
         try:
             return lzma.decompress(data, format=lzma.FORMAT_ALONE), "lzma"
-        except lzma.LZMAError as exc:
+        except (lzma.LZMAError, EOFError) as exc:
             raise RamdiskError(f"invalid LZMA ramdisk: {exc}") from exc
     if data.startswith(CPIO_MAGICS):
         return data, "none"
@@ -79,6 +80,8 @@ def parse_newc(data: bytes) -> list[dict]:
         if file_end > len(data):
             raise RamdiskError(f"CPIO payload for {name!r} exceeds archive bounds")
         if name == TRAILER:
+            if filesize != 0:
+                raise RamdiskError("CPIO trailer must have an empty payload")
             return entries
         payload = data[file_start:file_end]
         if magic == b"070702" and (sum(payload) & 0xffffffff) != fields[12]:
