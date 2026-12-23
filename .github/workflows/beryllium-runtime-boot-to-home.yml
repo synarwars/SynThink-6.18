@@ -28,8 +28,12 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 1
 
-      - name: Run runtime evidence validator regression tests
-        run: python3 -m unittest scripts.synthink.test_verify_runtime_acceptance -v
+      - name: Validate read-only runtime collector and parser regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh -n scripts/synthink/collect_runtime_evidence.sh
+          python3 -m unittest scripts.synthink.test_verify_runtime_acceptance scripts.synthink.test_runtime_collector -v
 
       - name: Require real device evidence and verify bootanimation plus HOME
         shell: bash
