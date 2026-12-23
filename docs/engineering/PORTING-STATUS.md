@@ -975,3 +975,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Found a critical limitation in `ksu_common_newfstat_ret()`: its layout selection is currently binary (`if (type)` selects `struct stat64`; otherwise `struct stat`). The declared `STAT_COMPAT` enum value has no dedicated `struct compat_stat` offset/width handling in this helper. Passing `STAT_COMPAT` today would therefore incorrectly select the stat64 layout; do not add a compat call using this helper without first correcting the helper's layout dispatch.
 - [ ] Decide whether the AArch32 legacy `newfstat` hook is required for the target Android userspace. If required, implement a distinct layout-aware compat path in a maintained BakaSU patch/fork or an upstream-accepted change; preserve the exact v1.0.0 baseline reference and native/stat64 behavior. Do not silently modify the pinned release or claim the enum alone provides compat support.
 - [ ] Add compile-time/layout regression checks for the compat `st_size` offset and field width, then run the full clean LLVM build. Runtime validation on 32-bit userspace remains required.
+
+## AArch32 stat ABI route regression checks (2026-12-23)
+
+- [x] Confirmed `arch/arm64/tools/syscall_32.tbl` routes legacy `fstat` to `compat_sys_newfstat`, `fstat64` to shared `sys_fstat64`, and `fstatat64` to `sys_fstatat64`.
+- [x] Added explicit table-route assertions to `scripts/synthink/check_bakasu_faccessat_hooks.py` in commit `17f82966de881d4f39ef97cb868a7ef638798c07`; this prevents a future syscall-table change from silently invalidating the compat-stat assumptions.
+- [x] The checker still verifies that compat `newfstat` copies through `cp_compat_stat()` and never passes its `struct compat_stat __user *` to native/stat64 return hooks.
+- [ ] Run CI for commit `17f82966de881d4f39ef97cb868a7ef638798c07`; until it passes, the new table-route assertions are source-reviewed but not CI-validated.
+- [ ] `STAT_COMPAT` in the pinned BakaSU helper remains an enum-only value without a third layout implementation; no compat return hook has been added. Native and stat64 paths remain distinct.
+- [ ] Device boot, AArch32 runtime behavior, root/Manager operation, and boot.img/DTBO/recovery packaging remain unverified.
