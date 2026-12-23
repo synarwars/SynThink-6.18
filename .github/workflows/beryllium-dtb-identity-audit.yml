@@ -69,10 +69,18 @@ jobs:
               reports[variant] = json.loads(path.read_text()) if path.exists() else {
                   "result": "ERROR", "error": "missing report"
               }
+          results = [x.get("result") for x in reports.values()]
+          if all(result == "PASS" for result in results):
+              overall = "PASS"
+          elif all(result == "REVIEW_BYTE_ORDER" for result in results):
+              overall = "REVIEW_BYTE_ORDER"
+          else:
+              overall = "FAIL"
           summary = {
-              "result": "PASS" if all(x.get("result") == "PASS" for x in reports.values()) else "FAIL",
+              "result": overall,
               "flash_approval": False,
               "variants": reports,
+              "note": "REVIEW_BYTE_ORDER is a diagnostic classification only; it does not pass the DTB identity gate or authorize flashing.",
           }
           Path("out/dtb-identity/summary.json").write_text(json.dumps(summary, indent=2) + "\n")
           print(json.dumps(summary, indent=2))
