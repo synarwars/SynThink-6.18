@@ -1112,7 +1112,7 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] CI #101 (run `51213776414`, workflow commit `4ebe67bfdeeca42851c8f59327cfd4bf7ffe71a0`) reached LLVM installation and `olddefconfig`; the resolved BakaSU v1.0.0 Manual Hook and display/touch options were present.
 - [x] The job exited immediately after printing the final configuration, before kernel compilation. This is a configuration-assertion failure, not a compiler, BakaSU source-check, DTB, or boot failure.
 - [x] Replaced fragile checks for individual choice-symbol text with semantic checks of the resolved numeric `CONFIG_ARM64_VA_BITS=48` and `CONFIG_ARM64_PA_BITS=48`, while explicitly rejecting enabled 52-bit VA/PA and LPA2. Workflow correction commit: `bee7144ae281ba2f458b63c74429ddc64c82e29b`.
-- [ ] Await the automatically triggered CI rerun. Do not treat the 48-bit change as validated until the full build, DTB validation, manifest and artifact publication pass.
+- [x] The automatically triggered CI #102 rerun passed the full build, DTB validation, manifest checks and artifact publication; see the CI #102 handoff appended below.
 - [ ] Boot image reconstruction, DTBO/AVB audit, recovery ZIP, device boot/display/touch and BakaSU runtime tests remain pending.
 
 ## Latest handoff — CI #102 successful (2026-12-23)
