@@ -319,3 +319,8 @@ No DTS or DRM source change has been applied yet; the ownership design must be i
 
 
 Follow-up: CI run `51250974852` stopped before compilation because the preparation script's mutable-pointer assertion also matched the const declaration as a substring. The check now compares the full tab-indented declaration. Retest run `51251086904` is queued; this remains a preparation-script validation correction, not evidence of a completed KGSL build.
+
+
+## Const-storage compatibility finding (2026-12-23)
+
+CI run `51251141053` passed source preparation and entered compilation. Several KGSL objects were compiled, but `adreno.c` failed when assigning the Linux 6.18 const UBWC config pointer into the upstream driver's mutable `void *ubwc_cfg_data` field. Source inspection shows this payload is only read in the pinned source. The isolated preparation script now changes the field to `const void *` and asserts the change. Retest `51254603349` is queued. This does not yet establish a successful KGSL archive or link; GPU-node ownership versus DRM MSM, firmware/GMU handoff, Android KGSL ABI and physical boot remain unresolved.
