@@ -317,3 +317,14 @@ Current known mismatch remains:
 No ID normalization or flashable packaging is permitted until the bootloader's DTB selection semantics and exact selected DTB path are established. Root-ID comparison alone also cannot establish display initialization or boot-to-HOME.
 
 **Boot acceptance remains NOT PASSED:** no verified candidate boot image, no usable DTBO evidence, no AVB signature verification, no physical bootanimation capture, and no HOME foreground capture. Build/artifact CI success is not a handset boot test.
+
+
+## Build #273 identity result and dual-panel gate — 2026-12-23
+
+Build #273 and its artifact acceptance passed, but the corrected stock-device DTB identity audit **FAILED** with a real comparison:
+- Recorded device diagnostic `qcom,board-id`: `1157627904 0`; compiled Tianma: `69 0`.
+- Recorded device diagnostic `qcom,msm-id`: `1090584576 16777728`; compiled Tianma: `321 131073`.
+
+This is a genuine unresolved mismatch, not a missing-reference condition. The audit is being expanded to compare both EBBG and Tianma variants from the exact same successful build artifact. Both inherit the common Beryllium DTS identity; neither is approved for boot-image packaging until the encoding/selection behavior is proven. No guessed numeric conversion or blanket DTB property edit is acceptable.
+
+The kernel and DTB compile successfully, but compilation does not establish that the bootloader selected the intended DTB. There is still no validated boot.img + usable dtbo/vbmeta chain, no verified candidate repack, and no physical boot-to-HOME evidence. In particular, splash/logo visibility is not sufficient: acceptance requires completed Android bootanimation and foreground HOME, with display, touch and GPU functioning. **Flash approval remains false.**
