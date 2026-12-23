@@ -70,7 +70,7 @@ jobs:
       - name: Install ZIP and DTB inspection tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends device-tree-compiler unzip zip
+          sudo apt-get install -y --no-install-recommends device-tree-compiler unzip zip rsync
 
       - name: Validate panel-to-touch-controller DTB pairing
         shell: bash
@@ -104,19 +104,28 @@ jobs:
               print(f"PASS: {panel} panel/touch compatible and exact DTB appended")
           PY
 
+      - name: Checkout pinned AnyKernel3 installer
+        uses: actions/checkout@v5
+        with:
+          repository: osm0sis/AnyKernel3
+          ref: 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
+          path: AnyKernel3
+          fetch-depth: 1
+
       - name: Assemble NVT and FTS AnyKernel3 ZIPs
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 https://github.com/osm0sis/AnyKernel3.git /tmp/AnyKernel3
-          rm -rf /tmp/AnyKernel3/.git
+          test -s AnyKernel3/anykernel.sh
+          test -s AnyKernel3/tools/ak3-core.sh
+          test -s AnyKernel3/META-INF/com/google/android/update-binary
           mkdir -p dist
           make_zip() {
             local variant="$1"
             local label="$2"
             local image="build-artifact/synthink-package/$variant/Image.gz-dtb"
             local work="/tmp/ak3-$variant"
-            cp -a /tmp/AnyKernel3 "$work"
+            rsync -a --exclude=".git" AnyKernel3/ "$work/"
             find "$work" -maxdepth 1 -type f \\( -name 'zImage*' -o -name 'Image*' \\) -delete
             cp "$image" "$work/Image.gz-dtb"
             cat > "$work/anykernel.sh" <<'AK3'
