@@ -180,6 +180,8 @@ jobs:
           mkdir -p out
           scripts/kconfig/merge_config.sh -m -O out arch/arm64/configs/defconfig arch/arm64/configs/synthink_beryllium.config
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" olddefconfig
+          echo "=== Fail-closed audit of first-stage boot-critical drivers ==="
+          python3 scripts/synthink/check_beryllium_boot_config.py out/.config
           echo "=== Final BakaSU / device configuration after olddefconfig ==="
           grep -E '^(CONFIG_(KSU|KALLSYMS|DRM|BACKLIGHT|TOUCHSCREEN|QCOM_LLCC|QCOM_OCMEM)|# CONFIG_KSU)' out/.config || true
           echo "=== DRM_MSM tristate dependency inputs ==="
