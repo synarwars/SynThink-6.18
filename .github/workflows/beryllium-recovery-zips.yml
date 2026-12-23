@@ -22,8 +22,10 @@ permissions:
   contents: read
 
 concurrency:
+  # A newer main commit supersedes an older panel build; do not spend runner time
+  # finishing stale revisions before testing the latest source.
   group: beryllium-panel-zips-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
