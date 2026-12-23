@@ -1,0 +1,115 @@
+name: Beryllium preboot source readiness gate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/beryllium-preboot-source-gate.yml"
+      - "arch/arm64/configs/synthink_beryllium*.config"
+      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*"
+      - "drivers/input/touchscreen/novatek-nvt-ts.c"
+      - "drivers/gpu/drm/msm/**"
+      - "fs/open.c"
+      - "fs/exec.c"
+      - "fs/stat.c"
+      - "scripts/synthink/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beryllium-preboot-source-gate
+  cancel-in-progress: false
+
+jobs:
+  preboot-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact main commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Install host validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y device-tree-compiler python3
+
+      - name: Run complete source regression suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
+
+      - name: Validate production/experiment configuration boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/synthink/check_beryllium_config_safety.py
+          grep -qx 'CONFIG_DRM_MSM=y' arch/arm64/configs/synthink_beryllium.config
+          grep -qx 'CONFIG_KSU=y' arch/arm64/configs/synthink_beryllium.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' arch/arm64/configs/synthink_beryllium.config
+          ! grep -qx 'CONFIG_QCOM_KGSL=y' arch/arm64/configs/synthink_beryllium.config
+          grep -q 'EXPERIMENT ONLY.*never flash' arch/arm64/configs/synthink_beryllium_kgsl_experiment.config
+          echo "PASS: production KGSL stays disabled; experimental KGSL stays isolated."
+
+      - name: Validate BakaSU hooks, touchscreen sequencing and collectors
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/synthink/check_bakasu_faccessat_hooks.py
+          python3 scripts/synthink/check_novatek_touch_sequence.py
+          sh -n scripts/synthink/collect_runtime_evidence.sh
+          sh -n scripts/synthink/collect_boot_chain_images.sh
+          sh -n scripts/synthink/collect_recovery_failure_evidence.sh
+
+      - name: Publish preboot readiness boundary report
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/preboot-readiness
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          production = Path("arch/arm64/configs/synthink_beryllium.config").read_text()
+          evidence = Path("device-evidence/runtime")
+          candidate = Path("device-evidence/candidate-boot.img")
+          report = {
+              "target": "POCO F1 / beryllium / SDM845",
+              "source_commit": "${{ github.sha }}",
+              "source_preflight": "PASS",
+              "production_gpu_policy": {
+                  "drm_msm": "enabled" if "CONFIG_DRM_MSM=y" in production else "missing",
+                  "kgsl": "disabled pending firmware, vendor ABI and single-owner validation",
+              },
+              "candidate_boot_image_present": candidate.is_file(),
+              "runtime_evidence_present": evidence.is_dir(),
+              "bootanimation_verified": False,
+              "home_verified": False,
+              "flash_approval": False,
+              "blockers": [
+                  "Production config does not yet provide the downstream KGSL device/ioctl/sysfs contract required by the Android vendor GPU stack.",
+                  "A real Arrow boot.img candidate has not passed byte-preservation checks against the stock ramdisk/header/cmdline/DTB.",
+                  "AVB trusted-key/signature and rollback verification against the actual vbmeta.img is pending.",
+                  "No captured device session proves POCO splash -> completed Android bootanimation -> foreground HOME with display and touch active.",
+              ],
+              "interpretation": "A successful source preflight is not a kernel build, Android boot test, flashable package, or boot-to-HOME acceptance.",
+          }
+          Path("out/preboot-readiness/report.json").write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Upload preboot readiness report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-beryllium-preboot-readiness-${{ github.sha }}
+          path: out/preboot-readiness/report.json
+          if-no-files-found: error
+          retention-days: 14
