@@ -108,7 +108,7 @@ The following must be extracted from the actual known-good boot image and its ma
 - [x] The tool does not extract, modify, repack or flash images. It does not guess DTB placement for v0, does not inspect vendor_boot, DTBO, AVB/vbmeta or ramdisk contents, and cannot establish which image the POCO F1 bootloader actually accepts.
 - [x] Added synthetic unit fixtures covering v0–v4, bad magic, truncation, invalid page size and component overrun in \`scripts/synthink/test_inspect_android_bootimg.py\`.
 - [x] Added the unit-test invocation to the LLVM CI source-validation stage so future commits exercise the parser.
-- [ ] The new unit tests are awaiting CI execution. Until they pass, treat the parser as newly added, not validated.
+- [x] CI #105 / run `51219361570` completed the new boot-image inspector unit-test step successfully, together with the BakaSU and Novatek source invariants. The full kernel build is still running; parser tests are synthetic fixtures only, not a parse of the actual POCO F1 image.
 - [ ] Run the inspector against the user's original known-good boot image when it is available in the working environment; preserve the original file and use the JSON report as evidence. No actual device image values have been inferred.
 - [ ] Ramdisk/fstab/init, bootconfig, DTBO table/selection, AVB/vbmeta, boot partition size and recovery compatibility still require separate inspection.
 - [ ] Repacking, recovery ZIP, physical boot/display/touch and BakaSU runtime tests remain blocked on those device-specific facts.
