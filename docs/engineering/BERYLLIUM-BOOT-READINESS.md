@@ -102,3 +102,12 @@ Only `main` is active. Older references in historical entries to `kgsl-port-expe
 - [x] Added regression test proving a ROM package with only boot + vbmeta passes manifest schema validation without approving a flash.
 - [ ] Stock evidence manifest CI rerun after this correction is pending.
 - [ ] AVB signature/descriptor verification, safe boot repackaging and physical bootanimation/HOME remain incomplete.
+
+
+## 2026-12-23 — Optional-DTBO manifest correction verified
+
+- [x] Stock evidence manifest gate #8 / run `51313912273` SUCCESS: all regression tests pass, including the new boot.img + vbmeta.img-only package case; manifest validation still explicitly refuses flash approval.
+- [x] Boot/AVB source audit #40 / run `51313931156` SUCCESS: pinned KGSL checkout, all source/image-inspector tests, boot/vbmeta optional-image inspection, and candidate-argument conditional all passed.
+- [x] Confirmed the workflow no longer treats a separate `dtbo.img` as a required ROM package component.
+- [ ] Main LLVM build #253 / run `51313931163` still running at last check; its result and dependent artifact audit are not yet recorded as passed.
+- [ ] AVB cryptographic signature/descriptor validation, safe boot repackaging and physical boot-to-HOME remain incomplete.
