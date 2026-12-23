@@ -1380,3 +1380,13 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [ ] Build and validate graphics userspace/HWC startup, SurfaceFlinger, GPU acceleration and sustained operation on hardware. No GPU compatibility or homescreen claim is made yet.
 
 CI #131 (run `51226458670`) was cancelled during final configuration preparation; it is not a successful build and produced no validated artifact.
+
+
+## Qualcomm KGSL source candidate reviewed (2026-12-23)
+
+- [x] Identified official Qualcomm KGSL repository and pinned candidate branch commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473` (`gfx-kernel.le.0.0`).
+- [x] Source includes explicit Adreno A630v2 core and firmware names `a630_sqe.fw`, `a630_gmu.bin`, `a630_zap.mdt`, matching filenames reported from the user's vendor firmware directory.
+- [x] Source includes Linux 6.17/6.18 API-version conditionals and `QCOM_KGSL_UPSTREAM` compatibility option; this makes it a viable port candidate, not proof of build compatibility.
+- [ ] Integrate source with Kconfig/Kbuild and validate SDM845 dependencies, firmware lookup, KGSL ioctl/sysfs ABI and runtime. No driver files have been imported into the kernel tree yet.
+- [ ] Avoid binding DRM MSM and KGSL simultaneously to the same GPU node without resolving exclusive device ownership.
+- [x] Details and exact pin recorded in `docs/engineering/KGSL-ADRENO630-AUDIT.md`.
