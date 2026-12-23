@@ -1244,3 +1244,12 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [ ] CI artifact remains kernel build output only: no boot.img or recovery ZIP. Real known-good boot image, DTBO, ramdisk/fstab/init, cmdline/bootconfig, AVB/vbmeta and partition matching still need direct inspection.
 - [ ] POCO F1 boot/display/touch/suspend-wake and BakaSU Manager/root runtime remain untested. DT2W remains unverified.
 - [ ] Continue tracking work in `docs/engineering/`; README remains untouched.
+
+
+## Next boot-chain parser hardening — vendor_boot ramdisk overlap guard (2026-12-23)
+
+- [x] Added an overlap guard to the v4 vendor ramdisk table inspector: two table entries may not claim intersecting byte ranges inside the vendor ramdisk section (commit `75612caf475701520fdec3cb42a3132822f5744e`).
+- [x] Added a synthetic overlapping-entry regression test (commit `c4b62728a4b3cb5543cfc0a183fe2da0e22400e3`).
+- [x] Updated the boot-chain audit ledger in `docs/engineering/BOOT-CHAIN-AUDIT.md`; README was not changed.
+- [ ] Await CI for the new overlap regression and full LLVM/kernel/DTB build.
+- [ ] Actual POCO F1 boot image/ramdisk/DTBO/AVB inspection, boot.img reconstruction, recovery ZIP, physical boot/display/touch and BakaSU runtime remain pending.
