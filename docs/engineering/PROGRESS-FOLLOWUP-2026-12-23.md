@@ -50,3 +50,19 @@ Active branch: `main` only. README unchanged.
 - No README changes.
 - Experimental KGSL remains isolated from production.
 - CI build, source, DTB structure and artifact checks are not physical boot acceptance.
+
+
+## Recovery ZIP implementation — NVT and FTS (latest continuation)
+
+- [x] Added/updated the single packaging workflow `.github/workflows/beryllium-panel-flash-zips.yml` with both manual dispatch and automatic execution after a successful LLVM build on `main`.
+- [x] Pinned upstream AnyKernel3 to commit `41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`; each package repacks the currently installed boot image and preserves its existing ramdisk.
+- [x] NVT mapping is tied to the Tianma DTS: `tianma,fhd-video` + `novatek,nt36672a-ts`, I2C `0x01`.
+- [x] FTS mapping is tied to the EBBG DTS: `ebbg,ft8719` + `focaltech,ft8719`, I2C `0x38`.
+- [x] Packaging validator now checks exact appended-DTB bytes, FDT header, unique panel/touch nodes, model, enabled status and I2C address before creating either ZIP.
+- [x] ZIP checks validate archive integrity, installer syntax, AnyKernel3 recovery binary/core, beryllium boot partition target, non-A/B mode, ramdisk dump/repack calls, and no vbmeta patch.
+- [x] Updated `docs/engineering/BERYLLIUM-FLASHABLE-ZIPS.md`; README untouched.
+- [x] Removed the competing recovery ZIP workflow so only one packaging implementation remains.
+- [ ] Fresh LLVM build #? and dependent ZIP packaging run are pending; no ZIP artifact is available yet.
+- [ ] Physical boot, display, touch, bootanimation and HOME remain untested. No successful boot is claimed.
+
+**Release package names:** `SynThink-6.18.70-beryllium-NVT.zip` (Tianma/Novatek) and `SynThink-6.18.70-beryllium-FTS.zip` (EBBG/FocalTech). The two variants must not be cross-flashed. Current saved device panel is Tianma, so NVT is the matching candidate if unchanged.
