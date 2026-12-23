@@ -287,88 +287,36 @@ jobs:
           print(f"PASS: {output_path} size={len(payload)} sha256={hashlib.sha256(payload).hexdigest()}")
           PY
 
-      - name: Package TWRP and OrangeFox flashable AnyKernel3 ZIP
+      - name: Publish non-flashable kernel and five-board DTB candidate
         shell: bash
-        env:
-          PANEL_VARIANT: ${{ matrix.panel_variant }}
-          PANEL_NAME: ${{ matrix.panel_name }}
         run: |
           set -euo pipefail
-          IMAGE="out/synthink-package/$PANEL_VARIANT/Image.gz-dtb"
-          AK3="$RUNNER_TEMP/AnyKernel3"
-          OUT="$RUNNER_TEMP/synthink-output"
-          mkdir -p "$OUT"
+          mkdir -p out/synthink-output
+          IMAGE="out/synthink-package/${{ matrix.panel_variant }}/Image.gz-dtb"
           test -s "$IMAGE"
-          git clone --filter=blob:none https://github.com/osm0sis/AnyKernel3.git "$AK3"
-          git -C "$AK3" checkout 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
-          cat > "$AK3/anykernel.sh" <<'AK'
-          ### SynThink 6.18.70 - Xiaomi POCO F1 (Beryllium)
-          properties() { '
-          kernel.string=SynThink 6.18.70 by @synarwars
-          do.devicecheck=1
-          do.modules=0
-          do.systemless=0
-          do.cleanup=1
-          do.cleanuponabort=0
-          device.name1=beryllium
-          '; }
-          BLOCK=boot
-          IS_SLOT_DEVICE=0
-          RAMDISK_COMPRESSION=auto
-          KERNEL=Image.gz-dtb
-          . tools/ak3-core.sh
-          split_boot
-          flash_boot
-          AK
-          bash -n "$AK3/anykernel.sh"
-          grep -Fq 'KERNEL=Image.gz-dtb' "$AK3/anykernel.sh"
-          grep -Fq 'device.name1=beryllium' "$AK3/anykernel.sh"
-          ! grep -Fq 'NO_MAGISK_CHECK=1' "$AK3/anykernel.sh"
-          cp "$IMAGE" "$AK3/Image.gz-dtb"
-          ZIP="$OUT/SynThink-6.18.70-Beryllium-$PANEL_VARIANT-AnyKernel3.zip"
-          (cd "$AK3" && zip -r9 "$ZIP" . -x ".git/*" "README.md" "*.git*")
-          unzip -t "$ZIP" | tail -n 2
-          ZIP_ENTRIES="$(unzip -Z1 "$ZIP")"
-          for required in anykernel.sh Image.gz-dtb META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script tools/ak3-core.sh LICENSE; do
-            printf '%s\n' "$ZIP_ENTRIES" | grep -Fxq "$required" || {
-              echo "Missing required AnyKernel3 entry: $required" >&2
-              exit 1
-            }
-          done
-          sha256sum "$ZIP" | tee "$OUT/FLASHABLE-ZIP-SHA256.txt"
+          cp "$IMAGE" "out/synthink-output/${{ matrix.panel_variant }}-Image.gz-dtb"
+          sha256sum "out/synthink-output/${{ matrix.panel_variant }}-Image.gz-dtb" | tee "out/synthink-output/${{ matrix.panel_variant }}-SHA256.txt"
           {
             echo "device=POCO F1 / beryllium / SDM845"
             echo "kernel=6.18.70-SynThink"
-            echo "variant=$PANEL_VARIANT"
-            echo "panel=$PANEL_NAME"
-            echo "touchscreen_driver=CONFIG_${{ matrix.touch_config }}=y"
-            echo "kernel_payload=Image.gz-dtb"
-            echo "ramdisk=preserved by AnyKernel3 split_boot/flash_boot"
-            echo "installer=AnyKernel3 pinned 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
-            echo "zip_integrity=passed"
-            echo "device_boot=not yet tested"
-          } | tee "$OUT/FLASHABLE-ZIP-REPORT.txt"
+            echo "variant=${{ matrix.panel_variant }}"
+            echo "board_id=${{ matrix.board_id }}"
+            echo "msm_revision=${{ matrix.msm_revision }}"
+            echo "panel=Tianma"
+            echo "touchscreen=Novatek NT36672A"
+            echo "artifact=Image.gz-dtb"
+            echo "flashable=false"
+            echo "reason=board-revision hardware port and stock boot/AVB/runtime acceptance are not complete"
+            echo "device_boot=not tested"
+            echo "bootanimation_verified=false"
+            echo "home_verified=false"
+          } | tee "out/synthink-output/${{ matrix.panel_variant }}-REPORT.txt"
 
-      - name: Upload verified flashable ZIP
+      - name: Upload non-flashable kernel candidate
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-6.18.70-Beryllium-${{ matrix.panel_variant }}-FLASHABLE
-          path: ${{ runner.temp }}/synthink-output/SynThink-6.18.70-Beryllium-${{ matrix.panel_variant }}-AnyKernel3.zip
+          name: SynThink-6.18.70-Beryllium-${{ matrix.panel_variant }}-NONFLASHABLE
+          path: out/synthink-output/*
           if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload per-variant build diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: SynThink-6.18.70-Beryllium-${{ matrix.panel_variant }}-build-diagnostics
-          path: |
-            out/.config
-            out/arch/arm64/boot/Image.gz
-            out/arch/arm64/boot/dts/qcom/${{ matrix.dtb }}.dtb
-            out/synthink-package/${{ matrix.panel_variant }}/Image.gz-dtb
-            out/dtb-identity/
-            ${{ runner.temp }}/synthink-output/
-          if-no-files-found: warn
           retention-days: 14
