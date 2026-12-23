@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from audit_beryllium_dtb_identity import (
-    IdentityError, compare_identities, load_manifest_identity,
+    IdentityError, byte_swap_identity, compare_identities, load_manifest_identity,
 )
 
 
@@ -35,6 +35,20 @@ class BerylliumDtbIdentityTests(unittest.TestCase):
         for variant in ("EBBG", "Tianma"):
             with self.subTest(variant=variant):
                 self.assertEqual(len(compare_identities(stock, compiled)), 2)
+
+    def test_byte_swapped_device_diagnostics_match_upstream_cells(self):
+        # Device values (0x45000000 / 0x41010000 / 0x01000200) are exactly
+        # the 32-bit byte-swapped form of upstream FDT cells (0x45 / 0x141 /
+        # 0x20001). This is a diagnostic hint, not a release-pass condition.
+        recorded = {
+            "qcom,board-id": ["1157627904", "0"],
+            "qcom,msm-id": ["1090584576", "16777728"],
+        }
+        compiled = {
+            "qcom,board-id": ["69", "0"],
+            "qcom,msm-id": ["321", "131073"],
+        }
+        self.assertEqual(compare_identities(byte_swap_identity(recorded), compiled), [])
 
     def test_manifest_preserves_raw_device_diagnostic_ids(self):
         manifest = {
