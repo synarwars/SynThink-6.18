@@ -105,3 +105,11 @@ Workflow change: `ee2c72f63988eba5ce4f3a5f8d623e987d3acf1e`. The new checks are 
 - [x] Artifact `17611974272` was independently extracted; both DTB SHA-256 values match the build manifest exactly: EBBG `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`, Tianma `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`.
 - [ ] Panel command sequence, DSI link bring-up, touch I2C probe, interrupt behavior, calibration, suspend/resume and wake behavior still require physical-device validation. DT2W remains unimplemented/unverified.
 - [ ] The Tianma runtime mode discrepancy (reported 147160 versus source driver clock 161331 kHz) remains open; do not change timings until the actual bootloader-selected DTB/DTBO and runtime DRM mode are reconciled.
+
+
+## CI #113 final compiled-DTB and configuration confirmation (2026-12-23)
+
+- [x] CI #113 / run `51221947039` completed successfully; both compiled EBBG and Tianma DTBs passed the current structural panel/touch wiring validators.
+- [x] Final build configuration and artifact were produced by the same successful run. The BakaSU v1.0.0 built-in Manual Hook options and required display/touch driver selections passed the workflow checks.
+- [ ] This does not resolve the reported Tianma runtime mode discrepancy (147160 versus the in-tree 161331 kHz pixel clock); do not alter timing until the bootloader-selected DTB/DTBO and runtime mode are known.
+- [ ] Panel DSI initialization, touchscreen I2C probe/IRQ, calibration, suspend/resume and gesture wake remain hardware tests. DT2W is not implemented/verified.
