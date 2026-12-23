@@ -96,3 +96,12 @@ Workflow change: `ee2c72f63988eba5ce4f3a5f8d623e987d3acf1e`. The new checks are 
 - [x] Workflow corrected in commit `0eaea087631d460163dc0dd4bd6b28944645ddbb` to accept absent status as enabled while still rejecting an explicit disabled value.
 - [ ] Await CI rerun for the corrected assertion and remaining DTB checks. CI #98 did not publish an artifact because the validation step exited before manifest/artifact publication.
 - [ ] Compiled-DTB structural success is not hardware proof: I2C probe, panel initialization, IRQ behavior, calibration, suspend/resume and DT2W remain untested on the phone.
+
+
+## CI #99 compiled-DTB validation completed (2026-12-23)
+
+- [x] CI #99 run `51211830423` completed successfully. The corrected status check accepts a missing `status` property (Device Tree default enabled) and rejects explicit disabled values.
+- [x] Both compiled EBBG and Tianma DTBs passed `check_beryllium_dtb.py` and the workflow's additional compatible/address/geometry/pinctrl checks.
+- [x] Artifact `17611974272` was independently extracted; both DTB SHA-256 values match the build manifest exactly: EBBG `64023a75d52a954ca842f8b98a531aa3d22d44dc5e12790463b3f76df352f488`, Tianma `9acd80e778833499a88f1ee4cade7178b1d00f4dac8bd879992a8217909720f3`.
+- [ ] Panel command sequence, DSI link bring-up, touch I2C probe, interrupt behavior, calibration, suspend/resume and wake behavior still require physical-device validation. DT2W remains unimplemented/unverified.
+- [ ] The Tianma runtime mode discrepancy (reported 147160 versus source driver clock 161331 kHz) remains open; do not change timings until the actual bootloader-selected DTB/DTBO and runtime DRM mode are reconciled.
