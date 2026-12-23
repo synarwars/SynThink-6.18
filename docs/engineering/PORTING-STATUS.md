@@ -1327,3 +1327,16 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [ ] Device validation acceptance criteria: first boot reaches Android bootanimation; then launcher/home screen; touch/display work; no bootloop or repeated reboot; recovery rollback remains available. Capture boot logs/pstore where possible before declaring success.
 - [ ] Test both panel variants only against the physically identified panel. Tianma/NT36672A and EBBG/FT8719 are separate targets; do not flash a guessed DTB.
 - [ ] Never flash standalone Image.gz or standalone DTB. No flashable recovery ZIP exists in this artifact.
+
+
+## Android 13 early-boot configuration gap found and corrected (2026-12-23)
+
+- [x] Inspected the independently downloaded CI #129 `.config` rather than relying only on the config fragment. It exposed a critical Android userspace gap: Binder IPC/BinderFS were absent, `BLK_DEV_DM=m`, and `DM_VERITY` / `FS_ENCRYPTION` were absent.
+- [x] Added built-in Android Binder IPC, BinderFS and default `binder,hwbinder,vndbinder` devices to `arch/arm64/configs/synthink_beryllium.config`.
+- [x] Changed device-mapper to built-in and enabled built-in dm-verity, ext4 and fscrypt for Android first-stage mount and userdata compatibility.
+- [x] Added hard CI assertions after `olddefconfig` for Binder IPC/BinderFS/devices, built-in device mapper, dm-verity, ext4 and fscrypt. CI must fail rather than publish a kernel if Kconfig silently drops any of these.
+- [ ] CI after commit `082e37704832c14da62c628c4f1766b3e6fd2fee` must prove all required symbols survive `olddefconfig` and the complete kernel/DTB build.
+- [ ] Android 13 init/servicemanager/system_server still require runtime proof. Binder config is a necessary baseline, not a guarantee that bootanimation/home will work.
+- [ ] Confirm real device filesystem/encryption and fstab flags against the original boot ramdisk and ROM. Current known partition context says static ext4; do not infer AVB/verity policy without inspecting boot/vbmeta/fstab.
+- [ ] Explicit no-stuck-logo acceptance: successful boot must progress from POCO splash to Android bootanimation, then launcher/home screen. A build, kernel link, or early kernel log alone is not acceptance. Also verify touch, display/backlight, storage mount, SELinux enforcing, and no reboot loop.
+- [ ] Preserve rollback to the known-good 4.9 boot path. No flashable artifact is permitted until original boot image/ramdisk, matching DTBO, boot arguments/bootconfig, AVB/vbmeta and partition sizes are established.
