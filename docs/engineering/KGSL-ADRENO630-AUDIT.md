@@ -98,3 +98,22 @@ Reviewed the exact source candidate at commit `9ae39989ab1fe8e2bbcbd5245a0dc1e35
 ## Updated gate
 
 KGSL source candidate identified and A630v2 firmware naming cross-checked, but KGSL integration, compile, DT binding, Android ioctl/sysfs ABI, GPU/HAL operation, and device boot-to-home are all still **pending**. CI #131 (run `51226458670`) was cancelled during configuration/preparation and published no artifact.
+
+
+## Latest device diagnostic and CI #132 confirmation (2026-12-23)
+
+Additional user-supplied shell output confirms:
+
+- `gpu_model=Adreno630v2`.
+- `num_pwrlevels=8`, `max_pwrlevel=0`, `min_pwrlevel=7`.
+- KGSL device identity `234:0`; sampled `clock_mhz=257`.
+- Firmware files present: `a630_gmu.bin`, `a630_sqe.fw`, `a630_zap.mdt`, `a630_zap.elf`, `a630_zap.b00`, `a630_zap.b01`, `a630_zap.b02`.
+- The search of `/vendor/lib/modules` returned no matching KGSL/GPU/Adreno module name. This is only a filename inventory; it does not prove whether the active 4.9 driver is built-in or supplied elsewhere.
+
+CI #132 (run `51229497789`, commit `7731682cd1506b98d0603a9395271f8ce1a84190`) passed a full LLVM 23.1.8 ARM64 `Image.gz` + EBBG/Tianma DTB build and compiled-DTB validation. Artifact `17621493087` was downloaded and inspected; its .config contains Android Binder/BinderFS, dm-verity, ext4/fscrypt, SELinux, DRM MSM and BakaSU Manual Hook as built-in. It does not contain `CONFIG_QCOM_KGSL`, and no KGSL source is present in SynThink-6.18. Therefore CI #132 is a successful kernel/DTB compilation, **not** GPU/HAL compatibility proof, a flashable boot package, or a device boot test.
+
+- [ ] Continue controlled port evaluation of Qualcomm KGSL commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`; no source has yet been imported into SynThink-6.18.
+- [ ] Confirm the candidate's A630v2 registration and firmware loading against the exact SDM845 DTS resources, not only matching filenames.
+- [ ] Build-test the complete candidate and its upstream stubs/dependencies before enabling it in the Beryllium config.
+- [ ] Verify the exact ROM's KGSL ioctl/sysfs ABI and HWC/gralloc userspace before deciding whether KGSL or DRM MSM should own the GPU.
+- [ ] Boot-image packaging and physical tests remain blocked until the above compatibility and boot-chain checks are complete.
