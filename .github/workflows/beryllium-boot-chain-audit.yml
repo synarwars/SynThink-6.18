@@ -23,6 +23,7 @@ on:
     paths:
       - ".github/workflows/beryllium-boot-chain-audit.yml"
       - "scripts/synthink/inspect_android_bootimg.py"
+      - "scripts/synthink/inspect_avb_vbmeta.py"
       - "scripts/synthink/verify_boot_chain.py"
       - "scripts/synthink/test_*.py"
 
@@ -114,6 +115,12 @@ jobs:
               | tee out/boot-chain-audit/boot-image.json
           else
             echo "INFO: boot.img is not in this checkout; source tests and kernel build remain independent."
+          fi
+          if [[ -f "$VBMETA_IMAGE" ]]; then
+            python3 scripts/synthink/inspect_avb_vbmeta.py "$VBMETA_IMAGE" \\
+              | tee out/boot-chain-audit/vbmeta-structure.json
+          else
+            echo "INFO: vbmeta.img is not in this checkout; AVB structural gate remains BLOCKED."
           fi
 
       - name: Validate candidate boot arguments when a candidate exists
