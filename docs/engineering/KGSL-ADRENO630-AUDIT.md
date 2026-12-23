@@ -193,3 +193,14 @@ The experiment build is compile-only and must never be packaged or flashed. The 
 - [x] CI #145 / run `51241722312` checked out `kgsl-port-experiment` at `7ca847f2abb28e186d61886c07209a79e53c0ef4`; the KGSL preparation and source-invariant test steps passed.
 - [ ] At last poll, the job was still running before compiler setup/build. No final result or artifact is claimed here.
 - [ ] The preceding run #144's post-link check failed. Run #145 removed the invalid intermediate-object assertion; it must still prove the composite archive and final vmlinux symbols rather than merely compile the base kernel.
+
+
+## CI #145 completed result — 2026-12-23
+
+- [x] Run #145 (51241722312, commit 7ca847f2abb28e186d61886c07209a79e53c0ef4) passed LLVM 23.1.8 setup, ARM64 config checks, BakaSU source checks, and the complete kernel link; log shows vmlinux, Image.gz, and KGSL built-in.a were produced.
+- [x] Artifact publication was skipped because the post-link KGSL assertion exited nonzero. This is not a successful KGSL validation and not a flashable build.
+- [x] The failing inline assertion required the exact archive member msm_kgsl.o. That is not a robust test of Kbuild composite archive contents; run #145 did not print the archive member list, so do not assume the KGSL driver is fully linked.
+- [x] The experiment branch subsequently added scripts/synthink/verify_kgsl_link.py, which prints all archive members and checks for KGSL/Adreno object members plus KGSL-defined symbols in final vmlinux.
+- [ ] Re-run and inspect that verifier's complete output. If no KGSL object members or no KGSL-defined vmlinux symbols are found, fix Kbuild/Kconfig integration rather than weakening the verifier.
+- [ ] Keep KGSL off main until the archive, symbols, DT binding, resource/firmware setup, Android UAPI and hardware tests pass.
+- [ ] Boot-chain reconstruction and physical boot to Android bootanimation and launcher remain untested. Do not flash compile-only output; preserve the known-good 4.9 rollback.
