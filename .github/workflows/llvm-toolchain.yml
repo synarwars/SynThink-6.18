@@ -267,6 +267,8 @@ jobs:
           echo "Tianma panel node: $TIANMA_PANEL_NODE"
           test "$(fdtget -t s "$EBBG_DTB" "$EBBG_PANEL_NODE" compatible)" = "ebbg,ft8719"
           test "$(fdtget -t s "$TIANMA_DTB" "$TIANMA_PANEL_NODE" compatible)" = "tianma,fhd-video novatek,nt36672a"
+          echo "=== Validate both compiled panel/touchscreen DTB wiring paths ==="
+          python3 scripts/synthink/check_beryllium_dtb.py "$EBBG_DTB" "$TIANMA_DTB"
           echo "=== Validate compiled DTB touchscreen nodes and I2C addresses ==="
           EBBG_TOUCH_NODE="$(find_compatible_node "$EBBG_DTB" "focaltech,ft8719")"
           TIANMA_TOUCH_NODE="$(find_compatible_node "$TIANMA_DTB" "novatek,nt36672a-ts")"
