@@ -304,3 +304,16 @@ Keep production KGSL disabled until runtime single-owner and vendor-stack checks
 - [x] Compared these exact compiled values with the recorded prior device diagnostics: board-id `[1157627904, 0]`; msm-id `[1090584576, 16777728]`. Both root properties differ.
 - [ ] Resolve the legacy-vs-upstream ID encoding and actual Qualcomm bootloader DTB matching semantics before selecting or packaging this DTB. Do not treat matching model/compatible strings or panel DTB compilation as proof of bootloader selection.
 - [ ] Build #270's initial DTB audit report was `BLOCKED_REFERENCE_MISSING`; it did not compare IDs. The corrected workflow now uses the separately labelled recorded identity manifest; await its next run after a successful LLVM build.
+
+
+## DTB audit workflow correction — 2026-12-23
+
+The dependent identity audit workflow previously checked out the manifest but did not pass it to the audit script. Run #4 therefore published `BLOCKED_REFERENCE_MISSING`, despite workflow-level SUCCESS. That result is not evidence of identity compatibility. The workflow is now corrected to pass `--reference-manifest device-evidence/stock-boot-chain-manifest.json` and no longer allows a missing-reference result to exit successfully. The next successful kernel build should trigger a fail-closed comparison.
+
+Current known mismatch remains:
+- Recorded device diagnostics: board-id `1157627904 0`; msm-id `1090584576 16777728`.
+- Compiled Tianma DTB from build #270: board-id `69 0`; msm-id `321 131073`.
+
+No ID normalization or flashable packaging is permitted until the bootloader's DTB selection semantics and exact selected DTB path are established. Root-ID comparison alone also cannot establish display initialization or boot-to-HOME.
+
+**Boot acceptance remains NOT PASSED:** no verified candidate boot image, no usable DTBO evidence, no AVB signature verification, no physical bootanimation capture, and no HOME foreground capture. Build/artifact CI success is not a handset boot test.
