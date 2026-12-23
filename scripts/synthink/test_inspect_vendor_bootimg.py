@@ -82,6 +82,14 @@ class VendorBootInspectorTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.VendorBootError, "exceeds"):
             MODULE.inspect_image(bytes(image))
 
+    def test_rejects_overlapping_ramdisk_table_entries(self):
+        image = make_image(4, table_entries=[
+            {"size": 400, "offset": 100, "name": "platform"},
+            {"size": 300, "offset": 400, "name": "recovery"},
+        ])
+        with self.assertRaisesRegex(MODULE.VendorBootError, "overlaps"):
+            MODULE.inspect_image(image)
+
     def test_rejects_component_overrun(self):
         image = bytearray(make_image(3))
         struct.pack_into("<I", image, 2100, 0xFFFFFFFF)
