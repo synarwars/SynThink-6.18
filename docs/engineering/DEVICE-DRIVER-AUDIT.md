@@ -87,3 +87,12 @@ Workflow change: `ee2c72f63988eba5ce4f3a5f8d623e987d3acf1e`. The new checks are 
 - [x] Added `scripts/synthink/check_novatek_touch_sequence.py` and wired it into the LLVM CI workflow to guard both sequences and the `IRQF_NO_AUTOEN`/input open-close callback wiring.
 - [x] CI #98 source-check step passed, including the new Novatek ordering regression checker. Full kernel/DTB build and compiled-DTB wiring validator are still pending. Hardware touch, interrupt, suspend/resume and wake testing remain required.
 - [ ] This change does not implement double-tap-to-wake. The in-tree NVT driver currently does not provide a verified gesture-wake protocol for this panel/controller; do not claim DT2W support until implemented and tested.
+
+
+## CI #98 compiled-DTB result and status semantics (2026-12-23)
+
+- [x] CI #98 compiled both panel DTBs and the expanded `check_beryllium_dtb.py` passed for EBBG and Tianma.
+- [x] The subsequent workflow-only touchscreen status assertion failed with `FDT_ERR_NOTFOUND` because it assumed every enabled node must carry an explicit `status` property. In Device Tree, an omitted status property means enabled; only explicit non-`okay` values disable a node.
+- [x] Workflow corrected in commit `0eaea087631d460163dc0dd4bd6b28944645ddbb` to accept absent status as enabled while still rejecting an explicit disabled value.
+- [ ] Await CI rerun for the corrected assertion and remaining DTB checks. CI #98 did not publish an artifact because the validation step exited before manifest/artifact publication.
+- [ ] Compiled-DTB structural success is not hardware proof: I2C probe, panel initialization, IRQ behavior, calibration, suspend/resume and DT2W remain untested on the phone.
