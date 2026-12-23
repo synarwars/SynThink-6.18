@@ -153,8 +153,14 @@ static int nvt_ts_start(struct input_dev *dev)
 		return error;
 	}
 
-	enable_irq(data->client->irq);
+	/*
+	 * Release reset and let the controller finish its startup sequence
+	 * before unmasking the interrupt. Enabling the IRQ while the device
+	 * is still held in reset can expose a stale/invalid interrupt.
+	 */
 	gpiod_set_value_cansleep(data->reset_gpio, 0);
+	msleep(100);
+	enable_irq(data->client->irq);
 
 	return 0;
 }
