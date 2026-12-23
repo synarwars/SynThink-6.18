@@ -159,7 +159,7 @@ jobs:
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" \
             CC="ccache $LLVM_HOME/bin/clang" olddefconfig
           python3 scripts/synthink/check_beryllium_boot_config.py \
-            --panel-variant ${{ matrix.panel_variant == 'NVT' && 'nvt' || 'fts' }} out/.config
+            --panel-variant nvt out/.config
           grep -qx "CONFIG_${{ matrix.touch_config }}=y" out/.config
           grep -qx "# CONFIG_${{ matrix.disabled_touch_config }} is not set" out/.config
           grep -qx 'CONFIG_KSU=y' out/.config
