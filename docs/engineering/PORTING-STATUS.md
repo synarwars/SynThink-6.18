@@ -1140,3 +1140,15 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Wired its unit tests into the main LLVM CI validation stage; CI #105 run `51219361570` passed the inspector tests and existing BakaSU/Novatek source checks. Full kernel build is still running.
 - [ ] Actual POCO F1 known-good boot image parsing, ramdisk/DTBO/AVB audit, boot repack and recovery ZIP remain pending. The inspector has not been run against the real device image.
 - [ ] Do not flash the build artifact or any standalone kernel/DTB payload.
+
+
+## Latest handoff — CI #105 successful (2026-12-23)
+
+- [x] CI #105 / run `51219361570` passed on commit `bdf26e309d3e81ff8819c041f5162d8024585bf7`; all workflow steps completed successfully.
+- [x] Synthetic boot-image parser tests, BakaSU v1.0.0 Manual Hook source checks, Novatek source checks, clean LLVM 23.1.8 toolchain setup, ARM64 config preparation, kernel link and Image.gz build passed.
+- [x] Both compiled Beryllium panel DTBs passed board identity and display/touch wiring validation: EBBG FT8719 and Tianma NT36672A. This does not establish hardware operation or display correctness at runtime.
+- [x] Artifact `17614463175` published (17,422,864 bytes; SHA-256 `7d9aa20118380eaa8adc9c4a13bc6b22ea0fd1cee3173b0102522adae54eb8cc`). It contains Image.gz, two DTBs, .config, System.map and build manifest only.
+- [ ] Android boot image/ramdisk/bootconfig and DTBO/AVB inspection still pending; synthetic parser tests do not substitute for parsing the real known-good image.
+- [ ] No boot.img or recovery ZIP exists yet. Do not flash the CI artifact or standalone kernel/DTB files.
+- [ ] Physical boot, display, touch, suspend/wake and BakaSU runtime testing remain pending; DT2W is not verified.
+- [ ] Keep all future completion/pending notes in `docs/engineering/`, never README.
