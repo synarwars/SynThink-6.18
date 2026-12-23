@@ -308,3 +308,10 @@ This section supersedes the earlier pending-run notes above where they conflict.
 - [x] Removed a duplicate zlib import and added a regression test that lowers the limit and verifies both gzip and XZ decompression are stopped.
 - [ ] Await CI source-validation and full kernel/DTB build for this guard.
 - [ ] This is a parser safety limit, not a claim about the actual POCO F1 ramdisk size or compression. The real supplied boot image remains unparsed.
+
+
+## LZMA output-limit edge-case correction (2026-12-23)
+
+- [x] Added an immediate decoded-size check before draining buffered LZMA output, avoiding a zero max_length request that could otherwise permit unbounded decompression.
+- [x] CI #128 was cancelled during checkout and did not execute parser tests or build steps.
+- [ ] CI #129 / run 51224246552 is the validation candidate for the corrected guard and accumulated parser suite.
