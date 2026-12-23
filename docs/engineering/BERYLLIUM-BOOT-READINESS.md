@@ -44,3 +44,19 @@ Active branch: `main` only
 ## Non-negotiable validation rule
 
 Do not stop source analysis, driver work, config audits, unit tests, kernel compilation, DTB generation, packaging-tool development, or artifact comparisons because an optional binary is absent from one checkout. Continue independent work and report exactly which evidence has or has not been verified. Do not request another upload from the user. Never claim physical boot success without device evidence of bootanimation and HOME.
+
+
+## 2026-12-23 — Independent kernel artifact acceptance gate
+
+- [x] Rechecked LLVM/kernel build run `51306973254` (#247): all 12 job steps completed successfully, including LLVM 23.1.8 setup, ARM64 configuration, Image.gz/DTB compilation, panel-specific Image.gz-dtb assembly and artifact upload.
+- [x] Artifact `17652302688` was uploaded (49,172,881 bytes; SHA-256 `c48fb14f09d5fc95b5a5d4d62f2c7e00b0e4bbf5b70d6a42f496aba25f1d21ed`). It is build output, not a flashable boot.img.
+- [x] Boot/AVB audit run `51308695090` (#37) completed successfully after removing the incorrect separate-DTBO dependency. This verifies source tests and audit workflow operation; it does not verify actual stock image bytes if those images are not in the checkout.
+- [x] Added `.github/workflows/beryllium-artifact-acceptance.yml`: it automatically downloads artifacts from successful main LLVM builds and independently checks arm64 Image.gz magic, both panel DTBs, exact Image.gz-dtb concatenation, BakaSU Manual Hook and DRM/panel/touch config, and SHA-256 inventory.
+- [x] Added the artifact-acceptance workflow to LLVM build path triggers so changing this gate reruns the full main kernel build and then the independent artifact audit.
+- [ ] The new full build and its dependent artifact audit are queued by the latest main commits; verify both actual run results before marking them passed.
+- [ ] A successful artifact audit still does not create or validate Android boot.img/ramdisk/AVB packaging. The artifact explicitly remains non-flashable.
+- [ ] Continue source-level KGSL/DRM firmware, ownership, vendor ABI and display checks; physical bootanimation and HOME acceptance remain unverified.
+
+## Acceptance boundary
+
+The pipeline now validates the built kernel payload independently after the main build. It does not claim a physical boot. Keep the release gate closed until the candidate is packed against the Arrow 13.1 Beryllium boot image format, AVB behavior is accounted for, and the device demonstrably reaches completed Android bootanimation and launcher/HOME. Do not require a separate dtbo.img when the user's ROM package does not contain one. Do not stop independent source/build/test work because an optional image is absent from a checkout.
