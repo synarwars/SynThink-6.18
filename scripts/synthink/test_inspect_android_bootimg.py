@@ -65,7 +65,7 @@ class BootImageInspectorTests(unittest.TestCase):
     def test_reports_kernel_and_ramdisk_payload_formats(self):
         image = legacy_image(
             0,
-            kernel=b"\\x1f\\x8b" + b"K" * 100,
+            kernel=b"\x1f\x8b" + b"K" * 100,
             ramdisk=b"070701" + b"R" * 100,
         )
         report = MODULE.inspect_image(image)
