@@ -1,0 +1,69 @@
+name: Beryllium runtime boot-to-HOME acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/beryllium-runtime-boot-to-home.yml"
+      - "device-evidence/runtime/**"
+      - "scripts/synthink/verify_runtime_acceptance.py"
+      - "scripts/synthink/test_verify_runtime_acceptance.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beryllium-runtime-boot-to-home
+  cancel-in-progress: false
+
+jobs:
+  verify-physical-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact evidence commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Run runtime evidence validator regression tests
+        run: python3 -m unittest scripts.synthink.test_verify_runtime_acceptance -v
+
+      - name: Require real device evidence and verify bootanimation plus HOME
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/runtime-acceptance
+          if [[ ! -d device-evidence/runtime ]]; then
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = {
+              "result": "BLOCKED",
+              "reason": "No captured POCO F1 runtime evidence directory is present.",
+              "required": [
+                  "getprop.txt", "uname.txt", "activity.txt", "home-resolver.txt",
+                  "surfaceflinger.txt", "logcat.txt", "dmesg.txt",
+                  "input-devices.txt", "kernel-cmdline.txt", "gpu.txt"
+              ],
+              "flash_approval": False
+          }
+          Path("out/runtime-acceptance/report.json").write_text(json.dumps(report, indent=2) + "\\n")
+          print(json.dumps(report, indent=2))
+          PY
+            exit 2
+          fi
+          python3 scripts/synthink/verify_runtime_acceptance.py \
+            device-evidence/runtime \
+            --output out/runtime-acceptance/report.json
+
+      - name: Publish physical boot acceptance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-beryllium-runtime-acceptance-${{ github.sha }}
+          path: out/runtime-acceptance/report.json
+          if-no-files-found: warn
+          retention-days: 30
