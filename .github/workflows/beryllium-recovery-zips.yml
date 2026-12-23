@@ -76,15 +76,25 @@ jobs:
             device-tree-compiler flex libelf-dev libssl-dev libxml2 \
             libzstd1 liblzma5 zlib1g dwarves git python3 rsync unzip zip xz-utils
 
+      - name: Cache pinned LLVM archive
+        uses: actions/cache@v5
+        with:
+          path: /home/runner/.cache/synthink-llvm/llvm-23.1.8-x86_64.tar.xz
+          key: synthink-llvm-23.1.8-${{ runner.os }}
+
       - name: Install pinned PGO LLVM toolchain
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 5 --retry-all-errors "$LLVM_URL" -o "/tmp/$LLVM_ARCHIVE"
-          xz -t "/tmp/$LLVM_ARCHIVE"
+          ARCHIVE_CACHE="/home/runner/.cache/synthink-llvm/$LLVM_ARCHIVE"
+          mkdir -p "$(dirname "$ARCHIVE_CACHE")"
+          if [ ! -s "$ARCHIVE_CACHE" ]; then
+            curl --fail --location --retry 5 --retry-all-errors "$LLVM_URL" -o "$ARCHIVE_CACHE"
+          fi
+          xz -t "$ARCHIVE_CACHE"
           sudo rm -rf "$LLVM_HOME"
           sudo mkdir -p "$LLVM_HOME"
-          sudo tar -xJf "/tmp/$LLVM_ARCHIVE" --strip-components=1 -C "$LLVM_HOME"
+          sudo tar -xJf "$ARCHIVE_CACHE" --strip-components=1 -C "$LLVM_HOME"
           for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip; do
             test -x "$LLVM_HOME/bin/$tool"
           done
@@ -97,7 +107,8 @@ jobs:
           path: /home/runner/.cache/ccache
           key: ccache-6.18-${{ matrix.panel_variant }}-llvm-23.1.8-${{ runner.os }}-${{ hashFiles('arch/arm64/configs/**') }}
           restore-keys: |
-            ccache-6.18-${{ matrix.panel_variant }}-llvm-23.1.8-${{ runner.os }}-
+            ccache-6.18-llvm-23.1.8-${{ runner.os }}-
+            ccache-6.18-
 
       - name: Verify source, BakaSU hooks, USB collector and build tools
         shell: bash
