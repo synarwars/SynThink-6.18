@@ -926,3 +926,11 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] AArch32 legacy `newfstat`/`fstat` by-fd return hook remains unresolved: the compat syscall writes `struct compat_stat`, while the existing BakaSU return hook is typed for native `struct stat`; no unsafe pointer cast will be introduced. Need a compat-layout-aware implementation or an explicitly justified upstream API extension.
 - [ ] Boot image/DTB/DTBO placement, AVB/vbmeta and recovery ZIP packaging remain open; CI artifact is not flashable as-is.
 - [ ] Physical POCO F1 boot, display, touch, suspend/resume and BakaSU Manager/root runtime verification remain pending.
+
+
+## Compat fstat layout regression guard (2026-12-23)
+
+- [x] Added a static regression check in `scripts/synthink/check_bakasu_faccessat_hooks.py` requiring AArch32 `COMPAT_SYSCALL_DEFINE2(newfstat)` to keep its `vfs_fstat()` + `cp_compat_stat()` conversion and forbidding accidental calls to native/stat64 return hooks with `struct compat_stat`.
+- [x] The checker change is committed as `1946fde5f233f86b518da70987615dd4c0b78b61`; a regex-escaping correction is committed as `f27c35345f2d3be1d3f1e4cdb9562a4fbf73fcb2`.
+- [ ] CI run #87 was superseded/cancelled by the next push before its checkout; CI #88 for the corrected checker is queued (`51208977901`). Await its hook audit and full build result.
+- [ ] This is a safety/regression guard, not an implementation of the missing compat return hook. Compat `fstat` BakaSU path remains pending.
