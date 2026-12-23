@@ -55,3 +55,15 @@ https://github.com/synarwars/SynThink-6.18/actions/runs/51016704093
 - DT2W/gesture wake works through suspend/resume on both variants.
 
 Do not treat a matching driver table entry or successful compile as proof of working touch hardware. Test the two panel/touch combinations independently.
+
+
+## Compiled DTB touch-node validation (2026-12-23)
+
+The EBBG variant declares a FocalTech FT8719 touchscreen at I2C address 0x38 with compatible `focaltech,ft8719`. The Tianma variant declares a Novatek NT36672A touchscreen at I2C address 0x01 with compatible `novatek,nt36672a-ts`. Both DTS nodes specify 1080x2246 dimensions, GPIO31 interrupt, GPIO32 reset, and default/sleep pinctrl states.
+
+The CI workflow was extended to inspect the compiled DTBs and assert:
+- each expected touchscreen compatible node exists and has `status = "okay"`;
+- EBBG and Tianma I2C addresses are respectively 0x38 and 0x01;
+- both touch nodes report 1080x2246 dimensions and both pinctrl states.
+
+Workflow change: `ee2c72f63988eba5ce4f3a5f8d623e987d3acf1e`. The new checks are pending the next workflow run; source DTS and driver match tables were independently inspected. A successful DTB assertion still does not prove I2C probing, interrupt behavior, panel pairing, touch calibration, or gesture wake on hardware.
