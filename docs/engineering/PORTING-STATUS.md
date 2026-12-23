@@ -1596,3 +1596,14 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [x] The latest existing-branch verifier update is commit `1ca5931b` (run #149 / `51245794506`). It expands evidence inspection to archive members, `vmlinux`, `vmlinux.unstripped`, and `System.map` without accepting an empty KGSL archive.
 - [ ] Run #149 is pending/queued at this update. Do not infer pass/fail until its job starts and the final verifier output is read.
 - [ ] No flashable image, Android bootanimation, or homescreen has been validated. Boot-chain packaging and physical testing remain mandatory before release.
+
+## CI #145 / KGSL verifier follow-up — 2026-12-23
+
+- [x] Re-read the complete CI #145 job log (51241722312, source 7ca847f2abb28e186d61886c07209a79e53c0ef4). The failure was specifically the post-link shell assertion `llvm-ar t .../built-in.a | grep -qx 'msm_kgsl.o'`; the build had already generated `vmlinux`, `Image.gz`, and `drivers/gpu/kgsl/built-in.a`.
+- [x] This proves the former exact archive-member-name check was too narrow; it does not establish that KGSL was absent or that the link failed. CI #145 did not reach artifact publication.
+- [x] The experiment branch now uses `scripts/synthink/verify_kgsl_link.py`, which prints every archive member, counts KGSL/Adreno members, checks defined KGSL symbols in both `vmlinux` and `vmlinux.unstripped`, and reports System.map matches. It still fails closed if there is no KGSL object/symbol evidence.
+- [x] New verifier workflow commit: `1ca5931beea0a456a07ec2f44e52b3e9910b1d6b`.
+- [x] CI #149 started on that commit (run `51245794506`, job `158293137662`); checkout, KGSL preparation, boot-image/source invariant tests have passed. Compiler cleanup was in progress at last check; ARM64 build and verifier result are pending.
+- [ ] Wait for CI #149 to complete; inspect the explicit archive member and linked-symbol output, final .config, DTBs and artifact manifest.
+- [ ] Keep this as a compile-only experiment. KGSL/DRM GPU-node ownership, ZAP firmware path, 844/144 MHz OPP data, vendor ioctl/sysfs ABI and Android HWC/gralloc runtime remain unresolved.
+- [ ] No boot.img/ZIP or physical POCO F1 boot test exists. POCO splash → Android bootanimation → launcher remains an unverified release gate. Never flash this branch or its compile-only artifact.
