@@ -145,3 +145,14 @@ Only `main` is active. Older references in historical entries to `kgsl-port-expe
 - [ ] Build #257 / run `51315564672` is in progress; do not claim its output is ready until complete.
 - [ ] No stock boot.img/vbmeta.img is present at the workflow's default repository paths, so image-specific inspection and AVB signature verification remain blocked. The workflow correctly continues source tests without inventing image evidence.
 - [ ] No on-device boot evidence yet: splash, completed bootanimation and HOME are not proven. Flash/release gate remains closed.
+
+
+## 2026-12-23 — Candidate boot preservation gate added
+
+- [x] Added `scripts/synthink/verify_boot_repack.py`, a read-only verifier comparing a candidate boot image with the stock image and exact selected kernel payload.
+- [x] Gate requires identical header version, page size, OS version, command line, ramdisk, second stage, recovery-DTBO component and DTB component; optional expected panel DTB is byte-compared explicitly.
+- [x] Added five regression tests covering safe kernel replacement, ramdisk mutation, cmdline mutation, kernel mismatch and malformed image.
+- [x] Extended boot/AVB workflow dispatch inputs so a supplied stock boot + candidate boot + expected kernel can run the preservation gate. This does not create/repack a boot image or grant flash approval.
+- [ ] CI execution for the new preservation gate is pending.
+- [ ] No stock/candidate image triplet is available at the default repository paths; image-level comparison remains blocked until existing repo evidence is present.
+- [ ] AVB signature/rollback verification, KGSL runtime and physical bootanimation-to-HOME remain open. No flash approval.
