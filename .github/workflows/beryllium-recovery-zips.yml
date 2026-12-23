@@ -168,9 +168,9 @@ jobs:
             CC="ccache $LLVM_HOME/bin/clang" \
             KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz
           test -s out/arch/arm64/boot/Image.gz
-          echo "Building only the selected Beryllium DTB from arch/arm64/boot/dts: $DTB_TARGET"
-          make -j"$(nproc)" -C arch/arm64/boot/dts O="$(pwd)/out" ARCH=arm64 \
-            LLVM="$LLVM_HOME/bin/" "$DTB_TARGET"
+          echo "Building only the selected Beryllium DTB through the top-level Kbuild target: arch/arm64/boot/dts/$DTB_TARGET"
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" \
+            "arch/arm64/boot/dts/$DTB_TARGET"
           if [ ! -s "$DTB_OUTPUT" ]; then
             echo "::error::Selected Beryllium DTB was not generated: $DTB_OUTPUT"
             echo "CONFIG_ARCH_QCOM=$(grep '^CONFIG_ARCH_QCOM=' out/.config || true)"
