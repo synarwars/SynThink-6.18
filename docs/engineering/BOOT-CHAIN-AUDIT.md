@@ -73,7 +73,7 @@ The following must be extracted from the actual known-good boot image and its ma
 - [x] Updated the Beryllium config fragment to select 48-bit VA/PA and disable 52-bit VA/PA/LPA2. The workflow now checks the resolved numeric Kconfig values (`CONFIG_ARM64_VA_BITS=48`, `CONFIG_ARM64_PA_BITS=48`) and rejects enabled 52-bit/LPA2 symbols.
 - [x] CI #101 (run `51213776414`) failed in the newly added config assertion stage before compilation. Its log shows the source/BakaSU checks and `olddefconfig` completed; it is not a kernel compile or device boot failure.
 - [x] Replaced the fragile individual choice-symbol text assertions with semantic checks of the final numeric values in commit `bee7144ae281ba2f458b63c74429ddc64c82e29b`.
-- [ ] CI #102 (run `51214309355`, commit `bee7144ae281ba2f458b63c74429ddc64c82e29b`) is running. The effective 48-bit config, full Image.gz/DTB build, validators and artifact are not yet confirmed.
+- [x] CI #102 (run `51214309355`, commit `bee7144ae281ba2f458b63c74429ddc64c82e29b`) completed successfully; the effective 48-bit config, full Image.gz/DTB build, validators and artifact were independently verified in the section below.
 - [ ] Boot header/ramdisk/DTBO/AVB extraction, recovery ZIP, and physical boot/display/touch/BakaSU runtime tests remain open. Do not use CI #99's old config artifact as a flashable package.
 
 ## CI #102 — 48-bit SDM845 build verified (2026-12-23)
