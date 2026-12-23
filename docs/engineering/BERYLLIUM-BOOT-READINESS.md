@@ -495,3 +495,22 @@ Pinned reference roots:
 - `beryllium-p1-v2.1.dts`
 - `beryllium-p2-v2.1.dts`
 - `beryllium-mp-v2.1.dts`
+
+
+## 2026-12-23 — Five-board Beryllium DTB port (Tianma/NVT first pass)
+
+- [x] Recovered the exact five board roots from vendor reference `Kaiyaa77Ar/kernel_419_xiaomi_beryllium`, commit `1caca3f39a192faeb5c4db761e21cfc6dabeaf2a`.
+- [x] Added five mainline-based Tianma/NVT DTB roots and registered them in the Qualcomm DTB Makefile:
+  - `sdm845-xiaomi-beryllium-p0-v2-tianma.dtb`: board-id <60 0>, msm-id <321 0x20000>.
+  - `sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb`: board-id <60 0>, msm-id <321 0x20001>.
+  - `sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb`: board-id <61 0>, msm-id <321 0x20001>.
+  - `sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb`: board-id <62 0>, msm-id <321 0x20001>.
+  - `sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb`: board-id <69 0>, msm-id <321 0x20001>.
+- [x] Preserved the same Tianma/Novatek panel, GPIO31 interrupt, GPIO32 reset, and 1080x2246 geometry across the five first-pass board roots.
+- [x] Confirmed the vendor include inheritance: P1 inherits P0, P2 inherits P1, MP inherits P2; their pinctrl include chain follows the same inheritance. The board-root and SoC-revision identity cells are distinct and retained.
+- [ ] Port the vendor SDM845 v2 PDC/TLMM IRQ-domain mapping and v2 clock/GCC/CAMCC/DISPCC/GPUCC/VIDEOCC overrides into Linux 6.18-compatible bindings/drivers before calling P0-v2 hardware support complete.
+- [ ] Audit the v2.1 SPMI workaround removal, GCC compatible, and SMMU ASID-retention difference against the mainline v6.18 driver bindings.
+- [ ] Port and compare the complete Beryllium P0 pinctrl/board overlay semantics. Vendor 4.9 DTS files contain downstream-only properties and drivers; they are not copied wholesale into mainline.
+- [ ] Build all five DTBs in CI and inspect their compiled FDT root identity cells and panel/touch nodes.
+- [ ] FTS/EBBG panel variants remain a separate follow-up after Tianma/NVT five-board compile and runtime validation.
+- [ ] No physical bootanimation/HOME evidence exists yet; no flash approval.
