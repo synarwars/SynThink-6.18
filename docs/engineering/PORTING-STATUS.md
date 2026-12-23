@@ -1513,3 +1513,12 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [x] Added a CI post-build gate requiring `out/drivers/gpu/kgsl/msm_kgsl.o` and the `kgsl_3d_init` symbol in `System.map`; a passing `.config` alone is no longer accepted as proof of KGSL linkage.
 - [x] CI #143 (`51236968918`, commit `82b2e8db4071064af1ab7d4f90a5f47f17d97cd0`) has passed the KGSL preparation and source-invariant stages; toolchain installation is underway. Compilation/linkage has not yet been validated.
 - [ ] Wait for CI #143's final KGSL object/link checks. Do not merge or flash the experiment until that gate passes and runtime binding/firmware/OPP blockers are addressed.
+
+## Latest Adreno 630 capture and KGSL compile gate (2026-12-23)
+
+- [x] Recorded the user's second ROM capture: Adreno630v2, KGSL device 234:0, eight power levels (max index 0/min index 7), sampled 257 MHz, and exact GMU/SQE/ZAP firmware inventory. The 844-to-144 MHz frequency table is retained as a separate earlier observation; 257 MHz is only the instantaneous sample.
+- [x] Reviewed CI #143 (51236968918) on the isolated kgsl-port-experiment branch. Qualcomm submodule checkout, adapter, config assertions, LLVM setup and the general ARM64 link reached completion.
+- [x] CI #143 failed its explicit KGSL link gate because out/drivers/gpu/kgsl/msm_kgsl.o was missing. AR drivers/gpu/kgsl/built-in.a alone is insufficient; no KGSL object/link success is claimed.
+- [ ] Fix the nested Kbuild object selection and prove msm_kgsl.o plus kgsl_3d_init in the linked image/System.map, then rerun the isolated build.
+- [ ] Existing upstream main build remains the non-KGSL baseline; keep the KGSL experiment isolated and do not merge/flash until compile, firmware, OPP, DT ownership and vendor ABI gates pass.
+- [ ] No 6.18 physical boot test. Acceptance remains POCO splash -> Android bootanimation -> launcher/home with display, touch and GPU composition working. A CI artifact or successful kernel link is not proof of these milestones.
