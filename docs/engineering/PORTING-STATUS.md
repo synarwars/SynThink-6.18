@@ -1164,3 +1164,11 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Parse the real known-good boot image and matching DTBO; inspect ramdisk/fstab/init, cmdline/bootconfig, AVB/vbmeta and partition constraints before reconstructing boot.img or recovery ZIP.
 - [ ] Device boot, display, touch, suspend/wake and BakaSU runtime remain untested. DT2W is not verified.
 - [ ] Continue recording work in `docs/engineering/`; README remains untouched.
+
+ 
+## Boot inspector hardening handoff (2026-12-23)
+
+- [x] Added a bounds/order guard preventing legacy recovery-DTBO metadata from overlapping preceding boot image components.
+- [x] Added regression tests for overlapping recovery-DTBO, unaligned recovery-DTBO and v2 DTB overrun.
+- [ ] CI #106/#107 are running or queued; await the final successful test/build result before marking this hardening verified.
+- [ ] Actual known-good POCO F1 boot image inspection and all boot-chain/runtime gates remain open.
