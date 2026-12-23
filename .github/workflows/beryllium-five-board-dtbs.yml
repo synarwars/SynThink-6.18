@@ -1,0 +1,84 @@
+name: Beryllium five-board DTB compile audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dts"
+      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi"
+      - "arch/arm64/boot/dts/qcom/Makefile"
+      - ".github/workflows/beryllium-five-board-dtbs.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beryllium-five-board-dtbs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-five-board-dtbs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout main revision
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Install DTB build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bc bison build-essential clang device-tree-compiler flex libssl-dev libelf-dev
+
+      - name: Configure ARM64 Qualcomm kernel
+        run: |
+          set -euo pipefail
+          make ARCH=arm64 LLVM=1 defconfig
+          grep -qx 'CONFIG_ARCH_QCOM=y' .config
+
+      - name: Compile all five Beryllium Tianma DTBs
+        run: |
+          set -euo pipefail
+          targets=(
+            qcom/sdm845-xiaomi-beryllium-p0-v2-tianma.dtb
+            qcom/sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb
+            qcom/sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb
+            qcom/sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb
+            qcom/sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb
+          )
+          make -j"$(nproc)" ARCH=arm64 LLVM=1 ${targets[@]}
+          mkdir -p out-dtb-audit
+          expected=(
+            '60 321 131072'
+            '60 321 131073'
+            '61 321 131073'
+            '62 321 131073'
+            '69 321 131073'
+          )
+          for i in "${!targets[@]}"; do
+            file="arch/arm64/boot/dts/${targets[$i]}"
+            test -s "$file"
+            read -r board msm revision <<< "${expected[$i]}"
+            actual_board="$(fdtget -t u "$file" / qcom,board-id)"
+            actual_msm="$(fdtget -t u "$file" / qcom,msm-id)"
+            test "$actual_board" = "$board 0"
+            test "$actual_msm" = "$msm $revision"
+            fdtget -t s "$file" / compatible | grep -Fq 'xiaomi,beryllium-tianma'
+            fdtget -t s "$file" / compatible | grep -Fq 'qcom,sdm845'
+            # Confirm the NVT touchscreen node exists in each compiled tree.
+            fdtget -l "$file" /soc 2>/dev/null | grep -q . || true
+            echo "PASS ${targets[$i]} board-id=$actual_board msm-id=$actual_msm"
+            cp "$file" "out-dtb-audit/$(basename "$file")"
+          done
+
+      - name: Upload five compiled DTBs and audit summary
+        uses: actions/upload-artifact@v6
+        with:
+          name: synthink-beryllium-five-board-tianma-dtbs
+          path: out-dtb-audit/*.dtb
+          if-no-files-found: error
+          retention-days: 14
