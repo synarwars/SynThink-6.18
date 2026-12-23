@@ -1497,3 +1497,11 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [x] The earlier CI #137 failure was isolated to the preparation script's governor-string matcher; no kernel compilation had started in that failed run.
 - [ ] CI #140 is still running through LLVM purge/install and the full ARM64 configuration/build/link path. KGSL compile result is not yet available.
 - [ ] No runtime or boot-to-home claim. The branch is compile-only and explicitly not flashable while DRM MSM/KGSL GPU-node ownership, OPP/voltage, firmware ZAP naming and vendor ABI remain unresolved.
+
+## Adreno 630 source/DTS compatibility findings (2026-12-23)
+
+- [x] Qualcomm KGSL candidate contains an A630v2 core profile and the exact firmware basenames `a630_sqe.fw`, `a630_gmu.bin`, `a630_zap.mdt` reported by the user's ROM.
+- [x] Candidate KGSL matches the current GPU node's generic `qcom,adreno` compatible. DRM MSM also matches legacy `qcom,kgsl-3d0`; the `msm` module's `skip_gpu` parameter can gate its GPU component registration and component matching, but the DPU-only runtime path remains untested.
+- [x] Current Beryllium DTS ZAP firmware override points to `qcom/sdm845/beryllium/a630_zap.mbn`, unlike the vendor inventory's `a630_zap.mdt`; candidate KGSL prioritizes this DTS override over its A630v2 fallback.
+- [x] Current upstream SDM845 OPP table (710, 675, 596, 520, 414, 342, 257 MHz) differs from ROM KGSL (844, 710, 596, 520, 414, 342, 257, 144 MHz).
+- [ ] Resolve ZAP firmware property, authoritative 844/144 MHz OPP values and DRM MSM GPU skip/DPU binding before any runtime image.
