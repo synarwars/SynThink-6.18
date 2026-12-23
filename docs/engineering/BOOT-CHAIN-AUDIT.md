@@ -172,3 +172,15 @@ Reference: AOSP [Boot image header](https://source.android.com/docs/core/archite
 - [x] The run also completed the old Clang/LLVM purge; kernel dependency installation was in progress at the latest check.
 - [ ] Await LLVM installation, final ARM64 configuration, complete kernel link/Image.gz, both DTB validations and artifact publication before marking CI #107 complete.
 - [ ] Parser hardening remains synthetic-test evidence only until the actual POCO F1 boot image is parsed.
+
+
+## Status correction — CI #107 completed successfully (2026-12-23)
+
+This section supersedes the earlier entries above that say CI #107 is pending, running, or awaiting artifact publication.
+
+- [x] CI #107 / run `51221121166`, source commit `d1213c987b71d865a37e17aeae5138cf86724411`, completed with conclusion `success`.
+- [x] All 10 workflow stages passed, including the boot-image inspector regression suite (including recovery-DTBO overlap/alignment and v2 DTB bounds cases), BakaSU/Novatek source checks, clean LLVM 23.1.8 setup, ARM64 configuration, kernel link, `Image.gz`, both compiled panel DTBs, DTB wiring checks, manifest validation and artifact publication.
+- [x] CI artifact ID `17614094983`, name `SynThink-6.18-beryllium-d1213c987b71d865a37e17aeae5138cf86724411`, size 17,422,460 bytes; GitHub archive SHA-256 `1f876eea1088bea74afe9f785d56b5c223d2e8fbd109005c43cdb53cddcf15f6`; retention through 2027-01-06. [Run and artifact](https://github.com/synarwars/SynThink-6.18/actions/runs/51221121166).
+- [x] Build log confirms six outputs only: `Image.gz`, EBBG DTB, Tianma DTB, `.config`, `System.map`, and `BUILD-MANIFEST.txt`.
+- [ ] Payload hashes for this #107 artifact have not yet been independently recomputed outside CI. CI manifest verification passed.
+- [ ] This does not create a boot.img or flashable recovery ZIP. Real boot image/ramdisk/DTBO/AVB inspection and device testing remain pending.
