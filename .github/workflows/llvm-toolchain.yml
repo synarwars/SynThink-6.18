@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/llvm-toolchain.yml"
+      - ".github/workflows/beryllium-artifact-acceptance.yml"
       - ".gitmodules"
       - "KernelSU/**"
       - "drivers/Kconfig"
