@@ -162,3 +162,17 @@ Pinned candidate reviewed at `qualcomm-linux/kgsl` commit `9ae39989ab1fe8e2bbcbd
 - [x] `.gitmodules` points to `https://github.com/qualcomm-linux/kgsl.git`; recursive checkout is already enabled in the existing LLVM workflow.
 - [x] Main branch is intentionally not importing or enabling KGSL while Kbuild/API/firmware/DTS ownership risks remain unresolved.
 - [ ] Next port step: adapt in-tree Kbuild/Kconfig and perform an isolated compile; no GPU node binding or config enablement yet.
+
+## Follow-up audit — KGSL isolated build attempt (2026-12-23)
+
+- [x] Rechecked the live repository branch list. It currently contains `main`, `kgsl-port-experiment`, and `kgsl-port-v2`. Both experiment branches already exist; do not create additional branches. Keep KGSL isolated and do not merge either branch into `main` until validation is complete.
+- [x] Inspected the latest KGSL experiment workflow run #144 (run ID `51239162465`, branch `kgsl-port-experiment`, commit `5286e26c6ce3f17801f4dc27848082e8ada032df`). LLVM 23.1.8, Kconfig preparation, and the full ARM64 kernel link completed; `Image.gz` was generated.
+- [ ] Run #144 failed at the post-link KGSL proof step. The workflow's assertions require `out/drivers/gpu/kgsl/msm_kgsl.o`, an archive member named `msm_kgsl.o`, and a KGSL symbol in `vmlinux`. The log shows the directory archive step but does not print the archive member list or which assertion failed. Therefore the attempt does **not** prove KGSL was linked into `vmlinux`.
+- [x] Inspected the Qualcomm Kbuild: it declares the composite object `msm_kgsl.o` and its A6xx/GMU objects. The integration script converts the external-module Kbuild to an in-tree Makefile and removes the external-build forced-module block. This transformation is experimental and has not passed link verification.
+- [ ] Next debugging action: make the CI print `out/drivers/gpu/kgsl/` contents, `llvm-ar t out/drivers/gpu/kgsl/built-in.a`, the KGSL-related `modules.order/modules.builtin` entries, and `llvm-nm` matches before asserting. Then fix the actual Kbuild integration issue rather than weakening the assertion.
+- [ ] Audit whether the Qualcomm submodule's Kconfig, Kbuild, and source are compatible with the exact Linux 6.18 tree and SDM845 dependencies; compile success of the base kernel is not evidence of KGSL support.
+- [ ] No KGSL device-tree binding, runtime probe, firmware loading, sysfs ABI, Android HWC/gralloc, or physical boot-to-home test has passed.
+
+### Safety gate
+
+The experiment build is compile-only and must never be packaged or flashed. The active `main` branch remains GPU-incomplete for the target ROM. Keep DRM MSM and KGSL hardware ownership mutually exclusive until a deliberate device-tree/driver ownership plan is reviewed. Do not claim the device will reach bootanimation or launcher until boot-chain, GPU/HAL, display, touch, and physical runtime tests pass.
