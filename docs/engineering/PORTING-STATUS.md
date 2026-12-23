@@ -1276,3 +1276,14 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [ ] CI #123 / run `51223950604` is the current candidate for the full synthetic parser suite, BakaSU/Novatek source checks, LLVM 23.1.8 build, compiled DTB validation and artifact publication.
 - [ ] No physical boot image has been parsed and no flashable boot.img/recovery ZIP exists. Device boot/display/touch/suspend-wake and BakaSU runtime remain pending.
 - [ ] README remains untouched; status tracking continues in `docs/engineering/`.
+
+
+## Current parser work handoff — CI #126 queued (2026-12-23)
+
+- [x] Added read-only Android boot payload signature identification and packed OS-version decoding with synthetic tests.
+- [x] Added read-only ramdisk CPIO inspection for newc/crc, gzip, XZ and LZMA-alone; validates CPIO header/path/payload bounds, CRC records and trailer semantics, and reports init/fstab candidates without extracting or executing files.
+- [x] Added LZMA-alone and malformed compressed-archive regression coverage; corrected malformed trailer/decompression handling and the boot payload fixture bytes in subsequent commits.
+- [x] Added a v4 vendor_boot ramdisk-table overlap guard and a regression fixture.
+- [ ] CI #126 / run `51224011130` is queued on current main commit `37444533b726ca032fda95a4c76425e60232714e`; wait for generic source tests, LLVM setup, full kernel/DTB build and artifact publication. Earlier rapid-push runs were superseded/cancelled and are not passes.
+- [ ] Real POCO F1 boot.img, ramdisk, DTBO and AVB/vbmeta still have not been parsed in this execution workspace. The user's known-good image remains the required reference; do not substitute another image or infer its layout.
+- [ ] Boot.img reconstruction, recovery ZIP, physical boot/display/touch/suspend-wake, DT2W and BakaSU Manager/root runtime remain pending. No CI artifact is flashable. README remains untouched.
