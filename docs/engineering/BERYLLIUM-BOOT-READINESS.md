@@ -76,3 +76,18 @@ The pipeline now validates the built kernel payload independently after the main
 ## Release-safety decision
 
 The production config must not enable the KGSL experiment merely because compile/link succeeds. Keep the known-good 4.9 rollback route intact. Do not publish a flashable recovery ZIP until boot image layout, ramdisk preservation, AVB handling, DTB selection and kernel command line are verified. The ROM's supplied image pair is boot.img + vbmeta.img; no separate dtbo.img is a mandatory input.
+
+
+## CI follow-up — config guard test correction — 2026-12-23
+
+- [x] Boot/AVB audit #39 (run `51311116313`) passed all steps, including pinned submodule preparation and the full source/image-inspector unittest discovery.
+- [x] The first KGSL config-guard attempt #3 (run `51310954789`) exposed a Python unittest import-path issue in the new test module; no kernel compile was attempted in that failed run.
+- [x] Corrected the test to load the checker by its file path using `importlib.util`, consistent with other repository tests. This is a test harness correction, not a relaxation of the safety assertions.
+- [x] KGSL config-guard rerun #4 (run `51311116329`) passed checkout, pinned KGSL revision validation, GPU/display tests and all four new production-vs-experiment config tests. LLVM installation/build is still running.
+- [x] Main LLVM build #251 (run `51311116245`) passed checkout and the complete `scripts/synthink/test_*.py` discovery plus BakaSU and Novatek source checks. Toolchain install and kernel compilation are still running.
+- [ ] Do not mark #251 or KGSL #4 as complete until the full build/link and artifact upload steps pass.
+- [ ] Independent artifact acceptance will run after a successful LLVM build. Physical boot-to-home remains unverified.
+
+## Current authoritative branch policy
+
+Only `main` is active. Older references in historical entries to `kgsl-port-experiment` and `kgsl-port-v2` describe past work only and are not instructions to recreate or use those branches.
