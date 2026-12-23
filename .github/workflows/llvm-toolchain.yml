@@ -216,6 +216,14 @@ jobs:
           grep -qx 'CONFIG_KSU=y' out/.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
           grep -qx 'CONFIG_KALLSYMS_ALL=y' out/.config
+          echo "=== Android 13 first-stage/framework boot requirements ==="
+          grep -qx 'CONFIG_ANDROID_BINDER_IPC=y' out/.config
+          grep -qx 'CONFIG_ANDROID_BINDERFS=y' out/.config
+          grep -qx 'CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder"' out/.config
+          grep -qx 'CONFIG_BLK_DEV_DM=y' out/.config
+          grep -qx 'CONFIG_DM_VERITY=y' out/.config
+          grep -qx 'CONFIG_EXT4_FS=y' out/.config
+          grep -qx 'CONFIG_FS_ENCRYPTION=y' out/.config
           grep -qx 'CONFIG_DRM=y' out/.config
           grep -qx 'CONFIG_BACKLIGHT_CLASS_DEVICE=y' out/.config
           grep -qx 'CONFIG_QCOM_LLCC=y' out/.config
