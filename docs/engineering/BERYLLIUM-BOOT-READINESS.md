@@ -343,3 +343,23 @@ A dedicated workflow `.github/workflows/beryllium-runtime-boot-to-home.yml` now 
 If `device-evidence/runtime/` is absent, the workflow reports BLOCKED and fails rather than inferring success. Existing tests cover positive boot-to-HOME evidence and negative cases including incomplete animation, wrong foreground activity, inactive display, missing touch and fatal kernel errors.
 
 The workflow has been connected to the preboot source gate. Its existence does not mean the phone has booted: there are currently no captured runtime files in the repository. The actual POCO F1 must still be proven to pass the POCO splash, finish bootanimation and reach foreground HOME. No flash approval is granted by this gate or by kernel build success.
+
+
+## 2026-12-23 — Latest DTB/runtime gate follow-up
+
+- [x] LLVM build #276 (51332029961) completed SUCCESS and published the kernel/DTB artifact.
+- [x] Independent artifact acceptance #29 (51332557824) completed SUCCESS for the exact #276 artifact: ARM64 Image.gz, EBBG/Tianma DTBs and combined Image.gz-dtb payload structure.
+- [x] Dual-panel stock identity audit #8 (51332557613) completed and reported REVIEW_BYTE_ORDER for both EBBG and Tianma. Both variants exactly match the recorded device diagnostic values after 32-bit byte swapping. This is diagnostic evidence only; the original diagnostic collection format is not preserved, so this is not an identity PASS and does not approve flashing.
+- [x] Preboot source gate #20 (51332841183) completed SUCCESS with the corrected runtime tests and production/experiment config boundary.
+- [x] Runtime validator corrected: boot-to-HOME checks no longer require KGSL or msm.skip_gpu=1. This avoids coupling basic boot/display/HOME acceptance to the separate production KGSL bring-up. The boot-to-HOME gate still requires Android boot-complete, BootAnimation completion, resolved foreground HOME, active SurfaceFlinger display, touchscreen evidence and no fatal kernel diagnostics.
+- [x] Consolidated collector syntax and collector regression tests into .github/workflows/beryllium-runtime-boot-to-home.yml; removed duplicate legacy runtime workflow.
+- [ ] LLVM build #278 (51332779452) remains IN PROGRESS at last poll; official LLVM toolchain download is underway after successful source tests, compiler purge and dependency installation.
+- [ ] Preboot gate #21 (51332997627) is queued/running; verify final result.
+- [ ] Runtime boot-to-HOME #6 (51332997513) passed collector/parser regression tests but has no real device evidence directory. The physical acceptance step therefore remains BLOCKED; this is not evidence of either a successful or failed handset boot.
+- [ ] Confirm original device DTB diagnostic command/byte format; verify actual bootloader DTB and overlay selection; reconcile stock boot SHA discrepancy and invalid all-zero DTBO capture.
+- [ ] Complete actual AVB signature/trust/rollback verification and byte-preserving boot image repack.
+- [ ] Complete KGSL/vendor GPU runtime integration as its own release gate.
+- [ ] Obtain real handset proof of POCO splash -> completed Android bootanimation -> foreground HOME with display and touch active.
+- [ ] No boot.img or flashable recovery ZIP is approved. No physical boot-to-HOME success is claimed.
+
+CI build and artifact acceptance are necessary but do not replace real-device boot acceptance.
