@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from verify_stock_evidence_manifest import ManifestError, validate_manifest
+from scripts.synthink.verify_stock_evidence_manifest import ManifestError, validate_manifest
 
 
 MANIFEST = Path(__file__).resolve().parents[2] / "device-evidence" / "stock-boot-chain-manifest.json"
