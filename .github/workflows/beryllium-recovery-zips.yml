@@ -83,8 +83,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s build-artifact/tianma/Image.gz-dtb
-          test -s build-artifact/ebbg/Image.gz-dtb
+          test -s build-artifact/synthink-package/tianma/Image.gz-dtb
+          test -s build-artifact/synthink-package/ebbg/Image.gz-dtb
           test -s build-artifact/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
           test -s build-artifact/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
           python3 - <<'PY'
@@ -96,7 +96,7 @@ jobs:
             "fts":("ebbg", "focaltech,ft8719", 56, "ebbg,ft8719"),
           }
           for name,(panel, touch, address, panel_compat) in variants.items():
-            payload=(base/panel/"Image.gz-dtb").read_bytes()
+            payload=(base/"synthink-package"/panel/"Image.gz-dtb").read_bytes()
             dtb=(base/"arch/arm64/boot/dts/qcom"/f"sdm845-xiaomi-beryllium-{panel}.dtb").read_bytes()
             if len(payload)<=len(dtb) or payload[-len(dtb):] != dtb:
               raise SystemExit(f"{name}: payload does not end with the exact selected DTB")
