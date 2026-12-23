@@ -91,3 +91,14 @@ The production config must not enable the KGSL experiment merely because compile
 ## Current authoritative branch policy
 
 Only `main` is active. Older references in historical entries to `kgsl-port-experiment` and `kgsl-port-v2` describe past work only and are not instructions to recreate or use those branches.
+
+
+## 2026-12-23 — Correct ROM image-pair evidence contract
+
+- [x] Rechecked main build #251 / run `51311116245`: all 13 steps SUCCESS; artifact `17652273509` uploaded (49,173,225 bytes; SHA-256 `82d3393a2b77a7c00e86112b1eeed7f8a2964983c0b042701943a516e6c02814`).
+- [x] Rechecked KGSL compile/link #4 / run `51311116329`: all 10 steps SUCCESS; artifact `17653937543` uploaded (18,075,856 bytes; SHA-256 `c88015d6b353d26ecd2addf6f701c89647f346baf61dccc0ec7747e0c1ffbc14`). This is experiment compile/link evidence only.
+- [x] Rechecked independent artifact audit #4 / run `51311768460`: all 7 steps SUCCESS.
+- [x] Corrected `verify_stock_evidence_manifest.py`: stock evidence requires `boot.img` and `vbmeta.img`; separate `dtbo.img` metadata is optional and diagnostic-only.
+- [x] Added regression test proving a ROM package with only boot + vbmeta passes manifest schema validation without approving a flash.
+- [ ] Stock evidence manifest CI rerun after this correction is pending.
+- [ ] AVB signature/descriptor verification, safe boot repackaging and physical bootanimation/HOME remain incomplete.
