@@ -210,3 +210,12 @@ Keep production KGSL disabled until runtime single-owner and vendor-stack checks
 - [x] The workflow publishes a separate preboot readiness report and explicitly keeps `flash_approval=false`, `bootanimation_verified=false` and `home_verified=false` until actual device evidence exists.
 - [ ] Production GPU mismatch remains an open engineering gate: production config keeps KGSL disabled, while runtime acceptance requires a bound KGSL device/sysfs node plus DRM display. Do not mark GPU/HOME readiness or enable KGSL in production without resolving firmware, vendor ABI, GPU HAL and single-owner validation.
 - [ ] Actual stock/candidate boot image byte-preservation, vbmeta trust verification, recovery package validation and physical boot-to-HOME remain pending.
+
+
+## Preboot source readiness run #1 — final result
+
+- [x] Run #1 (51318165780) completed SUCCESS on main; full source regression suite, production/experiment config boundary, BakaSU Manual Hook checks, Novatek power/reset/IRQ sequence, and read-only collector shell syntax all passed.
+- [x] Report artifact 17657220179 published (756 bytes). It deliberately records bootanimation_verified=false, home_verified=false, and flash_approval=false.
+- [ ] This success is a source-preflight result only. It does not validate the actual Arrow boot image/vbmeta, KGSL runtime/HAL, or physical boot.
+- [ ] Production KGSL remains disabled while runtime acceptance requires KGSL node/sysfs binding. Resolve the downstream firmware/vendor ABI/GPU HAL and single-owner issue before changing production GPU policy.
+- [ ] POCO splash -> completed bootanimation -> HOME is still not verified on-device.
