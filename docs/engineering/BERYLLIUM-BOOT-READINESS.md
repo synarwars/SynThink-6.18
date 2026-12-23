@@ -464,3 +464,14 @@ Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above
 - [ ] Port/verify the Tianma DTB against trusted Beryllium device evidence. Do not infer DTB correctness from compilation alone.
 - [ ] Keep flashable ZIP packaging blocked until exact DTB/boot-chain identity is resolved; then test POCO splash, bootanimation and HOME on-device.
 - [ ] Reintroduce FTS as a second independent matrix target only after NVT is accepted.
+
+
+## 2026-12-23 — Root cause of single-NVT CI failures #40/#41
+
+- [x] Retrieved the failed NVT job logs for run #40 (`51385566141`, job `158766333576`) and run #41 (`51385588048`, job `158766619729`). Both completed kernel `Image.gz` and the Tianma DTB build; both stopped at the same pre-package DTB identity audit. They are duplicate failures, not separate compiler or linker failures.
+- [x] Exact audit result in both runs: `REVIEW_BYTE_ORDER`. Candidate DTB root cells are `qcom,board-id = [69, 0]` and `qcom,msm-id = [321, 131073]`; manifest values are `[1157627904, 0]` and `[1090584576, 16777728]`. The manifest values byte-swap to the candidate values. The audit intentionally returns exit 1 and keeps `flash_approval=false` because the diagnostic collection method was not recorded.
+- [x] Identified the repeated `fdtget: Error at 'compatible': FDT_ERR_NOTFOUND` messages as non-fatal noise from the recursive touchscreen-node walker: it probes every node for a `compatible` property and catches `CalledProcessError` for nodes without that optional property. These messages are not the job's failing condition. The actual terminating condition is the identity audit's `REVIEW_BYTE_ORDER` result.
+- [ ] Recover the exact original command/output format used to collect the two device identity values, or obtain a trusted stock DTB/bootloader-selected DTB dump and parse its FDT cells directly. Do not silently byte-swap the manifest, change DTS IDs, or weaken the audit without provenance.
+- [ ] Port/compare the Tianma display and NVT touch DTS against trusted Beryllium source/runtime evidence; current CI only proves the present DTS compiles, not that the panel/touch wiring or bootloader selection is correct.
+- [ ] No new build was launched for this diagnosis. Keep one NVT target only, keep FTS deferred, and keep flashable ZIP packaging blocked until the identity and boot-chain evidence are resolved.
+- [ ] Physical acceptance is still NOT PASSED: no device evidence shows POCO splash -> completed bootanimation -> foreground HOME.
