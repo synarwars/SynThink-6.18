@@ -36,12 +36,18 @@ jobs:
       - name: Validate captured stock boot-chain metadata
         run: |
           set -euo pipefail
-          python3 scripts/synthink/verify_stock_evidence_manifest.py device-evidence/stock-boot-chain-manifest.json \\\n  --output out/stock-evidence/report.json
+          mkdir -p out/stock-evidence
+          python3 scripts/synthink/verify_stock_evidence_manifest.py \
+            device-evidence/stock-boot-chain-manifest.json \
+            --output out/stock-evidence/report.json
 
       - name: Publish conservative evidence report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: SynThink-beryllium-stock-evidence-${{ github.sha }}
-          path: |\n            device-evidence/stock-boot-chain-manifest.json\n            out/stock-evidence/report.json
+          path: |
+            device-evidence/stock-boot-chain-manifest.json
+            out/stock-evidence/report.json
           retention-days: 14
+          if-no-files-found: warn
