@@ -1480,3 +1480,13 @@ Progress details: `docs/engineering/KGSL-ADRENO630-AUDIT.md`. README intentional
 - [x] Failure was isolated to the adapter's text matcher: Qualcomm's governor value is escaped in the make fragment, while the first script expected unescaped quoted strings. No kernel object was built or published.
 - [x] Corrected the matcher to validate/replace the `simple_ondemand` token independent of escaping; a new isolated-branch CI run is expected from the script update.
 - [ ] Re-run adapter, Kconfig preparation and full build; no KGSL compile result exists yet.
+
+## Qualcomm KGSL in-tree compile experiment update (2026-12-23)
+
+- [x] Reviewed the active isolated `kgsl-port-experiment` branch: it now has guarded `drivers/gpu/Kconfig` and `drivers/gpu/Makefile` wiring, a compile-only config enabling `NVMEM_QCOM_QFPROM` and `QCOM_KGSL`, and an adapter script that preserves the vendor external Makefile while preparing the candidate for in-tree Kbuild.
+- [x] Confirmed the experiment explicitly warns not to flash and records that DRM MSM and KGSL may compete for the SDM845 GPU node. This config must never be copied into production before a deliberate GPU-node ownership design.
+- [x] CI #137 (`51236147444`) failed in the preparation script before compiler installation or kernel compilation. The failure was an overly strict check for two literal quoted governor strings; Qualcomm's make config uses escaped quote syntax and the script did not match it. This was a script-validation failure, not a kernel compile failure.
+- [x] The preparation check was revised in subsequent branch commits to match the `simple_ondemand` token in the candidate profile; the revised script must still pass CI before proceeding.
+- [ ] Latest compile experiment CI #140 (`51236348005`, commit `d2a2239bd684352e3de53592bf455de77e14e314`) is pending/in progress at the time of this update. Await the preparation step and full kernel link result.
+- [ ] Even if the compile-only experiment succeeds, review unresolved symbols/warnings, final `.config`, module/built-in mode, GPU-node binding, OPP/voltage/bandwidth, ZAP firmware contract, vendor ABI, HWC and actual device boot. Do not produce or flash a release artifact from this branch.
+- [ ] Production `main` remains without KGSL source/config enablement. The last known-good main build is CI #132; no 6.18 physical boot has been proven to reach Android bootanimation or launcher.
