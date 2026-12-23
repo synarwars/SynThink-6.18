@@ -7,6 +7,8 @@ on:
     paths:
       - ".github/workflows/llvm-toolchain.yml"
       - ".github/workflows/beryllium-artifact-acceptance.yml"
+      - ".github/workflows/beryllium-flashable-zips.yml"
+      - "device/beryllium/anykernel/**"
       - ".gitmodules"
       - "KernelSU/**"
       - "drivers/Kconfig"
