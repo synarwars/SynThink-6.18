@@ -60,3 +60,19 @@ Do not stop source analysis, driver work, config audits, unit tests, kernel comp
 ## Acceptance boundary
 
 The pipeline now validates the built kernel payload independently after the main build. It does not claim a physical boot. Keep the release gate closed until the candidate is packed against the Arrow 13.1 Beryllium boot image format, AVB behavior is accounted for, and the device demonstrably reaches completed Android bootanimation and launcher/HOME. Do not require a separate dtbo.img when the user's ROM package does not contain one. Do not stop independent source/build/test work because an optional image is absent from a checkout.
+ 
+## 2026-12-23 — Build #248 and independent artifact audit completed
+
+- [x] LLVM/kernel build #248, run `51309852988`, completed SUCCESS on `main`; all 13 job steps passed, including source/unit tests, removal of preinstalled LLVM, LLVM 23.1.8 install, ARM64 configuration, Image.gz + both panel DTBs, panel-specific Image.gz-dtb assembly, manifest verification and artifact upload.
+- [x] Build artifact `17653047533` uploaded: 49,171,865 bytes, SHA-256 `cba2cd6d80b7f881516698be119e4d28cd564f92c815bc6c9544dfe31fa33276`. This is a kernel/DTB artifact, not a flashable boot.img.
+- [x] Independent artifact acceptance #1, run `51310467807`, completed SUCCESS; all six job steps passed, including download from build #248 and validation of ARM64 Image.gz, exact EBBG/Tianma Image.gz-dtb concatenation, panel DTBs, required BakaSU/DRM/panel/touch config and SHA-256.
+- [x] Added production-vs-experiment config guard: production keeps KGSL disabled until runtime GPU ownership/firmware/vendor-HAL acceptance, while the isolated KGSL config remains compile/link-only. The guard also requires Android Binder/storage, DRM MSM, BakaSU Manual Hook and KALLSYMS_ALL in production config.
+- [x] Added regression tests for unsafe production KGSL enablement, missing KGSL upstream experiment config and missing BakaSU Manual Hook.
+- [ ] New main LLVM build and KGSL compile/link workflow are triggered by the config-guard changes; inspect their final outcomes before marking passed.
+- [ ] Boot.img repackaging/AVB acceptance remains incomplete. Do not rename Image.gz-dtb to boot.img or flash it directly.
+- [ ] KGSL runtime single-owner binding, firmware/GMU/SQE/ZAP, Android vendor ioctl/sysfs and GPU HAL remain unverified.
+- [ ] Physical acceptance remains unverified: POCO splash -> completed Android bootanimation -> resolved HOME component in foreground, with active display and touchscreen.
+
+## Release-safety decision
+
+The production config must not enable the KGSL experiment merely because compile/link succeeds. Keep the known-good 4.9 rollback route intact. Do not publish a flashable recovery ZIP until boot image layout, ramdisk preservation, AVB handling, DTB selection and kernel command line are verified. The ROM's supplied image pair is boot.img + vbmeta.img; no separate dtbo.img is a mandatory input.
