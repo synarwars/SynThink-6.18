@@ -278,3 +278,15 @@ This entry supersedes the earlier lines in this file that describe CI #113 as ru
 - [x] Ramdisk parser now validates CPIO CRC payload checksums and requires an empty CPIO trailer payload; boot payload-format/OS-version identification has also been added to the read-only inspection path.
 - [ ] CI #123 / run `51223950604` is the current full validation candidate. Await source test, LLVM, full kernel/DTB build and artifact publication before marking the accumulated parser changes verified.
 - [ ] Actual POCO F1 boot image, ramdisk, DTBO and AVB bytes remain uninspected; parser tests remain synthetic.
+
+
+## Parser CI handoff correction — 2026-12-23
+
+This section supersedes the earlier pending-run notes above where they conflict.
+
+- [x] CI #119 (run `51223875040`), #120 (`51223889348`), #121 (`51223921638`), #122 (`51223943706`), #123 (`51223950604`) and #125 (`51224004856`) were cancelled/superseded before a complete source-validation result; none is counted as a pass.
+- [x] The boot-image inspector now reports signature-only kernel/ramdisk payload format and decodes the packed Android OS-version field; synthetic tests cover these additions. This does not decompress payloads or infer the actual device image.
+- [x] Ramdisk inspector hardening now normalizes gzip/XZ/LZMA decompression errors, rejects non-empty CPIO trailers and validates CPIO CRC payload checksums. Tests include LZMA-alone, corrupt gzip, malformed trailer and CRC mismatch.
+- [x] Corrected escaped byte signatures in the boot payload format regression test; latest source commit is `37444533b726ca032fda95a4c76425e60232714e`.
+- [ ] CI #124 / run `51223987735` is in progress; CI #126 / run `51224011130` is pending on the corrected test commit. Wait for a complete successful run before marking the parser changes validated.
+- [ ] Ramdisk inspector still does not decode LZ4/Zstandard. The original POCO F1 boot image has not been inspected in this execution workspace, so actual compression, init/fstab contents, DTBO matching, AVB and boot packaging remain unknown.
