@@ -204,3 +204,12 @@ The experiment build is compile-only and must never be packaged or flashed. The 
 - [ ] Re-run and inspect that verifier's complete output. If no KGSL object members or no KGSL-defined vmlinux symbols are found, fix Kbuild/Kconfig integration rather than weakening the verifier.
 - [ ] Keep KGSL off main until the archive, symbols, DT binding, resource/firmware setup, Android UAPI and hardware tests pass.
 - [ ] Boot-chain reconstruction and physical boot to Android bootanimation and launcher remain untested. Do not flash compile-only output; preserve the known-good 4.9 rollback.
+
+
+## CI #145 failure analysis and verifier rerun (2026-12-23)
+
+- CI #145 (run `51241722312`) completed the LLVM install, ARM64 configuration checks, kernel link, and `Image.gz` generation. It failed only after link, at the KGSL evidence assertion; artifact upload was skipped.
+- Its executed workflow still used the old inline `llvm-ar t | grep -qx msm_kgsl.o` predicate. This assumes a specific intermediate object name and is not valid proof of how Kbuild archives a composite driver.
+- The experiment branch now calls `scripts/synthink/verify_kgsl_link.py`; it prints the complete archive members and KGSL-named linked symbols and requires both. Added archive symbol-index output in commit `315181b897b74c95d5702eec7ba7b4eab569ac74`.
+- CI #148 (run `51245739439`) was newly queued at update time. Its output will establish whether KGSL objects actually enter `built-in.a` and whether KGSL symbols survive into `vmlinux`.
+- This is an isolated compile experiment only. No KGSL runtime probe, firmware load, userspace ABI validation, flashable boot image, or physical boot has been demonstrated.
