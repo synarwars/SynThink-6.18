@@ -148,11 +148,18 @@ jobs:
             out/security/selinux/flask.h out/security/selinux/av_permissions.h
           test -s out/security/selinux/flask.h
           test -s out/security/selinux/av_permissions.h
+          DTB_TARGET="arch/arm64/boot/dts/qcom/${{ matrix.dtb }}.dtb"
+          echo "Building only the selected Beryllium DTB: $DTB_TARGET"
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" \
             CC="ccache $LLVM_HOME/bin/clang" \
-            KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz dtbs
+            KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz "$DTB_TARGET"
           test -s out/arch/arm64/boot/Image.gz
-          test -s "out/arch/arm64/boot/dts/qcom/${{ matrix.dtb }}.dtb"
+          if [ ! -s "out/$DTB_TARGET" ]; then
+            echo "::error::Selected Beryllium DTB was not generated: $DTB_TARGET"
+            echo "CONFIG_ARCH_QCOM=$(grep '^CONFIG_ARCH_QCOM=' out/.config || true)"
+            find out/arch/arm64/boot/dts/qcom -maxdepth 1 -type f -name '*beryllium*' -print || true
+            exit 1
+          fi
           test "$(make -s O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" kernelrelease)" = "6.18.70-SynThink"
           ccache --show-stats
 
