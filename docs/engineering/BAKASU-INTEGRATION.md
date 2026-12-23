@@ -140,3 +140,13 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [ ] The upstream v1.0.0 manual-hook checker detects native `newfstat` and `fstat64` hooks in `fs/stat.c`, but that does not prove the legacy compat `newfstat` return path is covered. Compat `newfstat` writes `struct compat_stat`; it must not be passed to a handler expecting native `struct stat` or `struct stat64` layout.
 - [ ] Continue by inspecting BakaSU v1.0.0's actual `sucompat` stat-hiding contract and determine whether a compat-aware handler is needed. Any API extension must preserve native ABI and be guarded by `CONFIG_KSU_MANUAL_HOOK`.
 - [ ] No boot image or recovery ZIP is produced by this workflow. Physical device root and boot tests remain pending.
+
+
+## CI #88 — compat-stat guard and v1.0.0 semantic audit (2026-12-23)
+
+- [x] CI run `51208977901` on commit `f27c35345f2d3be1d3f1e4cdb9562a4fbf73fcb2` passed every workflow step, including the compat-stat checker, LLVM 23.1.8, ARM64 configuration assertions, Image.gz + EBBG/Tianma DTB build, DTB checks, manifest verification and artifact publication.
+- [x] The checker now protects the AArch32 legacy `newfstat` ABI: `COMPAT_SYSCALL_DEFINE2(newfstat)` must use `vfs_fstat()` and `cp_compat_stat()`, and must not pass `struct compat_stat __user *` to the native `ksu_handle_newfstat_ret()` or `ksu_handle_fstat64_ret()` hooks.
+- [x] Exact v1.0.0 `kernel/feature/sucompat.c` review confirms that `ksu_handle_stat()` is a pathname rewrite for eligible callers: it changes the `/system/bin/su` pathname to the ksud shell path. It does not itself implement fd-based stat-result rewriting.
+- [x] Exact v1.0.0 `kernel/tools/manual_hook_check.mk` requires native `ksu_handle_newfstat_ret` and `ksu_handle_fstat64_ret` call-site tokens in `fs/stat.c`; this checker is a token-presence check and does not define a compat `struct compat_stat` return-hook API.
+- [ ] Do not add a compat hook by casting `struct compat_stat` to native `struct stat`/ `struct stat64`. First establish whether v1.0.0's expected sucompat behavior requires fd-based AArch32 metadata rewriting; if it does, design a distinct compat-layout-aware implementation and tests without changing native ABI.
+- [ ] AArch32 compat runtime behavior, BakaSU Manager/root operation and physical-device boot remain untested. Successful CI is build/static-check evidence only.
