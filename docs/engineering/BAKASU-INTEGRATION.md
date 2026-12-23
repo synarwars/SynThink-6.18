@@ -167,3 +167,10 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [x] Added regression assertions for these exact AArch32 table mappings in `scripts/synthink/check_bakasu_faccessat_hooks.py` (commit `17f82966de881d4f39ef97cb868a7ef638798c07`).
 - [ ] CI for the new assertions is pending. These checks establish routing and source signatures, not proof of runtime ABI behavior on a 32-bit process.
 - [ ] BakaSU v1.0.0 `STAT_COMPAT` remains unsupported by its current common return helper; no `compat_stat` return hook is wired. A separate correct-layout implementation is required before adding that hook.
+
+
+## Compat-stat helper regression guard (2026-12-23)
+
+- [x] Extended the project checker to inspect the exact pinned BakaSU `kernel/runtime/ksud_integration.c` helper and its `STAT_COMPAT` enum.
+- [x] The checker requires any future wrapper passing `STAT_COMPAT` to be accompanied by a distinct `struct compat_stat` `st_size` offset and width branch. The current official v1.0.0 source has no such wrapper/branch, so the safe current state remains no compat hook.
+- [ ] CI #91 (`51210012176`) is running against checker commit `6fe60390f36a3d2a5f7d5c2bc8a8c8b8511119a6`; source-audit and full-build validation pending.
