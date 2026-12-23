@@ -1133,3 +1133,10 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [ ] Build output is still not a flashable boot image. Original boot header/ramdisk/bootconfig, DTBO selection and AVB constraints must be inspected before packaging.
 - [ ] Recovery ZIP and on-device boot/display/touch, suspend/wake, BakaSU runtime and AArch32 checks remain outstanding. DT2W is not verified.
 - [ ] Continue source-level compatibility and boot-chain work; keep all status records in `docs/engineering/`, not README.
+
+## Boot image inspection tooling handoff (2026-12-23)
+
+- [x] Added a read-only Android boot image header inspector for formats v0–v4 and synthetic unit tests under \`scripts/synthink/\`.
+- [x] Wired its unit tests into the main LLVM CI validation stage; test result is pending the newly triggered workflow.
+- [ ] Actual POCO F1 known-good boot image parsing, ramdisk/DTBO/AVB audit, boot repack and recovery ZIP remain pending. The inspector has not been run against the real device image.
+- [ ] Do not flash the build artifact or any standalone kernel/DTB payload.
