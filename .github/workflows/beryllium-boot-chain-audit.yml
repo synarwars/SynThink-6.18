@@ -18,6 +18,16 @@ on:
         required: false
         default: "device-evidence/candidate-boot.img"
         type: string
+      expected_kernel_image:
+        description: "Optional exact kernel payload used in candidate boot.img"
+        required: false
+        default: "device-evidence/Image.gz"
+        type: string
+      expected_dtb:
+        description: "Optional selected panel DTB to compare with candidate boot.img"
+        required: false
+        default: ""
+        type: string
   push:
     branches: [main]
     paths:
@@ -127,6 +137,9 @@ jobs:
         shell: bash
         env:
           CANDIDATE_BOOT_IMAGE: ${{ inputs.candidate_boot_image || 'device-evidence/candidate-boot.img' }}
+          STOCK_BOOT_IMAGE: ${{ inputs.boot_image || 'device-evidence/boot.img' }}
+          EXPECTED_KERNEL_IMAGE: ${{ inputs.expected_kernel_image || 'device-evidence/Image.gz' }}
+          EXPECTED_DTB: ${{ inputs.expected_dtb || '' }}
         run: |
           set -euo pipefail
           if [[ -f "$CANDIDATE_BOOT_IMAGE" ]]; then
@@ -134,6 +147,17 @@ jobs:
               | tee out/boot-chain-audit/candidate-boot-chain.json
           else
             echo "INFO: no candidate image in checkout; do not infer a pass or stop the independent build."
+          fi
+          if [[ -f "$STOCK_BOOT_IMAGE" && -f "$CANDIDATE_BOOT_IMAGE" && -f "$EXPECTED_KERNEL_IMAGE" ]]; then
+            args=("$STOCK_BOOT_IMAGE" "$CANDIDATE_BOOT_IMAGE" "$EXPECTED_KERNEL_IMAGE")
+            if [[ -n "$EXPECTED_DTB" ]]; then
+              [[ -f "$EXPECTED_DTB" ]] || { echo "Expected DTB path not found: $EXPECTED_DTB"; exit 2; }
+              args+=(--expected-dtb "$EXPECTED_DTB")
+            fi
+            python3 scripts/synthink/verify_boot_repack.py "${args[@]}" \
+              | tee out/boot-chain-audit/repack-preservation.json
+          else
+            echo "INFO: stock boot + candidate boot + expected kernel are not all present; repack-preservation gate remains BLOCKED."
           fi
 
       - name: Publish boot and AVB audit report
