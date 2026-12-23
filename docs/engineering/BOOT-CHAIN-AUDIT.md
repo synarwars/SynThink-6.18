@@ -290,3 +290,13 @@ This section supersedes the earlier pending-run notes above where they conflict.
 - [x] Corrected escaped byte signatures in the boot payload format regression test; latest source commit is `37444533b726ca032fda95a4c76425e60232714e`.
 - [ ] CI #124 / run `51223987735` is in progress; CI #126 / run `51224011130` is pending on the corrected test commit. Wait for a complete successful run before marking the parser changes validated.
 - [ ] Ramdisk inspector still does not decode LZ4/Zstandard. The original POCO F1 boot image has not been inspected in this execution workspace, so actual compression, init/fstab contents, DTBO matching, AVB and boot packaging remain unknown.
+
+
+## Consolidated parser handoff — CI #126 queued (2026-12-23)
+
+- [x] Current main includes boot-image header/offset inspection, signature-only kernel/ramdisk format identification, packed OS-version decoding, DTBO v0-v2 table inspection, vendor_boot v3-v4 metadata inspection, and CPIO ramdisk listing/checksum validation.
+- [x] Ramdisk parser supports uncompressed newc/crc, gzip, XZ and LZMA-alone. LZ4, Zstandard and vendor-specific wrappers remain explicitly unsupported rather than guessed.
+- [x] Vendor_boot v4 parser rejects overlapping ramdisk table entries.
+- [ ] CI #126 / run `51224011130` is queued after the latest test fixture correction; no new full validation result is available yet.
+- [ ] Synthetic tests do not establish the actual POCO F1 boot format. Parse the previously supplied known-good boot image and matching DTBO before selecting header/layout or overlay.
+- [ ] No boot.img or recovery ZIP is produced. Keep flash packaging blocked until ramdisk/fstab/init, cmdline/bootconfig, DTBO selection, AVB/vbmeta and partition constraints are established.
