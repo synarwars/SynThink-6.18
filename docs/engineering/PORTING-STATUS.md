@@ -907,3 +907,10 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Corrected `KernelSU` submodule gitlink to that exact release commit; project commit `68b622b99127093d32b6feb281295cca03a09b49`.
 - [x] Updated `.github/workflows/llvm-toolchain.yml` to assert the exact v1.0.0 submodule SHA; workflow update commit `75a6a8eff22ff60c3d53b30f4ddb9b3d41db7062`.
 - [ ] Run CI against the corrected release pin; no claim yet that v1.0.0 exact source builds with the current hooks.
+
+
+## CI #86 — exact BakaSU v1.0.0 pin validation (2026-12-23, in progress)
+
+- [x] CI #86 run `51207987432` started from commit `75a6a8eff22ff60c3d53b30f4ddb9b3d41db7062`, after the KernelSU gitlink was moved to exact release commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`.
+- [x] Checkout and the custom BakaSU faccessat/faccessat2 Manual Hook source audit passed with the exact v1.0.0 submodule checkout.
+- [ ] LLVM purge, toolchain install/verification, ARM64 configuration, full Image.gz + DTB build, manifest checks and artifact upload are still in progress; no result is claimed yet.
