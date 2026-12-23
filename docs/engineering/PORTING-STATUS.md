@@ -1367,3 +1367,16 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [x] CI #131 (run `51226458670`) was cancelled during config/preparation and did not produce a validated artifact; it is not a passing build.
 - [x] Detailed evidence and next steps recorded in `docs/engineering/KGSL-ADRENO630-AUDIT.md`.
 
+
+
+## Adreno 630 / KGSL compatibility audit (2026-12-23)
+
+- [x] Target ROM diagnostics supplied by user confirm `gpu_model=Adreno630v2`, KGSL device major:minor `234:0`, 8 power levels (max index 0, min index 7), and observed clock 257 MHz.
+- [x] Vendor firmware inventory confirms `a630_gmu.bin`, `a630_sqe.fw`, and `a630_zap.mdt/.elf/.b00/.b01/.b02` are present under `/vendor/firmware`; no matching KGSL/GPU module name was listed in `/vendor/lib/modules`. This does not prove the legacy driver was a module; it may be built into the running 4.9 kernel.
+- [x] Source audit confirms this Linux 6.18 tree contains upstream `drivers/gpu/drm/msm` Adreno 6xx/GMU support, but no downstream Qualcomm KGSL driver/Kconfig implementation providing the legacy `/dev/kgsl-3d0` ABI. The device's DRM node and KGSL node coexisted on its current 4.9 kernel.
+- [x] Beryllium common DTS enables `&gpu` and declares the ZAP shader firmware path `qcom/sdm845/beryllium/a630_zap.mbn`; this must be reconciled with the actual vendor firmware packaging before assuming firmware loading works.
+- [ ] Port or integrate a Linux-6.18-compatible SDM845 KGSL implementation, including its userspace ABI/sysfs/devfreq interfaces, or establish that this ROM's complete graphics stack supports upstream DRM MSM without KGSL. Do not add a guessed Kconfig symbol.
+- [ ] Verify GMU/ZAP firmware names, loading paths, reserved memory, power domains, OPP/frequency table, interconnect/bandwidth votes and IOMMU behavior against the target device.
+- [ ] Build and validate graphics userspace/HWC startup, SurfaceFlinger, GPU acceleration and sustained operation on hardware. No GPU compatibility or homescreen claim is made yet.
+
+CI #131 (run `51226458670`) was cancelled during final configuration preparation; it is not a successful build and produced no validated artifact.
