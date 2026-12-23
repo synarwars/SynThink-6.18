@@ -303,3 +303,16 @@ A guarded adaptation has been committed only to `kgsl-port-experiment` (preparin
 CI #156 (run `51248720121`, candidate commit `b04b971710b9ca5b6cb144d0dc5a25c45449e121`) proves the pinned Qualcomm source is reached by the kernel's in-tree build: several KGSL objects were compiled, including debugfs, IOMMU, sync, pool, the msm-adreno-tz governor, and Adreno core. The build then failed in `adreno.c` because `qcom_ubwc_config_get_data()` returns a const pointer in Linux 6.18 while this KGSL revision declared a mutable pointer. This is a real source compatibility failure, not a missing archive member.
 
 The experiment-only preparation script now applies a const-correct declaration and converts an `ERR_PTR` result to NULL before the existing optional-config handling. Retest run `51250800578` is pending. Until it passes the complete object/link verifier, no KGSL integration claim is made. Even a successful compile will not resolve the shared GPU-node ownership conflict with DRM MSM, firmware/GMU bring-up, Android KGSL ioctl/sysfs ABI, or physical boot-to-home validation.
+
+## Newly confirmed GPU Device Tree ownership conflict — 2026-12-23
+
+The SDM845 GPU node currently advertises `compatible = "qcom,adreno-630.2", "qcom,adreno"`. The pinned KGSL driver's `adreno_match_table` matches the fallback `qcom,adreno` string, while Linux 6.18 DRM MSM's `msm_gpu_match` also matches `qcom,adreno`. Beryllium common DTS enables this same GPU node. Therefore, enabling both `CONFIG_QCOM_KGSL=y` and `CONFIG_DRM_MSM=y` without an explicit ownership change allows both platform drivers to compete for the same GPU device; the first successful probe wins and the other driver cannot bind.
+
+This is a confirmed integration blocker, not a cosmetic warning. DRM MSM is also responsible for the DPU/display pipeline, so disabling the whole DRM MSM driver is not an acceptable fix. Before any boot image:
+- [ ] Keep DPU/display functionality intact while preventing DRM MSM's GPU component matcher from claiming the Adreno node when KGSL is selected, or implement an equally explicit single-owner design.
+- [ ] Verify KGSL's modern component matching against the SDM845 GMU node and Adreno SMMU.
+- [ ] Assert the final DTB and built-in driver configuration contain exactly one GPU-node owner.
+- [ ] Confirm the Android vendor HWC/gralloc stack uses the KGSL ABI; this is the reason to prefer KGSL over a DRM-only GPU path.
+
+No DTS or DRM source change has been applied yet; the ownership design must be implemented and compiled before device testing.
+
