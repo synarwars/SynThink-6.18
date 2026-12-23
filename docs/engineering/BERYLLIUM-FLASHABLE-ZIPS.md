@@ -54,3 +54,38 @@ The separate DTB identity audit remains `REVIEW_BYTE_ORDER` because the provenan
 - The NVT driver is enabled in the 6.18 configuration, but hardware boot/touch remain untested.
 - The DTB identity byte-order audit is still review-only. Package generation does not prove bootloader DTB selection or AVB compatibility.
 - No successful ZIP artifact is claimed until the workflow actually completes and publishes it.
+
+
+## USB-first bring-up (2026-12-23)
+
+### Assessment of the proposal
+
+The USB-first direction is valid: establish the SDM845 USB controller, PHY, gadget and Android FunctionFS path first, then use ADB to collect runtime evidence before attempting broader hardware work. The statement that DTB import is always simple and only needs an API-name adjustment is **not fully valid**. A DTB is a hardware description, not a kernel-independent binary contract. A source DTS can often be ported with limited edits when the target kernel retains compatible bindings, but every compatible string, property, regulator, clock, reset, interrupt, IOMMU, power-domain and PHY reference must match the target driver's binding and the actual board wiring. A syntactically valid DTB can still probe-fail or hang a subsystem.
+
+### USB hardware path already present
+
+The Beryllium common DTS already enables `&usb_1`, sets `&usb_1_dwc3 { dr_mode = "peripheral"; }`, and enables the SDM845 QUSB2 HS PHY and QMP USB3 PHY with their supplies and trim properties. The SDM845 SoC DTS supplies the DWC3 wrapper resources, clocks, interrupts, interconnects, power domain and PHY links. This is a coherent upstream-style starting point; it is not proof that Android's gadget userspace is configured correctly.
+
+### Kernel changes
+
+- Added built-in USB core, gadget/configfs, FunctionFS (ADB), Qualcomm DWC3 glue, QUSB2 and QMP PHY support to `synthink_beryllium.config`.
+- Added built-in debugfs, tracing, usbmon, dynamic debug and printk timestamps for runtime diagnosis.
+- Extended `check_beryllium_boot_config.py` so the final post-`olddefconfig` configuration fails closed if the essential USB controller/PHY/FunctionFS/debug options are missing.
+- Added `scripts/synthink/collect_usb_runtime.sh`, a read-only on-device collector for dmesg, kernel logcat, USB device/gadget/UDC state, USB role, Type-C, PHY and DWC3/usbmon debugfs. The ZIP build checks its shell syntax.
+
+### Android init boundary
+
+The kernel repository does not contain the Arrow ROM's vendor init scripts or SELinux policy. Android init owns configfs gadget composition and the `sys.usb.config` / `sys.usb.state` transitions; the kernel only provides the controller, PHY and gadget functions. We deliberately do not replace the ROM's `init.usb.configfs.rc` or add a competing init service without the matching ROM source and SELinux rules. After Android/ADB starts, run the collector as root:
+
+```sh
+su -c 'sh /path/to/collect_usb_runtime.sh /data/local/tmp/synthink-usb-runtime'
+```
+
+Then pull `/data/local/tmp/synthink-usb-runtime` over ADB. If ADB never enumerates, this userspace collector cannot run; early failures must then be diagnosed from UART/pstore/recovery logs or a host-side USB capture.
+
+### Remaining validation
+
+- CI must confirm the merged config keeps the USB symbols built-in after `olddefconfig` and that the kernel/DTBs compile.
+- Runtime still needs a real cable/host test: UDC registration, ADB FunctionFS bind, host enumeration, disconnect/reconnect and stable dmesg.
+- The current DWC3 node is peripheral-only. OTG/host mode should not be enabled until the Beryllium connector/role-detection wiring and Android policy are verified.
+- This change does not claim that USB works on hardware, and does not claim that Android init is already integrated.
