@@ -444,3 +444,13 @@ Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above
 - [x] Run #37 (source revision before the fail-closed identity gate) was superseded; NVT was cancelled after setup/config checks and FTS was still active when superseded. It is not a passing build.
 - [ ] Run #38 (workflow run `51377925370`) is testing the corrected individual-DTB Kbuild target and the new pre-package identity gate. NVT has started; FTS is queued at the latest poll.
 - [ ] No DTB, combined payload, ZIP, or physical boot result is accepted until this run reports its exact step conclusions.
+
+
+## 2026-12-23 — Diagnose CI run #38 and remove brittle release-string check
+
+- [x] Retrieved both complete job logs for run `51377925370` (NVT job `158739902393`, FTS job `158739902917`). Both variants compiled `Image.gz` and successfully generated their selected Beryllium DTB; the corrected Kbuild target is now working.
+- [x] Confirmed both jobs failed inside the combined build step after DTB generation, before touchscreen-node validation, identity audit, Image.gz-dtb assembly and ZIP packaging. The failing command was a silent exact-string assertion requiring `kernelrelease == 6.18.70-SynThink`; it did not print the actual value, making the failure opaque.
+- [x] Changed the workflow to print the actual `kernelrelease` and validate the required kernel base version `6.18.70` while permitting a legitimate local-version suffix. Workflow fix commit: `5757183800b5044c86343a00ef44cc0e0b660adb`.
+- [ ] Confirm the next run's printed kernelrelease and ensure both panel jobs pass the combined build step.
+- [ ] The DTB identity audit remains fail-closed. Do not bypass it: the known-good boot image is absent and the manifest's recorded IDs only match after byte swapping with unknown diagnostic provenance. Resolve reference identity before packaging a flashable ZIP.
+- [ ] No physical device boot has been established. Require POCO splash -> bootanimation -> HOME evidence before declaring boot success.
