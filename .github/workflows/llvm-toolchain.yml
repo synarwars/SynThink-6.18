@@ -182,11 +182,36 @@ jobs:
           grep -E '^(CONFIG_(KSU|KALLSYMS|DRM|BACKLIGHT|TOUCHSCREEN|QCOM_LLCC|QCOM_OCMEM)|# CONFIG_KSU)' out/.config || true
           echo "=== DRM_MSM tristate dependency inputs ==="
           grep -E '^(CONFIG_(ARCH_QCOM|COMMON_CLK|IOMMU_SUPPORT|OF|PM|QCOM_AOSS_QMP|QCOM_OCMEM|QCOM_LLCC|QCOM_COMMAND_DB|DRM_MSM))=' out/.config || true
-          grep -qx 'CONFIG_ARM64_VA_BITS_48=y' out/.config
-          grep -qx '# CONFIG_ARM64_VA_BITS_52 is not set' out/.config
-          grep -qx 'CONFIG_ARM64_PA_BITS_48=y' out/.config
-          grep -qx '# CONFIG_ARM64_PA_BITS_52 is not set' out/.config
-          grep -qx '# CONFIG_ARM64_LPA2 is not set' out/.config
+          python3 - <<'PY'
+          from pathlib import Path
+
+          config = {}
+          for line in Path("out/.config").read_text(encoding="utf-8").splitlines():
+              if line.startswith("CONFIG_") and "=" in line:
+                  key, value = line.split("=", 1)
+                  config[key] = value
+              elif line.startswith("# CONFIG_") and line.endswith(" is not set"):
+                  config[line[2:-11]] = "n"
+
+          expected = {
+              "CONFIG_ARM64_VA_BITS": "48",
+              "CONFIG_ARM64_PA_BITS": "48",
+          }
+          forbidden = (
+              "CONFIG_ARM64_VA_BITS_52",
+              "CONFIG_ARM64_PA_BITS_52",
+              "CONFIG_ARM64_LPA2",
+          )
+          for key, value in expected.items():
+              actual = config.get(key)
+              if actual != value:
+                  raise SystemExit(f"{key}: expected {value}, got {actual!r}")
+              print(f"PASS: {key}={actual}")
+          for key in forbidden:
+              if config.get(key, "n") not in ("n", "0", ""):
+                  raise SystemExit(f"{key} must be disabled, got {config[key]!r}")
+              print(f"PASS: {key} disabled")
+          PY
           grep -qx 'CONFIG_KSU=y' out/.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
           grep -qx 'CONFIG_KALLSYMS_ALL=y' out/.config
