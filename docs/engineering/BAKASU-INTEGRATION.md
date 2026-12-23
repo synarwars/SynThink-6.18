@@ -150,3 +150,11 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [x] Exact v1.0.0 `kernel/tools/manual_hook_check.mk` requires native `ksu_handle_newfstat_ret` and `ksu_handle_fstat64_ret` call-site tokens in `fs/stat.c`; this checker is a token-presence check and does not define a compat `struct compat_stat` return-hook API.
 - [ ] Do not add a compat hook by casting `struct compat_stat` to native `struct stat`/ `struct stat64`. First establish whether v1.0.0's expected sucompat behavior requires fd-based AArch32 metadata rewriting; if it does, design a distinct compat-layout-aware implementation and tests without changing native ABI.
 - [ ] AArch32 compat runtime behavior, BakaSU Manager/root operation and physical-device boot remain untested. Successful CI is build/static-check evidence only.
+
+
+## Compat-stat enum is not yet an implemented layout (2026-12-23)
+
+- [x] Exact v1.0.0 `kernel/runtime/ksud_integration.c` defines `STAT_COMPAT`, but the common return helper currently handles only two layouts: native `struct stat` for zero, and `struct stat64` for every nonzero type.
+- [x] The native and stat64 public wrappers pass `STAT_NATIVE` and `STAT_STAT64`, respectively. There is no wrapper passing `STAT_COMPAT`, and no compat-specific `offsetof(struct compat_stat, st_size)`/field-width branch in the helper.
+- [ ] Therefore the enum declaration must not be interpreted as support. A compat hook requires a proper third layout branch and public wrapper in a maintained source patch/fork (or an upstream fix); simply passing `STAT_COMPAT` would use the wrong stat64 layout.
+- [ ] Keep the project's submodule pinned to official BakaSU v1.0.0 until a separately reviewed patch strategy is chosen. Do not introduce an ABI-unsafe cast or silently move the release pin.
