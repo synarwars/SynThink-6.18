@@ -32,3 +32,15 @@ Source pin: Qualcomm KGSL 9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473
 ## Safety gate
 
 The production synthink_beryllium.config is not changed to enable KGSL. The separate experiment config and CI artifact are compile/link candidates only. Do not flash them until runtime ownership, firmware, boot-chain and physical boot gates pass.
+
+
+## KGSL branch consolidation review — 2026-12-23
+
+- [x] Compared `kgsl-port-experiment` against current `main`: the experiment branch is 276 commits ahead and 80 behind. A whole-branch merge is unsafe because it contains a large divergent history.
+- [x] Compared `kgsl-port-v2` against current `main`: it is 7 commits ahead and 76 behind. Its useful static candidate-audit script was missing from main and has been copied to `scripts/synthink/audit_kgsl_candidate.py`.
+- [x] Confirmed the boot-chain audit workflow and its inspector/collector test tooling already exist on main; the stock-evidence workflow was retargeted from the old experiment branch to main.
+- [x] Preserved the newer main versions of existing KGSL, LLVM, DTS, BakaSU and porting-status files rather than overwriting them with older branch snapshots.
+- [x] Kept the KGSL source pin and compile/link candidate configuration on main. No extra branch was created.
+- [ ] Main-branch KGSL compile/link CI run 51302352115 must finish successfully before declaring the transferred integration validated.
+- [ ] The experiment branch's historical CI results and documentation are not physical boot proof. Actual POCO F1 bootanimation and HOME remain unverified.
+- [ ] Branch deletion is pending final CI review; do not delete either KGSL branch until the main-branch run is green and all branch-only files have been accounted for.
