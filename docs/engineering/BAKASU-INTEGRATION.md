@@ -130,3 +130,13 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [x] Artifact `.config` independently confirms built-in KSU, Manual Hook, automatic input-handler hook, KALLSYMS_ALL and SELinux; SUSFS and auto setuid/initrc hooks remain disabled.
 - [ ] Compat `newfstat`/legacy `fstat` uses `struct compat_stat`; the existing `ksu_handle_newfstat_ret` hook expects `struct stat __user **`. Reinterpreting a compat pointer as native stat is unsafe and is explicitly not done. Investigate an API-level compat return hook with matching layout before marking this complete.
 - [ ] Runtime root/manager, sucompat behavior and actual device boot remain unverified.
+
+
+## Exact v1.0.0 build result — CI #86 (2026-12-23)
+
+- [x] The exact release-tag submodule commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac` passes CI #86 source assertions and a clean LLVM 23.1.8 ARM64 build.
+- [x] CI run: `51207987432`; artifact: `17611490813`; all five payload hashes independently verified against `synthink-manifest/BUILD-MANIFEST.txt`.
+- [x] Built-in KSU, Manual Hook, input-handler hook, KALLSYMS_ALL and SELinux are enabled in the generated config; SUSFS and automatic setuid/initrc hooks are disabled.
+- [ ] The upstream v1.0.0 manual-hook checker detects native `newfstat` and `fstat64` hooks in `fs/stat.c`, but that does not prove the legacy compat `newfstat` return path is covered. Compat `newfstat` writes `struct compat_stat`; it must not be passed to a handler expecting native `struct stat` or `struct stat64` layout.
+- [ ] Continue by inspecting BakaSU v1.0.0's actual `sucompat` stat-hiding contract and determine whether a compat-aware handler is needed. Any API extension must preserve native ABI and be guarded by `CONFIG_KSU_MANUAL_HOOK`.
+- [ ] No boot image or recovery ZIP is produced by this workflow. Physical device root and boot tests remain pending.
