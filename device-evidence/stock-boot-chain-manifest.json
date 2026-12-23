@@ -6,15 +6,41 @@
     "running_kernel": "4.9.337-Chimera-V4",
     "slot_suffix": "",
     "verifiedbootstate": "green",
-    "vbmeta_device_state": "locked"
+    "vbmeta_device_state": "locked",
+    "observed_dtb_identity": {
+      "qcom,board-id": [
+        1157627904,
+        0
+      ],
+      "qcom,msm-id": [
+        1090584576,
+        16777728
+      ],
+      "evidence_note": "Values transcribed from prior known-good Beryllium device DTB diagnostics; they are recorded raw IDs, not a claim that they were extracted from this manifest's boot.img."
+    }
   },
   "partitions": {
-    "boot": {"by_name": "/dev/block/sde45", "bytes": 67108864},
-    "dtbo": {"by_name": "/dev/block/sde37", "bytes": 8388608},
-    "vbmeta": {"by_name": "/dev/block/sde8", "bytes": 131072},
-    "system": {"by_name": "/dev/block/sde48"},
-    "vendor": {"by_name": "/dev/block/sde47"},
-    "recovery": {"by_name": "/dev/block/sda19"}
+    "boot": {
+      "by_name": "/dev/block/sde45",
+      "bytes": 67108864
+    },
+    "dtbo": {
+      "by_name": "/dev/block/sde37",
+      "bytes": 8388608
+    },
+    "vbmeta": {
+      "by_name": "/dev/block/sde8",
+      "bytes": 131072
+    },
+    "system": {
+      "by_name": "/dev/block/sde48"
+    },
+    "vendor": {
+      "by_name": "/dev/block/sde47"
+    },
+    "recovery": {
+      "by_name": "/dev/block/sda19"
+    }
   },
   "images": {
     "boot": {
