@@ -250,3 +250,13 @@ The experiment build is compile-only and must never be packaged or flashed. The 
 - [ ] No change to device-tree `compatible` or DRM matching is approved until the display component graph and GPU probe path are traced and compile-tested.
 - [ ] KGSL firmware path (`a630_zap.mbn` in DTS vs vendor `a630_zap.mdt/.elf/.b00...`) remains unresolved. No firmware rename/symlink assumption.
 - [ ] Boot image/ramdisk/DTBO packaging and physical boot remain unverified; preserve known-good 4.9 rollback.
+
+## KGSL in-tree build root cause and correction (2026-12-23)
+
+- [x] CI #149 (run `51245794506`, commit `1ca5931beea0a456a07ec2f44e52b3e9910b1d6b`) completed ARM64 link and emitted `Image.gz`, but the strict verifier found `out/drivers/gpu/kgsl/built-in.a` empty (zero archive members). This is a real integration failure, not a verifier false positive.
+- [x] Root cause identified in `scripts/synthink/prepare_kgsl_in_tree.py`: it transformed the upstream `Kbuild` text but wrote the transformed rules into `Makefile`, leaving the original `Kbuild` in place. Linux Kbuild prefers `Kbuild` over `Makefile`, so the untouched upstream external-build rule still forced `CONFIG_QCOM_KGSL=m`; the in-tree archive remained empty.
+- [x] Corrected the preparation script to preserve the original as `Kbuild.external` and write the transformed in-tree rules back to the active `Kbuild`. The external `CONFIG_QCOM_KGSL=m` override is removed from the file that Kbuild actually reads.
+- [x] Fix commit: `3b22e866aca5af886b39ff11831aed82e9f825d1` on `kgsl-port-experiment`.
+- [ ] CI #154 (run `51248180532`) is queued for this fix; must prove non-empty `built-in.a`, KGSL/Adreno object members, and linked symbols.
+- [ ] Even after compile/link passes, this is not runtime GPU validation. DRM MSM/KGSL node ownership, ZAP firmware resolution, OPP/power/bandwidth, Android vendor KGSL ABI/HWC and boot-chain packaging remain open.
+- [ ] No boot.img/ZIP or physical boot test exists. Do not flash this experiment; POCO splash → Android bootanimation → launcher remains a required release gate.
