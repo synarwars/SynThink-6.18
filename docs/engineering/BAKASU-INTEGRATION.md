@@ -195,3 +195,12 @@ The compat syscall table has five relevant whitespace-separated columns when an 
 The static checker now asserts both syscall numbers and the correct handler column. This prevents a misleading table check from passing when it accidentally inspects the native entry for AArch32 `fstat`. The change is in commit `b544954b639c35952bd838d544f59f9ae6ecfd3a`; CI is pending.
 
 This does not add fd-result rewriting to `compat_sys_newfstat`. That path copies a kernel `struct stat` into userspace `struct compat_stat`; the native BakaSU return helpers do not expose a compat-layout-specific API. Do not add a pointer cast. A dedicated compat-aware BakaSU helper (or a reviewed upstream implementation) and matching layout tests are prerequisites.
+
+
+## CI #113 — official BakaSU v1.0.0 source checks reconfirmed (2026-12-23)
+
+- [x] CI #113 / run `51221947039` passed the BakaSU source-invariant checks as part of the successful full workflow.
+- [x] The project release pin remains the official `v1.0.0` tag target, commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; the kernel is built-in with Manual Hook and the separate Manager APK remains outside the kernel build.
+- [x] CI #113 final artifact config confirms built-in KSU, Manual Hook, automatic input-handler hook, KALLSYMS_ALL and SELinux enabled; SUSFS is absent.
+- [ ] This CI source check/build does not validate Manager installation, root grant, sucompat behavior or runtime hooks on the POCO F1.
+- [ ] Keep the compat legacy-fstat ABI limitation documented above; do not cast `struct compat_stat` to native/stat64 pointers.
