@@ -92,13 +92,80 @@
       321,
       131073
     ],
-    "evidence_note": "Exact root FDT cells from upstream torvalds/linux v6.18 Beryllium common DTS. QCOM_ID_SDM845 resolves to 321 in include/dt-bindings/arm/qcom,ids.h.",
+    "evidence_note": "Exact root FDT cells from upstream torvalds/linux v6.18 Beryllium common DTS. QCOM_ID_SDM845 resolves to 321 in include/dt-bindings/arm/qcom,ids.h. Variant-specific identities are pinned under variants from the vendor Beryllium DTS roots; this validates selector tuples only, not board electrical resources or boot selection.",
     "source_repository": "https://github.com/torvalds/linux",
     "source_ref": "v6.18",
     "common_dtsi_path": "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi",
     "common_dtsi_last_commit": "285fee8c65efd7969f9376ed9798afece9a0ccc9",
     "tianma_dts_path": "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dts",
     "tianma_touchscreen_commit": "2be670d00b4002f56b11a57a510540001ef1cacb",
-    "common_touchscreen_commit": "424246ed3e5d1d7b4a33e2b13a30c8d1b284fad5"
+    "common_touchscreen_commit": "424246ed3e5d1d7b4a33e2b13a30c8d1b284fad5",
+    "variants": {
+      "p0-v2": {
+        "qcom,board-id": [
+          60,
+          0
+        ],
+        "qcom,msm-id": [
+          321,
+          131072
+        ],
+        "source_root": "arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-v2.dts",
+        "source_repository": "https://github.com/Kaiyaa77Ar/kernel_419_xiaomi_beryllium",
+        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
+      },
+      "p0-v2.1": {
+        "qcom,board-id": [
+          60,
+          0
+        ],
+        "qcom,msm-id": [
+          321,
+          131073
+        ],
+        "source_root": "arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-v2.1.dts",
+        "source_repository": "https://github.com/Kaiyaa77Ar/kernel_419_xiaomi_beryllium",
+        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
+      },
+      "p1-v2.1": {
+        "qcom,board-id": [
+          61,
+          0
+        ],
+        "qcom,msm-id": [
+          321,
+          131073
+        ],
+        "source_root": "arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p1-v2.1.dts",
+        "source_repository": "https://github.com/Kaiyaa77Ar/kernel_419_xiaomi_beryllium",
+        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
+      },
+      "p2-v2.1": {
+        "qcom,board-id": [
+          62,
+          0
+        ],
+        "qcom,msm-id": [
+          321,
+          131073
+        ],
+        "source_root": "arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p2-v2.1.dts",
+        "source_repository": "https://github.com/Kaiyaa77Ar/kernel_419_xiaomi_beryllium",
+        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
+      },
+      "mp-v2.1": {
+        "qcom,board-id": [
+          69,
+          0
+        ],
+        "qcom,msm-id": [
+          321,
+          131073
+        ],
+        "source_root": "arch/arm64/boot/dts/xiaomi/beryllium/beryllium-mp-v2.1.dts",
+        "source_repository": "https://github.com/Kaiyaa77Ar/kernel_419_xiaomi_beryllium",
+        "source_commit": "1caca3f39a192faeb5c4db761e21cfc6dabeaf2a"
+      }
+    }
   }
 }
