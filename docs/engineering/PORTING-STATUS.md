@@ -1182,3 +1182,11 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Downloaded CI #105 artifact `17614463175`; local archive SHA-256 matches GitHub digest.
 - [x] Extracted six files and recomputed the five payload SHA-256 hashes; all match `BUILD-MANIFEST.txt` (Image.gz, EBBG/Tianma DTBs, .config and System.map).
 - [x] Artifact integrity is confirmed; packaging and physical device validation remain separate pending gates.
+
+
+## CI #107 parser-hardening validation (2026-12-23)
+
+- [x] CI #106 was cancelled by a newer push; do not count it as a pass.
+- [x] CI #107 passed source validation (boot-image inspector tests plus BakaSU and Novatek checks) and completed compiler purge.
+- [ ] CI #107 full LLVM 23.1.8 kernel/DTB build and artifact publication are still running.
+- [ ] Real boot image, DTBO/AVB, recovery package and device runtime tests remain pending.
