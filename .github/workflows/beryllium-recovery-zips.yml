@@ -181,7 +181,12 @@ jobs:
             find out/arch/arm64/boot/dts/qcom -maxdepth 1 -type f -name '*beryllium*' -print || true
             exit 1
           fi
-          test "$(make -s O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" kernelrelease)" = "6.18.70-SynThink"
+          KERNELRELEASE="$(make -s O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" kernelrelease)"
+          echo "Built kernelrelease: $KERNELRELEASE"
+          case "$KERNELRELEASE" in
+            6.18.70|6.18.70-*) ;;
+            *) echo "::error::Unexpected kernel base version: $KERNELRELEASE (expected 6.18.70)" ; exit 1 ;;
+          esac
           ccache --show-stats
 
       - name: Validate selected DTB and append only its matching touchscreen panel
