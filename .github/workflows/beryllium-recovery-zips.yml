@@ -24,7 +24,7 @@ permissions:
 concurrency:
   # A newer main commit supersedes an older panel build; do not spend runner time
   # finishing stale revisions before testing the latest source.
-  group: beryllium-single-nvt-${{ github.ref }}
+  group: beryllium-panel-zips-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
