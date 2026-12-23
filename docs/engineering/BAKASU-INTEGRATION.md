@@ -158,3 +158,12 @@ BakaSU's own `kernel/tools/manual_hook_check.mk` is the authoritative build-time
 - [x] The native and stat64 public wrappers pass `STAT_NATIVE` and `STAT_STAT64`, respectively. There is no wrapper passing `STAT_COMPAT`, and no compat-specific `offsetof(struct compat_stat, st_size)`/field-width branch in the helper.
 - [ ] Therefore the enum declaration must not be interpreted as support. A compat hook requires a proper third layout branch and public wrapper in a maintained source patch/fork (or an upstream fix); simply passing `STAT_COMPAT` would use the wrong stat64 layout.
 - [ ] Keep the project's submodule pinned to official BakaSU v1.0.0 until a separately reviewed patch strategy is chosen. Do not introduce an ABI-unsafe cast or silently move the release pin.
+
+## AArch32 syscall-table route audit (2026-12-23)
+
+- [x] Verified the 32-bit ARM syscall table routes legacy `fstat` to `compat_sys_newfstat`, which writes `struct compat_stat`; this path must not call native/stat64 return handlers.
+- [x] Verified `fstat64` routes to shared `sys_fstat64`, whose user buffer is declared `struct stat64 __user *` and whose return hook is `ksu_handle_fstat64_ret()`; this is distinct from legacy `fstat`.
+- [x] Verified `fstatat64` routes to `sys_fstatat64`, a pathname-based call that uses `ksu_handle_stat()` before VFS lookup.
+- [x] Added regression assertions for these exact AArch32 table mappings in `scripts/synthink/check_bakasu_faccessat_hooks.py` (commit `17f82966de881d4f39ef97cb868a7ef638798c07`).
+- [ ] CI for the new assertions is pending. These checks establish routing and source signatures, not proof of runtime ABI behavior on a 32-bit process.
+- [ ] BakaSU v1.0.0 `STAT_COMPAT` remains unsupported by its current common return helper; no `compat_stat` return hook is wired. A separate correct-layout implementation is required before adding that hook.
