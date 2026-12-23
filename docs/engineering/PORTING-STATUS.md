@@ -906,14 +906,14 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Verified official release `v1.0.0` resolves to commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`.
 - [x] Corrected `KernelSU` submodule gitlink to that exact release commit; project commit `68b622b99127093d32b6feb281295cca03a09b49`.
 - [x] Updated `.github/workflows/llvm-toolchain.yml` to assert the exact v1.0.0 submodule SHA; workflow update commit `75a6a8eff22ff60c3d53b30f4ddb9b3d41db7062`.
-- [ ] Run CI against the corrected release pin; no claim yet that v1.0.0 exact source builds with the current hooks.
+- [x] CI #86 completed successfully against the corrected exact v1.0.0 release pin; see the detailed artifact/hash record below.
 
 
 ## CI #86 — exact BakaSU v1.0.0 pin validation (2026-12-23, in progress)
 
 - [x] CI #86 run `51207987432` started from commit `75a6a8eff22ff60c3d53b30f4ddb9b3d41db7062`, after the KernelSU gitlink was moved to exact release commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`.
 - [x] Checkout and the custom BakaSU faccessat/faccessat2 Manual Hook source audit passed with the exact v1.0.0 submodule checkout.
-- [ ] LLVM purge, toolchain install/verification, ARM64 configuration, full Image.gz + DTB build, manifest checks and artifact upload are still in progress; no result is claimed yet.
+- [x] LLVM purge, toolchain install/verification, ARM64 configuration, full Image.gz + both DTB build, manifest checks and artifact upload all completed successfully; see the completed CI #86 record below.
 
 
 ## CI #86 — exact BakaSU v1.0.0 build verified (2026-12-23)
@@ -934,3 +934,12 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] The checker change is committed as `1946fde5f233f86b518da70987615dd4c0b78b61`; a regex-escaping correction is committed as `f27c35345f2d3be1d3f1e4cdb9562a4fbf73fcb2`.
 - [ ] CI run #87 was superseded/cancelled by the next push before its checkout; CI #88 for the corrected checker is queued (`51208977901`). Await its hook audit and full build result.
 - [ ] This is a safety/regression guard, not an implementation of the missing compat return hook. Compat `fstat` BakaSU path remains pending.
+
+
+## Post-CI #86 audit follow-up (2026-12-23)
+
+- [x] Downloaded CI #86 artifact `17611490813` into the working runtime and independently recalculated SHA-256 for all five payloads; every payload matches the embedded manifest.
+- [x] Confirmed the artifact contains only `Image.gz`, the two standalone DTBs, `.config`, `System.map` and the manifest. No `boot.img` or recovery ZIP is present; this artifact is not directly flashable.
+- [x] Re-reviewed `COMPAT_SYSCALL_DEFINE2(newfstat)` in `fs/stat.c`: it obtains native kernel metadata in `struct kstat` but copies to userspace as `struct compat_stat` through `cp_compat_stat()`.
+- [ ] Do not pass `struct compat_stat __user *` to `ksu_handle_newfstat_ret()` or `ksu_handle_fstat64_ret()`; those hooks are for different userspace layouts. A proper compat-aware return handler or a verified BakaSU-supported alternative is still required before claiming full legacy AArch32 fstat coverage.
+- [ ] Next engineering task: trace the v1.0.0 `sucompat`/stat hiding behavior and design a layout-correct compat return hook with regression checks, then rebuild CI.
