@@ -1737,3 +1737,10 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - The linker identified the competing definitions in `drivers/gpu/drm/msm/adreno/*` and `drivers/gpu/kgsl/*`. This confirms the two Adreno implementations cannot both be linked into vmlinux unchanged.
 - Experiment workflow now performs isolated KGSL object/archive compilation only and explicitly does not claim vmlinux integration. Added `scripts/synthink/verify_kgsl_archive.py` to verify the expected object archive. Commits: `5579557f`, `e42b633d`.
 - Open: choose a supported GPU/display architecture or a module strategy with validated Android module loading/packaging. Do not disable DRM_MSM wholesale; preserve DPU/DSI display. KGSL is not merge-ready and no flashable artifact is approved.
+
+
+## 2026-12-23 — KGSL compile isolation and namespace follow-up
+- The pinned Qualcomm KGSL preparation transform now prefixes the nine internal Adreno helper identifiers confirmed to collide with DRM MSM (`kgsl_` prefix), consistently across KGSL C/header sources. This is an experiment-only source transform; no upstream submodule revision is changed.
+- The experiment CI was changed to compile the KGSL composite object/archive independently instead of attempting a vmlinux link while the coexistence strategy is being validated. The archive verifier checks the composite `msm_kgsl.o` member and KGSL-defined symbols. This is not evidence of final kernel integration or runtime operation.
+- Latest validation run: [CI #51259806411](https://github.com/synarwars/SynThink-6.18/actions/runs/51259806411), commit `e198b4d7b77d574001063d78118d16dec7255d5a`; status pending at documentation update. Prior run #51257060386 did compile KGSL translation units but failed final vmlinux link on the nine duplicate symbols before namespace prefixing was introduced.
+- KGSL remains isolated/not merge-ready. Boot image reconstruction, recovery ZIP, and physical boot to bootanimation/homescreen remain unverified.
