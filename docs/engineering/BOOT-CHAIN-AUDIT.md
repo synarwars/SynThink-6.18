@@ -399,3 +399,15 @@ This section supersedes older pending statements above that CI #156/#154 or the 
 - [ ] Original boot/DTBO/AVB evidence remains unavailable for direct inspection in this execution. Preserve all prior user-supplied device facts, but do not infer missing boot header, ramdisk, bootconfig, selected DTBO or AVB details.
 - [ ] Boot packaging remains blocked. Do not flash `Image.gz` or either standalone DTB. No physical 6.18 boot has been demonstrated.
 - [ ] Device acceptance remains: POCO splash → Android bootanimation → launcher/home, with display/backlight/touch, storage/Binder, SELinux and vendor graphics composition working. A splash-only or rebooting device is a failed test.
+
+
+## 2026-12-23 — Follow-up repository/branch audit after CI #182
+
+- [x] Rechecked repository branch heads: `main` is at `a5971fc7cc2e35adefb9af5e60e9aead3c811703`; the existing `kgsl-port-experiment` branch is at `ef27360fdc29744b5d24ae9f2af17d3bc44af564`.
+- [x] Confirmed the main branch's latest commits are documentation-only follow-ups to the CI #182 evidence. No new source integration or bootable image was introduced on main by those commits.
+- [x] Found an additional pre-existing branch named `kgsl-port-v2` at `fdb73be4de9d78aaf772e1250c961abc8f784afa`. This audit did not create or modify it; do not use or merge it without an explicit review. Continue the active experiment only on the established `kgsl-port-experiment` branch.
+- [x] Re-read the CI #182 GPU/display source regression test and workflow. The workflow validates source invariants, compiles the combined experimental kernel and checks DTBs; it does not run the kernel on the POCO F1, parse the original boot image, or validate Android userspace graphics.
+- [ ] Reconcile the latest experiment-branch head after `ef27360fdc29744b5d24ae9f2af17d3bc44af564` with the exact CI run and inspect the changed source before treating it as validated. CI #182 only proves commit `35037888754491842dcf6abb944e58dcc960a981`.
+- [ ] Confirm the exact compiled built-in parameter namespace and boot-time activation of the DRM Adreno skip control; the static source test alone does not prove that the final boot command line supplies the parameter or that the GPU node is exclusively bound to KGSL at runtime.
+- [ ] Reconstruct boot.img only after the actual known-good boot image and matching DTBO/AVB/ramdisk metadata are parsed. No boot image or recovery ZIP is approved.
+- [ ] Physical acceptance is still open: the POCO F1 must pass splash → Android bootanimation → launcher/home, with display/backlight/touch, Binder/storage, GPU composition and BakaSU checked. A logo-only boot is a failure.
