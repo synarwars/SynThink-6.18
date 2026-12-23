@@ -536,3 +536,13 @@ Pinned reference roots:
 - [ ] Validate all ten DTBs and identity audit in CI before treating the matrix as complete.
 - [ ] The five board revisions still share mainline common SDM845 hardware DTS; downstream controller/pinctrl deltas, especially P0 v2 vs v2.1, remain to be ported and audited.
 - [ ] Physical POCO F1 acceptance remains unverified: splash -> completed Android bootanimation -> launcher/HOME. No flash approval.
+
+
+## 2026-12-23 — Dual-panel matrix CI dispatched
+
+- [x] Five-board × two-panel matrix workflow pushed to main at commit ec645606c012819dd1fd034cafdd38c8f0d2353b.
+- [x] CI run 51396411925 started with all 10 matrix jobs present (NVT-P0-V2, NVT-P0-V21, NVT-P1-V21, NVT-P2-V21, NVT-MP-V21, FTS-P0-V2, FTS-P0-V21, FTS-P1-V21, FTS-P2-V21, FTS-MP-V21).
+- [x] FTS driver source inspection confirms edt-ft5x06.c contains a focaltech,ft8719 OF match and FT8719 chip data.
+- [ ] Wait for all ten jobs to finish and inspect config/build/DTB audit results; jobs were still at checkout when last polled.
+- [ ] Fix any FTS/NVT DTS, Kconfig, identity or packaging failures based on actual job logs; do not start redundant runs before reading failures.
+- [ ] No claim of bootanimation/HOME: this requires physical POCO F1 runtime evidence and remains blocked.
