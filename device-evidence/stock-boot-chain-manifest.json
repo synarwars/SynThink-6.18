@@ -82,5 +82,23 @@
     "homescreen_observed": false,
     "display_touch_runtime_verified": false,
     "flash_approved": false
+  },
+  "upstream_dtb_identity": {
+    "qcom,board-id": [
+      69,
+      0
+    ],
+    "qcom,msm-id": [
+      321,
+      131073
+    ],
+    "evidence_note": "Exact root FDT cells from upstream torvalds/linux v6.18 Beryllium common DTS. QCOM_ID_SDM845 resolves to 321 in include/dt-bindings/arm/qcom,ids.h.",
+    "source_repository": "https://github.com/torvalds/linux",
+    "source_ref": "v6.18",
+    "common_dtsi_path": "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi",
+    "common_dtsi_last_commit": "285fee8c65efd7969f9376ed9798afece9a0ccc9",
+    "tianma_dts_path": "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dts",
+    "tianma_touchscreen_commit": "2be670d00b4002f56b11a57a510540001ef1cacb",
+    "common_touchscreen_commit": "424246ed3e5d1d7b4a33e2b13a30c8d1b284fad5"
   }
 }
