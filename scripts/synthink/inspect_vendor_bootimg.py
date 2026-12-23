@@ -122,6 +122,7 @@ def inspect_image(data: bytes) -> dict:
             "vendor_ramdisk_table", cursor, table_size, total
         )
         table_offset = cursor
+        ramdisk_ranges = []
         for index in range(entry_count):
             offset = table_offset + index * entry_size
             size = u32(data, offset)
@@ -133,6 +134,12 @@ def inspect_image(data: bytes) -> dict:
                 raise VendorBootError(
                     f"vendor ramdisk table entry {index} exceeds vendor ramdisk section"
                 )
+            for prior_start, prior_end, prior_index in ramdisk_ranges:
+                if ramdisk_offset < prior_end and ramdisk_offset + size > prior_start:
+                    raise VendorBootError(
+                        f"vendor ramdisk table entry {index} overlaps entry {prior_index}"
+                    )
+            ramdisk_ranges.append((ramdisk_offset, ramdisk_offset + size, index))
             result["ramdisk_table"].append({
                 "index": index,
                 "size": size,
