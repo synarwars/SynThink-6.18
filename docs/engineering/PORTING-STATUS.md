@@ -1210,3 +1210,6 @@ This section supersedes earlier entries in this file that describe CI #107 as ru
 - [ ] CI #108/#109 are triggered by the inspector and test commits; wait for a successful complete run before marking them passed.
 - [ ] No evidence yet that POCO F1 uses a separate modern vendor_boot partition. Existing device layout evidence indicates static legacy partitions; verify actual partition map before any packaging decision.
 - [ ] Real image inspection, DTBO/AVB, ramdisk and physical boot/runtime remain pending.
+
+- [x] CI #108 (run `51221766748`) was cancelled by the subsequent test commit and is not counted as a pass.
+- [ ] CI #109 (run `51221772628`) is in progress; checkout started and vendor_boot inspector tests have not yet reported a result.
