@@ -1725,3 +1725,8 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 ## 2026-12-23 — Latest isolated KGSL compile follow-up
 - Isolated KGSL experiment commit `176feeec5117313597b00110282c58feba9cfece` adds a Linux 6.18 CoreSight source-enable callback compatibility transform after CI #51254717774 exposed the new `coresight_path` parameter requirement.
 - Experiment CI #51257060386 is running; KGSL remains not merge-ready. No KGSL ownership solution or device boot validation is complete. Main branch remains free of the experimental KGSL integration.
+
+
+## 2026-12-23 — Isolated KGSL link-stage finding
+- Experiment CI #51257060386 progressed through configuration and compilation of the KGSL/DRM MSM objects but failed at vmlinux link due to duplicate global A6xx symbols shared by the two drivers. The experiment branch now namespaces the KGSL copies (commit `8ce046db6d83370b83994e5d1bcb623b667c8e17`) for a further isolated build test.
+- Main remains unchanged with respect to KGSL integration. No flashable artifact or physical POCO F1 boot result exists. Do not merge or flash KGSL experiment output.
