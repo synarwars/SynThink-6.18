@@ -1071,3 +1071,5 @@ A source file, config fragment, successful Kconfig merge, or generic compiler pr
 - [x] Corrected `.github/workflows/llvm-toolchain.yml` in commit `0eaea087631d460163dc0dd4bd6b28944645ddbb`: the final check now accepts either explicit `status = "okay"` or an omitted status property, and rejects explicit disabled/invalid values.
 - [ ] CI rerun for the corrected workflow must pass the remaining address/geometry/pinctrl assertions, manifest hash checks and artifact upload. Do not mark this correction CI-validated until that run completes.
 - [ ] The CI artifact is still not a boot.img or recovery ZIP. Boot header/DTB placement, DTBO/AVB handling, packaging, physical boot/display/touch and BakaSU runtime validation remain pending.
+
+- [x] CI #99 was automatically triggered by the workflow correction: run `51211830423`, source commit `0eaea087631d460163dc0dd4bd6b28944645ddbb`. The run has started; no final build or artifact result is claimed yet.
