@@ -28,12 +28,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Checkout SynThink source at build commit
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
-          fetch-depth: 1
-
       - name: Select successful build run
         id: source
         shell: bash
@@ -59,13 +53,16 @@ jobs:
           if d.get("name") != "Prepare optimized LLVM toolchain for Linux 6.18":
               raise SystemExit("Selected run is not the SynThink LLVM build workflow.")
           print("Validated source build:", d["id"], d["head_sha"])
+          with open("/tmp/build-sha", "w") as f:
+              f.write(d["head_sha"])
           PY
           echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$(cat /tmp/build-sha)" >> "$GITHUB_OUTPUT"
 
       - name: Download exact successful kernel build artifact
         uses: actions/download-artifact@v4
         with:
-          name: SynThink-6.18-beryllium-${{ github.event.workflow_run.head_sha || github.sha }}
+          name: SynThink-6.18-beryllium-${{ steps.source.outputs.head_sha }}
           run-id: ${{ steps.source.outputs.run_id }}
           github-token: ${{ github.token }}
           path: build-artifact
