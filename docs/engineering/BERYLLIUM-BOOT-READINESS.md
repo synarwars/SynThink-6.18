@@ -412,3 +412,10 @@ Note on run numbers: the preboot-source gate runs #20 and #21 are recorded above
 - [ ] Verify the new main workflow run reaches DTB generation, FDT checks, Image.gz-dtb assembly and ZIP packaging for both panel variants.
 - [ ] Measure actual ccache hit rate and total build duration after the archive/cache changes; do not claim a speedup until the new run completes.
 - [ ] A CI artifact is not proof of boot. Keep physical acceptance open until the device passes POCO splash, completes Android bootanimation and reaches HOME.
+
+## 2026-12-23 — Prevent stale CI queue buildup
+
+- [x] Updated the panel ZIP workflow concurrency policy so a newer commit on the same ref cancels a superseded in-progress build instead of waiting behind it. This prevents obsolete full kernel builds from consuming runner time after a fix is pushed.
+- [x] Kept NVT and FTS matrix jobs parallel and independent; the change does not merge their configs or artifacts.
+- [ ] Verify the next run starts on the latest `main` revision and that the top-level DTB target succeeds.
+- [ ] Compare elapsed time and ccache statistics against the previous 30+ minute runs before recording a measured speed improvement.
