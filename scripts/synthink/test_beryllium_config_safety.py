@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
 
-from check_beryllium_config_safety import verify
-
+SCRIPT = Path(__file__).with_name("check_beryllium_config_safety.py")
+SPEC = importlib.util.spec_from_file_location("beryllium_config_safety", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+verify = MODULE.verify
 
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCTION = ROOT / "arch/arm64/configs/synthink_beryllium.config"
