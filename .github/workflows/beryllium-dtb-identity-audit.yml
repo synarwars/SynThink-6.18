@@ -50,9 +50,9 @@ jobs:
           test "${#candidates[@]}" -eq 1
           python3 scripts/synthink/audit_beryllium_dtb_identity.py \
             --reference-boot device-evidence/boot-known-good.img \
+            --reference-manifest device-evidence/stock-boot-chain-manifest.json \
             --candidate-dtb "${candidates[0]}" \
-            --output out/dtb-identity/report.json \
-            --allow-missing-reference
+            --output out/dtb-identity/report.json
 
       - name: Publish stock-vs-build DTB identity report
         if: always()
