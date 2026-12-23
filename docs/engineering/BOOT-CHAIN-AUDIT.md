@@ -148,3 +148,6 @@ Reference: AOSP [Boot image header](https://source.android.com/docs/core/archite
 - [x] Added synthetic regression cases for overlapping recovery-DTBO, unaligned recovery-DTBO and v2 DTB overrun.
 - [ ] CI #106 (run `51221113180`) and CI #107 (run `51221121166`) were triggered by the parser/test commits; final status and test results have not yet been confirmed. Do not mark these new cases passed until a run completes successfully.
 - [ ] These are parser safety checks only; they do not provide the missing real-device boot image, ramdisk, DTBO or AVB facts.
+
+- [x] Follow-up status check: CI #106 / run `51221113180` was cancelled when the next push superseded it; it is not validation evidence.
+- [ ] CI #107 / run `51221121166` is currently in progress on the parser-test commit `d1213c987b71d865a37e17aeae5138cf86724411`. Checkout has started; source tests and build stages are still pending.
