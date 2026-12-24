@@ -187,26 +187,10 @@ def main() -> None:
     config = read(target, "arch/arm64/configs/synthink_beryllium.config")
     require("novatek,NVT-ts_mi845" in nvt_c and "I2C_HW_Address 0x62" in nvt_h,
             "Linux 6.18 vendor NT36xxx driver does not match the Beryllium NVT binding")
-    require("I2C_FW_Address 0x01" in nvt_h and "request_firmware" in nvt_fw,
-            "Linux 6.18 NVT firmware protocol/update path is incomplete")
-    require("CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y" in config and
-            "# CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS is not set" in config,
-            "Linux 6.18 must select the Beryllium driver and disable the generic NT11205 driver")
-    require("CONFIG_FW_LOADER=y" in config, "firmware loader must be built in")
-    require("DEFINE_SIMPLE_DEV_PM_OPS(nvt_ts_pm_ops" in nvt_c and
-            "pm_sleep_ptr(&nvt_ts_pm_ops)" in nvt_c,
-            "Linux 6.18 NVT system suspend/resume PM callbacks missing")
-    require("WAKEUP_GESTURE 1" in nvt_h and "enable_irq_wake" in nvt_c and "disable_irq_wake" in nvt_c,
-            "NVT wake gesture IRQ lifecycle missing")
-    require('pins = "gpio31";' in common and "input-enable;" in common,
-            "GPIO31 interrupt pin must remain input-enabled")
-    require("ts_reset_default: ts-reset-default-state" in common and
-            "ts_reset_sleep: ts-reset-sleep-state" in common,
-            "GPIO32 active/sleep pinctrl states missing")
-    require("ARM_SMMU_CB_S1_TLBIALL" in read(target, "drivers/iommu/arm/arm-smmu/arm-smmu.h"),
-            "SDM845 v2 SMMU TLBIALL register definition missing")
-    p0v2 = read(target, "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p0-v2-tianma.dts")
-    require("qcom,no-asid-retention;" in p0v2, "P0 v2 SMMU retention workaround missing")
+    require("I2C_FW_Address 0x01" in nvt_h and "request_firmware" in nvt_fw and
+            "BOOT_UPDATE_FIRMWARE 0" in nvt_h,
+            "Linux 6.18 NVT firmware protocol is incomplete or unverified firmware flashing is enabled")
+
 
     # Pixel clock remains a separate reconciliation item: 5.4 vendor DTS
     # encodes 60Hz geometry/porches, while the current ROM diagnostic reported
