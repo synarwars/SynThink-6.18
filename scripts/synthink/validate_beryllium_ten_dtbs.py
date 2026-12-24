@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Validate all ten Beryllium NVT/FTS DTBs before appended-image packaging."""
+from __future__ import annotations
+import argparse
+import subprocess
+from pathlib import Path
+
+BOARDS = {
+    "p0-v2": (60, 131072),
+    "p0-v2.1": (60, 131073),
+    "p1-v2.1": (61, 131073),
+    "p2-v2.1": (62, 131073),
+    "mp-v2.1": (69, 131073),
+}
+FILES = {
+    "nvt": {
+        "p0-v2": "sdm845-xiaomi-beryllium-p0-v2-tianma.dtb",
+        "p0-v2.1": "sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb",
+        "p1-v2.1": "sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb",
+        "p2-v2.1": "sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb",
+        "mp-v2.1": "sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb",
+    },
+    "fts": {
+        "p0-v2": "sdm845-xiaomi-beryllium-p0-v2-ebbg.dtb",
+        "p0-v2.1": "sdm845-xiaomi-beryllium-p0-v2-1-ebbg.dtb",
+        "p1-v2.1": "sdm845-xiaomi-beryllium-p1-v2-1-ebbg.dtb",
+        "p2-v2.1": "sdm845-xiaomi-beryllium-p2-v2-1-ebbg.dtb",
+        "mp-v2.1": "sdm845-xiaomi-beryllium-mp-v2-1-ebbg.dtb",
+    },
+}
+
+def prop(path: Path, node: str, key: str, kind: str = "u") -> list[str]:
+    return subprocess.check_output(["fdtget", "-t", kind, str(path), node, key], text=True).split()
+
+def children(path: Path, node: str) -> list[str]:
+    try:
+        return subprocess.check_output(["fdtget", "-l", str(path), node], text=True).splitlines()
+    except subprocess.CalledProcessError:
+        return []
+
+def walk(path: Path, node: str = "/") -> dict[str, set[str]]:
+    result = {}
+    for child in children(path, node):
+        child_path = (node.rstrip("/") + "/" + child) or "/"
+        try:
+            compat = set(prop(path, child_path, "compatible", "s"))
+        except subprocess.CalledProcessError:
+            compat = set()
+        result[child_path] = compat
+        result.update(walk(path, child_path))
+    return result
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("dtb_dir", type=Path)
+    args = ap.parse_args()
+    for panel, variants in FILES.items():
+        for variant, filename in variants.items():
+            path = args.dtb_dir / filename
+            if not path.is_file():
+                raise SystemExit(f"MISSING: {path}")
+            root = prop(path, "/", "compatible", "s")
+            if "xiaomi,beryllium" not in root:
+                raise SystemExit(f"{filename}: not Beryllium: {root}")
+            board, rev = BOARDS[variant]
+            ids = prop(path, "/", "qcom,board-id")
+            msm = prop(path, "/", "qcom,msm-id")
+            if int(ids[0]) != board or int(msm[1]) != rev:
+                raise SystemExit(f"{filename}: board/MSM mismatch: {ids}/{msm}")
+            nodes = walk(path)
+            gcc = "qcom,gcc-sdm845-v2" if variant == "p0-v2" else "qcom,gcc-sdm845-v2.1"
+            gcc_nodes = [n for n,c in nodes.items() if gcc in c and "qcom,gcc-sdm845" in c]
+            if len(gcc_nodes) != 1:
+                raise SystemExit(f"{filename}: expected one {gcc} node")
+            smmu = "/soc@0/iommu@15000000"
+            has_no_asid = "qcom,no-asid-retention" in subprocess.check_output(["fdtget","-p",str(path),smmu],text=True).split()
+            if has_no_asid != (variant == "p0-v2"):
+                raise SystemExit(f"{filename}: P0 v2-only SMMU property mismatch")
+            gpu_nodes = [n for n,c in nodes.items() if {"qcom,adreno-630.2","qcom,adreno"}.issubset(c)]
+            if len(gpu_nodes) != 1:
+                raise SystemExit(f"{filename}: expected exactly one Adreno 630.2 node")
+            gpu = gpu_nodes[0]
+            if prop(path,gpu,"status","s") != ["okay"]:
+                raise SystemExit(f"{filename}: GPU disabled")
+            if prop(path,gpu,"reg-names","s") != ["kgsl_3d0_reg_memory","cx_mem"]:
+                raise SystemExit(f"{filename}: GPU reg-names mismatch")
+            for key in ("iommus","operating-points-v2","qcom,gmu"):
+                prop(path,gpu,key)
+            gmu_nodes = [n for n,c in nodes.items() if "qcom,adreno-gmu-630.2" in c]
+            if len(gmu_nodes) != 1:
+                raise SystemExit(f"{filename}: expected one Adreno GMU")
+            for key in ("reg","interrupts","clocks","power-domains"):
+                prop(path,gmu_nodes[0],key)
+            zap = [n for n in nodes if n.startswith(gpu+"/") and n.endswith("/zap-shader")]
+            if len(zap) != 1:
+                raise SystemExit(f"{filename}: missing KGSL ZAP shader")
+            prop(path,zap[0],"memory-region")
+            if panel == "nvt":
+                panel_nodes = [n for n,c in nodes.items() if "tianma,fhd-video" in c]
+                touch_nodes = [n for n,c in nodes.items() if "novatek,NVT-ts" in c]
+                if len(panel_nodes) != 1 or len(touch_nodes) != 1:
+                    raise SystemExit(f"{filename}: NVT requires exactly one Tianma panel and Novatek touch")
+                p,t = panel_nodes[0],touch_nodes[0]
+                for key in ("vddio-supply","vddpos-supply","vddneg-supply","backlight","reset-gpios"):
+                    prop(path,p,key)
+                if prop(path,p,"status","s") != ["okay"] or prop(path,p,"reset-gpios")[-2:] != ["6","1"]:
+                    raise SystemExit(f"{filename}: Tianma panel status/reset mismatch")
+                for key in ("vddio-supply","lab-supply","ibb-supply","novatek,vddio-reg-name","novatek,lab-reg-name","novatek,ibb-reg-name","novatek,reset-gpio","novatek,irq-gpio","pinctrl-names","pinctrl-0","pinctrl-1","novatek,config-array-size","reg"):
+                    prop(path,t,key,"s" if key in ("novatek,vddio-reg-name","novatek,lab-reg-name","novatek,ibb-reg-name","pinctrl-names") else "u")
+                if int(prop(path,t,"reg","x")[0],16) != 0x62:
+                    raise SystemExit(f"{filename}: Novatek hardware address must be 0x62")
+                if prop(path,t,"novatek,reset-gpio")[-2:] != ["32","0"] or prop(path,t,"novatek,irq-gpio")[-2:] != ["31","8193"]:
+                    raise SystemExit(f"{filename}: Novatek GPIO mismatch")
+                if prop(path,t,"pinctrl-names","s") != ["pmx_ts_active","pmx_ts_suspend"] or prop(path,t,"novatek,config-array-size")[0] != "2":
+                    raise SystemExit(f"{filename}: Novatek pinctrl/firmware config mismatch")
+                for child, fw in (("novatek,cfg_0","novatek_nt36672_e10_hw01.fw"),("novatek,cfg_1","novatek_nt36672_e10_hw02.fw")):
+                    if prop(path,t+"/"+child,"novatek,fw-name","s") != [fw]:
+                        raise SystemExit(f"{filename}: missing {fw}")
+            else:
+                panel_nodes = [n for n,c in nodes.items() if "ebbg,ft8719" in c]
+                touch_nodes = [n for n,c in nodes.items() if "focaltech,ft8719" in c]
+                if len(panel_nodes) != 1 or len(touch_nodes) != 1:
+                    raise SystemExit(f"{filename}: FTS requires exactly one EBBG panel and FT8719 touch")
+                p,t = panel_nodes[0],touch_nodes[0]
+                for key in ("vddio-supply","vddpos-supply","vddneg-supply","reset-gpios","backlight"):
+                    prop(path,p,key)
+                if prop(path,p,"status","s") != ["okay"]:
+                    raise SystemExit(f"{filename}: EBBG panel disabled")
+                if prop(path,t,"reg","x") != ["0x38"]:
+                    raise SystemExit(f"{filename}: FT8719 I2C address must be 0x38")
+                for key in ("interrupts-extended","reset-gpios","iovcc-supply","vcc-supply","pinctrl-0","pinctrl-1","pinctrl-names","touchscreen-size-x","touchscreen-size-y"):
+                    prop(path,t,key)
+                if prop(path,t,"reset-gpios")[-2:] != ["32","1"] or prop(path,t,"interrupts-extended")[-2:] != ["31","1"]:
+                    raise SystemExit(f"{filename}: FT8719 GPIO/IRQ mismatch")
+                if prop(path,t,"pinctrl-names","s") != ["default","sleep"]:
+                    raise SystemExit(f"{filename}: FT8719 pinctrl mismatch")
+            print(f"PASS {panel.upper()} {variant}: board={board}, msm_revision={rev}, display/touch/GPU bindings valid")
+    print("PASS: exactly ten board DTBs validated across NVT and FTS")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
