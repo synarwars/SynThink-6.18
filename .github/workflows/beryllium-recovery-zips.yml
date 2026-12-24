@@ -207,6 +207,27 @@ jobs:
                   raise SystemExit(f"{dtb}: missing P0 v2 no-asid-retention property")
           elif hasprop(smmu, "qcom,no-asid-retention"):
               raise SystemExit(f"{dtb}: P0 v2-only no-asid-retention leaked into another board revision")
+          gpu_nodes = [p for p, c in nodes.items()
+                        if "qcom,adreno-630.2" in c and "qcom,adreno" in c]
+          if len(gpu_nodes) != 1:
+              raise SystemExit(f"{dtb}: expected exactly one Adreno 630.2 KGSL/DRM GPU node")
+          gpu = gpu_nodes[0]
+          if prop(gpu, "status", "s")[0] != "okay":
+              raise SystemExit(f"{dtb}: Adreno 630.2 GPU node is not enabled")
+          prop(gpu, "reg")
+          if prop(gpu, "reg-names", "s") != ["kgsl_3d0_reg_memory", "cx_mem"]:
+              raise SystemExit(f"{dtb}: Adreno 630.2 register windows do not match SDM845")
+          for key in ("iommus", "operating-points-v2", "qcom,gmu", "memory-region"):
+              prop(gpu, key)
+          gmu_nodes = [p for p, c in nodes.items() if "qcom,adreno-gmu-630.2" in c]
+          if len(gmu_nodes) != 1:
+              raise SystemExit(f"{dtb}: expected exactly one SDM845 Adreno 630.2 GMU node")
+          gmu = gmu_nodes[0]
+          prop(gmu, "reg")
+          prop(gmu, "interrupts")
+          prop(gmu, "clocks")
+          prop(gmu, "power-domains")
+          print(f"PASS: {dtb}: Adreno 630.2 GPU/GMU, IOMMU, OPP and reserved-memory bindings")
           required = {"tianma,fhd-video", "novatek,NVT-ts_mi845", "novatek,NVT-ts"}
           if not required.issubset(found):
               raise SystemExit(f"{dtb}: missing {sorted(required-found)}")
@@ -290,7 +311,7 @@ jobs:
           (cd out/anykernel && zip -qr ../SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip .)
           archive="out/SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip"
           test "$(unzip -Z1 "$archive" | grep -c "dtbs/.*[.]dtb")" -eq 5
-          test "$(unzip -Z1 "$archive" | grep -c "Image[.]gz")" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c "^Image[.]gz$")" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c "Image[.]gz-dtb")" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c "banner")" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c "anykernel[.]sh")" -eq 1
