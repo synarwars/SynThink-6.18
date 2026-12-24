@@ -30,8 +30,8 @@ def main() -> int:
         line_reads.append(cursor)
         cursor += 1
     mmu = init.find("_dpu_kms_mmu_init(dpu_kms)")
-    require(rm >= 0 and len(line_reads) >= 2 and
-            rm < line_reads[0] < stop < line_reads[1] < mmu,
+    require(rm >= 0 and len(line_reads) >= 3 and
+            rm < line_reads[0] < line_reads[1] < stop < line_reads[2] < mmu,
             "resource/INTF creation, active-line proof, scanout stop and drain must precede display IOMMU attach")
     require("stable_samples >= 5" in init and "elapsed < 100" in init and "msleep(1)" in init,
             "SDM845 DPU v4 line counter must remain stable for five samples within 100 ms")
