@@ -37,18 +37,18 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
-          name: SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE
+          name: SynThink-6.18.70-Beryllium-AnyKernel3-TEST
           path: incoming
 
       - name: Compare all five compiled board DTBs to pinned vendor identities
         shell: bash
         run: |
           set -euo pipefail
-          archive="incoming/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip"
+          archive="incoming/SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip"
           test -s "$archive"
           mkdir -p extracted out/dtb-identity
           unzip -q "$archive" -d extracted
-          dtbdir="extracted/synthink-bundle/dtbs"
+          dtbdir="extracted/dtbs"
           test "$(find "$dtbdir" -maxdepth 1 -type f -name '*.dtb' | wc -l)" -eq 5
 
           declare -A variants=(
