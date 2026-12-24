@@ -331,3 +331,11 @@ jobs:
           path: out/packages/*.zip
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload current device MP v2.1 ZIP separately
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-MP-v2.1-Tianma-Chimera-TEST
+          path: out/packages/SynThink-6.18.70-Beryllium-mp-v2.1-Tianma-AnyKernel3-TEST.zip
+          if-no-files-found: error
+          retention-days: 14
