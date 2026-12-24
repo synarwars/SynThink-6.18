@@ -30,6 +30,8 @@ BACKUP_BYTES="$(wc -c < "$BACKUP" | tr -d ' ')"
   echo "Snapshot checksum failed; boot partition was not changed." >&2
   exit 1
 }
+MAGIC="$(dd if="$BACKUP" bs=1 count=8 2>/dev/null)"
+[ "$MAGIC" = "ANDROID!" ] || { echo "Snapshot is not an Android boot image; boot partition was not changed." >&2; exit 1; }
 
 echo "Restoring the exact boot image present BEFORE SynThink installation..."
 dd if="$BACKUP" of="$BLOCK" bs=1048576 || { echo "Restore write failed; remain in recovery." >&2; exit 1; }
