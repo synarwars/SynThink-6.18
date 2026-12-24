@@ -179,7 +179,7 @@ def main() -> int:
     args = parser.parse_args()
 
     trees = [
-        summarize_tree(args.synthinkv1_root.resolve(), "SynThinkV1-5.4 @ 6730a4b90cacd2f48ca1a10ec56b0d754b4f6404"),
+        summarize_tree(args.synthinkv1_root.resolve(), "SynThinkV1-5.4 @ e285e4b589401c5d6ca399184e12fa0a0d83b6d0"),
         summarize_tree(args.synthink54_root.resolve(), "SynThink-5.4 source-5.4.302 @ asset SHA256 38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9"),
         summarize_tree(args.target_root.resolve(), "SynThink-6.18 current checkout"),
     ]
