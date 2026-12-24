@@ -6,12 +6,12 @@ on:
       boot_image:
         description: "Optional repository-relative stock Arrow ROM boot.img"
         required: false
-        default: "device-evidence/boot.img"
+        default: "device-evidence/boot-stock.img"
         type: string
       vbmeta_image:
         description: "Optional repository-relative stock Arrow ROM vbmeta.img"
         required: false
-        default: "device-evidence/vbmeta.img"
+        default: "device-evidence/vbmeta-stock.img"
         type: string
       candidate_boot_image:
         description: "Optional candidate boot.img to validate for exactly one msm.skip_gpu=1"
@@ -36,6 +36,7 @@ on:
       - "scripts/synthink/inspect_avb_vbmeta.py"
       - "scripts/synthink/verify_boot_chain.py"
       - "scripts/synthink/test_*.py"
+      - "device-evidence/**"
 
 permissions:
   contents: read
@@ -65,8 +66,8 @@ jobs:
       - name: Inspect available stock boot.img and vbmeta.img (no separate DTBO input)
         shell: bash
         env:
-          BOOT_IMAGE: ${{ inputs.boot_image || 'device-evidence/boot.img' }}
-          VBMETA_IMAGE: ${{ inputs.vbmeta_image || 'device-evidence/vbmeta.img' }}
+          BOOT_IMAGE: ${{ inputs.boot_image || 'device-evidence/boot-stock.img' }}
+          VBMETA_IMAGE: ${{ inputs.vbmeta_image || 'device-evidence/vbmeta-stock.img' }}
         run: |
           set -euo pipefail
           mkdir -p out/boot-chain-audit
@@ -137,7 +138,7 @@ jobs:
         shell: bash
         env:
           CANDIDATE_BOOT_IMAGE: ${{ inputs.candidate_boot_image || 'device-evidence/candidate-boot.img' }}
-          STOCK_BOOT_IMAGE: ${{ inputs.boot_image || 'device-evidence/boot.img' }}
+          STOCK_BOOT_IMAGE: ${{ inputs.boot_image || 'device-evidence/boot-stock.img' }}
           EXPECTED_KERNEL_IMAGE: ${{ inputs.expected_kernel_image || 'device-evidence/Image.gz' }}
           EXPECTED_DTB: ${{ inputs.expected_dtb || '' }}
         run: |
