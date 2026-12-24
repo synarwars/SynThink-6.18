@@ -43,6 +43,11 @@ A black screen can arise in the DPU/DSI/panel path or later in Android graphics/
 
 ## Panel and Android graphics checks
 
+- ArrowOS SDM845 common device configuration includes `hwcomposer.sdm845`, `gralloc.sdm845`, `libdisplayconfig.qti`, and the QTI display allocator service. Reference source: `ArrowOS-Devices/android_device_xiaomi_sdm845-common/sdm845.mk` at `abfa9e1dbcad8e857e98aa73ef265a99dbe7a2e2`.
+- The kernel ZIP does not replace or modify those Android vendor HAL binaries. DRM/KGSL source compilation alone does not prove the installed HWC/gralloc binaries can use the 6.18 DRM MSM + upstream KGSL interfaces.
+- Extended `collect_runtime_evidence.sh` to capture selected graphics properties, composer/allocator services, `/dev/dri`, `/dev/graphics`, `/dev/kgsl-3d0`, DRM connectors, vendor HWC/gralloc/EGL/GSL library hashes and only their device-node/ioctl strings, plus Adreno 630 GMU/SQE/ZAP firmware filenames. The collector is read-only and is useful on the currently working 4.9 kernel as a baseline and on a future 6.18 boot.
+- Until that baseline and a 6.18 runtime capture are compared, vendor HWC/KGSL ABI compatibility remains an explicit bootanimation blocker.
+
 - Tianma NVT path is present: `panel-novatek-nt36672a.c`, 1080x2246 mode, 4-lane RGB888 video, 200 ms reset delays, DCS init and bias rails. Existing source gate checks the known SynThink 5.4 panel timings/commands.
 - EBBG FT8719 DRM panel driver and the FTS touchscreen binding are present at source level. Their electrical sequence still needs runtime validation.
 - Production config builds DRM MSM, DPU, DSI host, 10nm PHY and both panel drivers in.
