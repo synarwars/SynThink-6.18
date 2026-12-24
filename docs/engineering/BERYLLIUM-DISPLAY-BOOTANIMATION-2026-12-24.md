@@ -62,6 +62,7 @@ A black screen can arise in the DPU/DSI/panel path or later in Android graphics/
   `sh /sdcard/SynThink-backups/restore-previous-boot.sh`
 - It checks root, boot partition existence/size, snapshot size, SHA-256 sidecar, then writes and byte-compares a read-back copy before reporting success.
 - It is a recovery-terminal rollback helper, not an automatic recovery menu item and not a factory-ROM image downloader.
+- Both ZIPs now also package `tools/collect_recovery_failure_evidence.sh` and `tools/collect_runtime_evidence.sh`; the installer copies them into `/sdcard/SynThink-backups/` and prints their commands. The first is run from recovery after a failed boot to copy previous-boot pstore/last_kmsg; the second is run from a rooted Android shell to record SurfaceFlinger, bootanimation, display HAL, DRM/KGSL nodes, vendor HWC/gralloc interface markers and Adreno firmware filenames. They are read-only.
 - Installer now requires `blockdev` and `sha256sum`, validates the 64 MiB boot partition, saves and hashes the pre-install boot, and prints the exact recovery command before writing the candidate kernel.
 
 ## Acceptance gates
