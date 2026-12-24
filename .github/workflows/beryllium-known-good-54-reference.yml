@@ -59,6 +59,14 @@ jobs:
             --target-root "$GITHUB_WORKSPACE" \
             --output out/known-good-54-reference/source-comparison.json
 
+      - name: Enforce exact Tianma command, timing, touch and SMMU parity
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/synthink/check_beryllium_known_good_parity.py
+          python3 scripts/synthink/check_beryllium_known_good_parity.py \
+            --v1-root reference/SynThinkV1-5.4 \
+            --kernel-root .
+
       - name: Upload cross-reference report
         if: always()
         uses: actions/upload-artifact@v4
