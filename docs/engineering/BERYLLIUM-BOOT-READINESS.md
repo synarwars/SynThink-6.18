@@ -1063,6 +1063,10 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [ ] Device runtime acceptance remains pending: confirm vendor firmware files (`a630_gmu.bin`, `a630_sqe.fw`, `a630_zap.mdt` or the firmware names actually requested by the A630v2 descriptor), KGSL probe and `/dev/kgsl-3d0`, vendor ioctl/sysfs compatibility, GPU HAL and sustained graphics operation. The supplied ArrowOS archive did not contain vendor filesystem bytes, so firmware presence cannot be verified from that ZIP.
 - [ ] The new KGSL-enabled recovery ZIP must pass CI packaging and be tested on the device. Do not claim bootanimation or HOME until those are observed on the POCO F1.
 
+### Superseding decision — 2026-12-24
+
+The earlier 2026-12-23 decision to keep KGSL disabled in production is superseded. The current test-kernel configuration enables built-in Qualcomm KGSL and the recovery installer enforces the single-owner split with `msm.skip_gpu=1`. This is an intentional KGSL-enabled test build, not a claim that vendor firmware/HAL runtime or boot-to-HOME has passed. Keep the ZIP labeled TEST until device acceptance is recorded.
+
 ### Current CI handoff
 
 - [ ] New main build is triggered by the KGSL production-config, AnyKernel installer, five-DTB GPU-binding and package changes. Confirm all source tests, LLVM compile, KGSL archive/link checks, five DTB checks, ZIP integrity and artifact upload before providing the new test artifact.
