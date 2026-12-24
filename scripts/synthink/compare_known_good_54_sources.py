@@ -140,7 +140,7 @@ def parse_mainline_dsi_commands(path: Path | None) -> list[list[int]]:
         match = re.search(rf"{name}\[\]\s*=\s*\{{(.*?)\n\}};", text, re.S)
         if not match:
             return []
-        for data in re.findall(r"\\.data\s*=\s*\{{([^}}]+)\}}", match.group(1)):
+        for data in re.findall(r"\.data\s*=\s*\{([^}]+)\}", match.group(1)):
             values = [int(token, 16) for token in re.findall(r"0x([0-9a-fA-F]{2})", data)]
             if values:
                 packets.append(values)
