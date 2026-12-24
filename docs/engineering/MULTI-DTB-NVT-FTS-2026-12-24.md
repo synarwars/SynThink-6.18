@@ -30,3 +30,11 @@
 - A successful build does not prove bootloader DTB selection on the physical phone.
 - FTS/EBBG display support is not yet proven in the Linux 6.18 DRM panel stack. The current FTS DTS uses `ebbg,ft8719`; the source search found the downstream MDSS panel description in NGK/Chimera but did not find a matching upstream DRM panel driver in SynThink 6.18. This must be resolved and validated before claiming FTS boot-to-animation or HOME.
 - Neither NVT nor FTS bootanimation/HOME is marked verified until physical device testing confirms it.
+
+
+## CI failure found and corrected — 2026-12-24
+
+- Build #281 failed in the source-test stage before kernel configuration or compilation.
+- Seven obsolete tests still invoked the removed one-DTB recovery selector. The selector was intentionally removed because the requested design appends all five DTBs to the single Image.gz-dtb payload.
+- Removed the obsolete selector test module and removed stale selector shell/test invocations from the preboot source gate.
+- Re-run is required; no kernel compile or package artifact was produced by failed Build #281.
