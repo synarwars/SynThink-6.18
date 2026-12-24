@@ -219,3 +219,16 @@ Working branch: `main` (no additional branches)
 - [x] `ArrowOS.zip` contains a boot image with Android boot header v1, page size 4096, and compressed ARM64 kernel reporting `4.9.337-Etude-Op.13-No.2-g7c7048d2`.
 - [x] The uploaded ArrowOS archive contains transfer-list metadata but no complete extracted vendor filesystem or vendor firmware payload. It therefore does not prove that a Linux 6.18 KGSL/Android vendor ABI will work on this ROM.
 - [ ] Treat the 6.18 recovery ZIP as a TEST artifact until vendor/firmware and Android GPU HAL compatibility are established. Do not claim it is safe for the supplied 4.9.337 base solely because the ZIP packages correctly.
+
+
+## CI #261 failure analysis and immediate fixes — 2026-12-24
+
+- [x] Kernel build and all five Tianma DTB compilations completed successfully in run `51644008828` (Build #261).
+- [x] Build #261 then failed its inline GPU/DTB validator because the traversal only recorded nodes carrying a `compatible` property. The `gpu/zap-shader` child is intentionally an unlabelled node, so the validator falsely reported that the ZAP node was absent. Fixed traversal to record every node and collect `compatible` only when present.
+- [x] KGSL link-check #16 (run `51644008841`) compiled and linked Qualcomm KGSL: 84 archive members, 570 KGSL symbols in `vmlinux.unstripped`, 569 in `vmlinux`, 559 System.map entries; built-in `msm.skip_gpu` parameter and DRM GPU registration gate all passed.
+- [x] KGSL #16's final failure was stale DTB filenames from an earlier EBBG/Tianma build layout. Replaced them with the current five Beryllium Tianma DTB targets and compile checks.
+- [x] Recovery workflow correction committed: `8b7b77699aaa707377b5daac05c0f356c8fd2895`.
+- [x] KGSL workflow correction committed: `c6dc7f911cdc1ffb8f6e54c98c77782925b8b727`.
+- [ ] Build #262 must pass GPU/GMU/ZAP plus touch/panel validation and publish the recovery ZIP.
+- [ ] KGSL #17 must complete its compile/link and five-DTB existence checks.
+- [ ] Runtime GPU firmware probe, vendor HAL/ABI, Android bootanimation and launcher remain unverified.
