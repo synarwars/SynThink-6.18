@@ -1,0 +1,89 @@
+name: Beryllium known-good SynThink 5.4 parity audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/beryllium-known-good-parity.yml"
+      - "scripts/synthink/check_beryllium_known_good_parity.py"
+      - "drivers/gpu/drm/panel/panel-novatek-nt36672a.c"
+      - "drivers/iommu/arm/arm-smmu/arm-smmu.h"
+      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*"
+      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beryllium-known-good-parity
+  cancel-in-progress: false
+
+jobs:
+  compare-known-good:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout SynThink 6.18 candidate
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          fetch-depth: 1
+
+      - name: Checkout boot-proven SynThinkV1 5.4 Beryllium hardware reference
+        uses: actions/checkout@v5
+        with:
+          repository: synarwars/SynThinkV1-5.4
+          ref: e55932f48699
+          path: reference/synthinkv1-5.4
+          fetch-depth: 1
+
+      - name: Checkout SynThink 5.4 boot-confirmed baseline record
+        uses: actions/checkout@v5
+        with:
+          repository: synarwars/SynThink-5.4
+          ref: 8acb479ededf1bbb32961b5fae048b1d5e529211
+          path: reference/synthink-5.4
+          fetch-depth: 1
+
+      - name: Verify SynThink 5.4 boot baseline and reference provenance
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          grep -qi "user confirms" ../reference/synthink-5.4/docs/SYNTHINK-5.4-AUDIT.md
+          grep -qi "already booted successfully" ../reference/synthink-5.4/docs/SYNTHINK-5.4-AUDIT.md
+          test -s ../reference/synthinkv1-5.4/arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
+          test -s ../reference/synthinkv1-5.4/arch/arm64/boot/dts/xiaomi/beryllium/display/dsi-panel-tianma-fhd-nt36672a-video.dtsi
+          echo "SynThink 5.4 boot baseline record and SynThinkV1 5.4 Beryllium source reference found."
+
+      - name: Compare Linux 6.18 Tianma panel and touch port with SynThinkV1 5.4
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          python3 scripts/synthink/check_beryllium_known_good_parity.py \
+            --v1-root ../reference/synthinkv1-5.4 \
+            --kernel-root .
+
+      - name: Publish comparison boundary
+        if: always()
+        working-directory: candidate
+        run: |
+          mkdir -p out/known-good-parity
+          cat > out/known-good-parity/REPORT.txt <<'EOF'
+          Reference baseline: SynThink 5.4 (user-confirmed boot on target Linux 4.9 ROM).
+          Hardware/source baseline: SynThinkV1 5.4 Beryllium P0/P1/P2/MP DTS and Tianma NT36672A panel.
+          This workflow checks source-level panel commands, shutdown sequence, mode timings,
+          touchscreen GPIO setup, and the SDM845 P0 v2 SMMU quirk.
+          A passing comparison is not a physical Linux 6.18 boot test and does not certify
+          bootanimation completion or Android HOME.
+          EOF
+
+      - name: Upload known-good parity report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-beryllium-known-good-parity-${{ github.sha }}
+          path: candidate/out/known-good-parity/REPORT.txt
+          if-no-files-found: warn
+          retention-days: 14
