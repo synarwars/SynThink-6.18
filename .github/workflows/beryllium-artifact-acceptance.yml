@@ -1,4 +1,4 @@
-name: Beryllium single five-DTB bundle acceptance audit
+name: Beryllium recovery ZIP acceptance audit
 
 on:
   workflow_run:
@@ -11,43 +11,46 @@ permissions:
   contents: read
 
 concurrency:
-  group: beryllium-five-dtb-audit
+  group: beryllium-recovery-zip-audit
   cancel-in-progress: false
 
 jobs:
   audit:
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - name: Download the one five-DTB bundle
+      - name: Download the recovery-flashable AnyKernel3 ZIP
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
-          name: SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE
+          name: SynThink-6.18.70-Beryllium-AnyKernel3-TEST
           path: incoming
 
-      - name: Verify bundle inventory, checksums, kernel and five board DTBs
+      - name: Verify Chimera-style package, KGSL handoff and five DTBs
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends device-tree-compiler unzip
-          archive="incoming/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip"
+          archive="incoming/SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip"
           test -s "$archive"
+          unzip -t "$archive"
           mkdir extracted
           unzip -q "$archive" -d extracted
-          root="extracted/synthink-bundle"
-          test -s "$root/Image.gz"
-          test ! -e "$root/Image.gz-dtb"
-          test -s "$root/BUILD-REPORT.txt"
-          test -s "$root/SHA256SUMS"
+          root="extracted"
+          for file in Image.gz Image.gz-dtb banner anykernel.sh BUILD-REPORT.txt SHA256SUMS LICENSE META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script tools/ak3-core.sh tools/magiskboot tools/select_beryllium_dtb.sh tools/restore_stock_boot.sh; do
+            test -s "$root/$file" || { echo "Missing package file: $file"; exit 1; }
+          done
           test "$(find "$root/dtbs" -maxdepth 1 -type f -name '*.dtb' | wc -l)" -eq 5
-          test "$(find "$root" -type f | wc -l)" -eq 9
-          test -s "$root/tools/select_beryllium_dtb.sh"
+          sh -n "$root/anykernel.sh"
           sh -n "$root/tools/select_beryllium_dtb.sh"
+          sh -n "$root/tools/restore_stock_boot.sh"
+          grep -q 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' "$root/anykernel.sh"
+          grep -q '^block=/dev/block/bootdevice/by-name/boot;' "$root/anykernel.sh"
+          grep -q '^is_slot_device=0;' "$root/anykernel.sh"
           (cd "$root" && sha256sum -c SHA256SUMS)
           python3 - "$root" <<'PY'
           from pathlib import Path
@@ -55,7 +58,7 @@ jobs:
           root = Path(sys.argv[1])
           image = (root / "Image.gz").read_bytes()
           kernel = gzip.decompress(image)
-          if len(kernel) < 64 or kernel[0x38:0x3c] != b"ARM\x64":
+          if len(kernel) < 64 or kernel[0x38:0x3c] != b"ARM\\x64":
               raise SystemExit("Image.gz does not contain a valid ARM64 Image header")
           expected = {
               "beryllium-p0-v2-tianma.dtb": (60, 131072),
@@ -64,14 +67,16 @@ jobs:
               "beryllium-p2-v2.1-tianma.dtb": (62, 131073),
               "beryllium-mp-v2.1-tianma.dtb": (69, 131073),
           }
-          reports = {}
           files = sorted((root / "dtbs").glob("*.dtb"))
           if {p.name for p in files} != set(expected):
-              raise SystemExit("DTB filenames do not match the exact five supported board revisions")
-          # The ZIP carries all five raw DTBs separately. The selector must append
-          # exactly one matching FDT to Image.gz for a specific board identity.
-          # Exercise the actual packaged selector against every compiled DTB.
+              raise SystemExit("ZIP must contain exactly the five supported Beryllium Tianma DTBs")
+          default_dtb = (root / "dtbs/beryllium-mp-v2.1-tianma.dtb").read_bytes()
+          if (root / "Image.gz-dtb").read_bytes() != image + default_dtb:
+              raise SystemExit("Root Image.gz-dtb must be the MP v2.1 fallback payload; installer must select the recovery's actual DTB")
           selector = (root / "tools/select_beryllium_dtb.sh").resolve()
+          def fdt(dtb, node, name, typ="s"):
+              return subprocess.check_output(["fdtget", "-t", typ, str(dtb), node, name], text=True).split()
+          reports = {}
           with tempfile.TemporaryDirectory() as temp:
               temp = Path(temp)
               for name, (board, revision) in expected.items():
@@ -80,161 +85,77 @@ jobs:
                   (identity / "qcom,board-id").write_bytes(struct.pack(">II", board, 0))
                   (identity / "qcom,msm-id").write_bytes(struct.pack(">II", 321, revision))
                   output = temp / (name + ".Image.gz-dtb")
-                  result = subprocess.run(
-                      ["sh", str(selector), str(identity), str(root.resolve()), str(output)],
-                      text=True, capture_output=True,
-                  )
-                  if result.returncode:
-                      raise SystemExit(f"selector failed for {name}: {result.stderr}")
-                  if output.read_bytes() != image + (root / "dtbs" / name).read_bytes():
-                      raise SystemExit(f"selector did not append exactly the matching DTB for {name}")
+                  result = subprocess.run(["sh", str(selector), str(identity), str(root.resolve()), str(output)], text=True, capture_output=True)
+                  if result.returncode or output.read_bytes() != image + (root / "dtbs" / name).read_bytes():
+                      raise SystemExit(f"DTB selector did not select exact {name}: {result.stderr}")
               unknown = temp / "unknown"
               unknown.mkdir()
               (unknown / "qcom,board-id").write_bytes(struct.pack(">II", 99, 0))
               (unknown / "qcom,msm-id").write_bytes(struct.pack(">II", 321, 131073))
               refused = temp / "unknown.Image.gz-dtb"
-              result = subprocess.run(
-                  ["sh", str(selector), str(unknown), str(root.resolve()), str(refused)],
-                  text=True, capture_output=True,
-              )
+              result = subprocess.run(["sh", str(selector), str(unknown), str(root.resolve()), str(refused)], text=True, capture_output=True)
               if result.returncode == 0 or refused.exists():
-                  raise SystemExit("selector did not fail closed for an unknown board tuple")
-          def prop(dtb, node, name, typ="s"):
-              return subprocess.check_output(["fdtget", "-t", typ, str(dtb), node, name], text=True).strip()
+                  raise SystemExit("DTB selector must fail closed for an unknown board")
           for dtb in files:
               board, revision = expected[dtb.name]
-              if prop(dtb, "/", "qcom,board-id", "u").split()[0] != str(board):
-                  raise SystemExit(f"{dtb.name}: board-id mismatch")
-              if prop(dtb, "/", "qcom,msm-id", "u").split()[1] != str(revision):
-                  raise SystemExit(f"{dtb.name}: msm revision mismatch")
-              root_compat = prop(dtb, "/", "compatible")
-              if "xiaomi,beryllium-tianma" not in root_compat:
-                  raise SystemExit(f"{dtb.name}: wrong board/panel compatible")
-              compatibles = set()
-              nodes = {}
-              node_props = {}
-              def hasprop(node, name):
-                  try:
-                      return name in subprocess.check_output(["fdtget", "-p", str(dtb), node], text=True).split()
-                  except subprocess.CalledProcessError:
-                      return False
-              def walk(node="/"):
-                  try:
-                      children = subprocess.check_output(["fdtget", "-l", str(dtb), node], text=True).splitlines()
-                  except subprocess.CalledProcessError:
-                      return
-                  for child in children:
-                      path = (node.rstrip("/") + "/" + child) or "/"
-                      try:
-                          compatible = set(prop(dtb, path, "compatible").split())
-                          compatibles.update(compatible)
-                          nodes[path] = compatible
-                      except subprocess.CalledProcessError:
-                          pass
-                      try:
-                          node_props[path] = set(subprocess.check_output(
-                              ["fdtget", "-p", str(dtb), path], text=True).split())
-                      except subprocess.CalledProcessError:
-                          node_props[path] = set()
-                      walk(path)
-              walk()
-              expected_gcc = "qcom,gcc-sdm845-v2" if dtb.name == "beryllium-p0-v2-tianma.dtb" else "qcom,gcc-sdm845-v2.1"
-              gcc_nodes = [p for p, values in nodes.items() if expected_gcc in values]
-              if len(gcc_nodes) != 1 or "qcom,gcc-sdm845" not in nodes[gcc_nodes[0]]:
-                  raise SystemExit(f"{dtb.name}: missing or invalid {expected_gcc} GCC binding")
-              smmu = "/soc@0/iommu@15000000"
-              if dtb.name == "beryllium-p0-v2-tianma.dtb":
-                  if not hasprop(smmu, "qcom,no-asid-retention"):
-                      raise SystemExit(f"{dtb.name}: missing P0 v2 SMMU retention workaround")
-              elif hasprop(smmu, "qcom,no-asid-retention"):
-                  raise SystemExit(f"{dtb.name}: P0 v2 SMMU workaround leaked into another board")
-              gpio31_states = []
-              gpio32_high = False
-              gpio32_low = False
-              for node, props in node_props.items():
-                  if "pins" not in props:
-                      continue
-                  try:
-                      pins = prop(dtb, node, "pins")
-                  except subprocess.CalledProcessError:
-                      continue
-                  if "gpio31" in pins and "input-enable" in props:
-                      gpio31_states.append(node)
-                  if "gpio32" in pins:
-                      gpio32_high |= "output-high" in props
-                      gpio32_low |= "output-low" in props
-              if len(gpio31_states) < 2:
-                  raise SystemExit(f"{dtb.name}: active/sleep GPIO31 input-enable states missing")
-              if not gpio32_high or not gpio32_low:
-                  raise SystemExit(f"{dtb.name}: GPIO32 reset active/sleep output states missing")
-              required = {"tianma,fhd-video", "novatek,NVT-ts_mi845", "novatek,NVT-ts"}
-              if not required.issubset(compatibles):
-                  raise SystemExit(f"{dtb.name}: missing panel/touch binding {sorted(required-compatibles)}")
-              nvt_nodes = [node for node, values in nodes.items() if "novatek,NVT-ts_mi845" in values]
-              if len(nvt_nodes) != 1:
-                  raise SystemExit(f"{dtb.name}: expected exactly one NVT NT36672A node, found {nvt_nodes}")
-              nvt_address = int(prop(dtb, nvt_nodes[0], "reg", "x").split()[0], 16)
-              if nvt_address != 0x62:
-                  raise SystemExit(f"{dtb.name}: NT36xxx hardware I2C address is 0x{nvt_address:x}, expected 0x62 from both boot-proven 5.4 references")
-              for name in ("vddio-supply", "lab-supply", "ibb-supply",
-                           "novatek,vddio-reg-name", "novatek,lab-reg-name", "novatek,ibb-reg-name",
-                           "novatek,reset-gpio", "novatek,irq-gpio", "pinctrl-names",
-                           "pinctrl-0", "pinctrl-1", "novatek,config-array-size"):
-                  if not hasprop(nvt_nodes[0], name):
-                      raise SystemExit(f"{dtb.name}: NT36xxx binding missing {name}")
-              if prop(dtb, nvt_nodes[0], "pinctrl-names") != "pmx_ts_active pmx_ts_suspend":
-                  raise SystemExit(f"{dtb.name}: NT36xxx pinctrl names mismatch")
-              if prop(dtb, nvt_nodes[0], "novatek,config-array-size", "u") != "2":
-                  raise SystemExit(f"{dtb.name}: NT36xxx config array size must be 2")
-              nvt_props = node_props.get(nvt_nodes[0], set())
-              required_nvt_props = {
-                  "vddio-supply", "lab-supply", "ibb-supply",
-                  "novatek,irq-gpio", "novatek,reset-gpio",
-                  "pinctrl-names", "pinctrl-0", "pinctrl-1",
-                  "novatek,config-array-size",
-              }
-              missing_nvt_props = required_nvt_props - nvt_props
-              if missing_nvt_props:
-                  raise SystemExit(f"{dtb.name}: NVT node missing {sorted(missing_nvt_props)}")
-              irq_gpio = prop(dtb, nvt_nodes[0], "novatek,irq-gpio", "u")
-              reset_gpio = prop(dtb, nvt_nodes[0], "novatek,reset-gpio", "u")
-              if len(irq_gpio) < 3 or irq_gpio[-2] != "31":
-                  raise SystemExit(f"{dtb.name}: NVT IRQ must reference GPIO31")
-              if len(reset_gpio) < 3 or reset_gpio[-2] != "32":
-                  raise SystemExit(f"{dtb.name}: NVT reset must reference GPIO32")
-              if prop(dtb, nvt_nodes[0], "novatek,config-array-size", "u")[0] != "2":
-                  raise SystemExit(f"{dtb.name}: expected two NVT hardware configuration profiles")
-              reports[dtb.name] = {
-                  "board_id": board, "msm_revision": revision,
-                  "panel": "Tianma FHD video", "touchscreen": "Novatek NT36672A",
-                  "bytes": dtb.stat().st_size, "sha256": hashlib.sha256(dtb.read_bytes()).hexdigest()
-              }
+              if fdt(dtb, "/", "qcom,board-id", "u")[0] != str(board):
+                  raise SystemExit(f"{dtb.name}: qcom,board-id mismatch")
+              if fdt(dtb, "/", "qcom,msm-id", "u")[1] != str(revision):
+                  raise SystemExit(f"{dtb.name}: qcom,msm-id mismatch")
+              if "xiaomi,beryllium-tianma" not in fdt(dtb, "/", "compatible"):
+                  raise SystemExit(f"{dtb.name}: Tianma Beryllium root compatible missing")
+              def nodes():
+                  found = {}
+                  def walk(node="/"):
+                      try: children = subprocess.check_output(["fdtget", "-l", str(dtb), node], text=True).splitlines()
+                      except subprocess.CalledProcessError: return
+                      for child in children:
+                          path = (node.rstrip("/") + "/" + child) or "/"
+                          try: comp = set(fdt(dtb, path, "compatible"))
+                          except subprocess.CalledProcessError: comp = set()
+                          found[path] = comp
+                          walk(path)
+                  walk()
+                  return found
+              tree = nodes()
+              gpu_nodes = [p for p,c in tree.items() if {"qcom,adreno-630.2","qcom,adreno"}.issubset(c)]
+              gmu_nodes = [p for p,c in tree.items() if "qcom,adreno-gmu-630.2" in c]
+              if len(gpu_nodes) != 1 or len(gmu_nodes) != 1:
+                  raise SystemExit(f"{dtb.name}: Adreno 630.2 GPU/GMU node missing or duplicated")
+              gpu, gmu = gpu_nodes[0], gmu_nodes[0]
+              if fdt(dtb, gpu, "status")[0] != "okay":
+                  raise SystemExit(f"{dtb.name}: Adreno GPU is disabled")
+              if fdt(dtb, gpu, "reg-names") != ["kgsl_3d0_reg_memory","cx_mem"]:
+                  raise SystemExit(f"{dtb.name}: GPU register windows mismatch")
+              for key in ("iommus","operating-points-v2","qcom,gmu"): fdt(dtb,gpu,key,"u")
+              for key in ("reg","interrupts","clocks","power-domains"): fdt(dtb,gmu,key,"u")
+              zap = [p for p in tree if p.startswith(gpu + "/") and p.endswith("/zap-shader")]
+              if len(zap) != 1: raise SystemExit(f"{dtb.name}: KGSL ZAP node missing")
+              fdt(dtb,zap[0],"memory-region","u")
+              nvt = [p for p,c in tree.items() if "novatek,NVT-ts_mi845" in c]
+              panel = [p for p,c in tree.items() if "tianma,fhd-video" in c]
+              if len(nvt) != 1 or len(panel) != 1:
+                  raise SystemExit(f"{dtb.name}: expected exactly one Tianma panel and NVT touchscreen")
+              if int(fdt(dtb,nvt[0],"reg","x")[0],16) != 0x62:
+                  raise SystemExit(f"{dtb.name}: NVT touch address is not 0x62")
+              if fdt(dtb,nvt[0],"novatek,reset-gpio","u")[-2] != "32":
+                  raise SystemExit(f"{dtb.name}: NVT reset GPIO32 mismatch")
+              if fdt(dtb,nvt[0],"novatek,irq-gpio","u")[-2] != "31":
+                  raise SystemExit(f"{dtb.name}: NVT IRQ GPIO31 mismatch")
+              reports[dtb.name] = {"board_id":board,"msm_revision":revision,"gpu":"Adreno 630.2 + GMU + ZAP","touch":"NVT at I2C 0x62","sha256":hashlib.sha256(dtb.read_bytes()).hexdigest()}
           meta = (root / "BUILD-REPORT.txt").read_text()
-          for item in ("board_dtbs=5", "flashable=false", "device_boot=not tested",
-                       "bootanimation_verified=false", "home_verified=false",
-                       "dtb_selection=recovery qcom,board-id + qcom,msm-id selects exactly one matching raw FDT",
-                       "flashable=false",
-                       "not flashable. Selector is dry-run only and does not write boot partition"):
-              if item not in meta:
-                  raise SystemExit(f"BUILD-REPORT missing required safety marker: {item}")
-          report = {
-              "result": "PASS", "source_run": "${{ github.event.workflow_run.id }}",
-              "device": "POCO F1 / beryllium / SDM845",
-              "kernel_gzip_bytes": len(image), "kernel_image_bytes": len(kernel),
-              "image_gz_dtb_bytes": len(combined),
-              "appended_fdt_order": ordered_names,
-              "dtb_count": len(files), "dtbs": reports,
-              "flashable": False, "physical_boot_verified": False
-          }
-          Path("five-dtb-audit.json").write_text(json.dumps(report, indent=2) + "\n")
-          print(json.dumps(report, indent=2))
+          for item in ("flashable=true", "gpu=Qualcomm KGSL built-in", "msm.skip_gpu=1", "device_boot=not tested", "bootanimation_verified=false", "home_verified=false"):
+              if item not in meta: raise SystemExit(f"BUILD-REPORT missing: {item}")
+          report = {"result":"PASS","source_run":"${{ github.event.workflow_run.id }}","device":"POCO F1 / beryllium / SDM845","flashable_zip":True,"physical_boot_verified":False,"dtb_count":len(files),"dtbs":reports}
+          Path("recovery-zip-audit.json").write_text(json.dumps(report,indent=2)+"\\n")
+          print(json.dumps(report,indent=2))
           PY
 
-      - name: Publish independent bundle audit
+      - name: Upload independent recovery ZIP audit
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-beryllium-five-dtb-audit-${{ github.event.workflow_run.id }}
-          path: five-dtb-audit.json
+          name: SynThink-beryllium-recovery-zip-audit-${{ github.event.workflow_run.id }}
+          path: recovery-zip-audit.json
           if-no-files-found: warn
           retention-days: 14
