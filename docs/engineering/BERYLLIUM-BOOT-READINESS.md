@@ -1053,7 +1053,7 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 
 ### External source reference: Pierre2324 NGK
 
-- [x] Inspected public source repository [Pierre2324/NGK_android_kernel_xiaomi_sdm845](https://github.com/Pierre2324/NGK_android_kernel_xiaomi_sdm845), default branch `s-caf`.
+- [x] Inspected public source repository [Pierre2324/NGK_android_kernel_xiaomi_sdm845](https://github.com/Pierre2324/NGK_android_kernel_xiaomi_sdm845), branch `s-caf` at commit `38e0073609646a2163a0b332d56f5b7c4f95ea37`.
 - [x] Reviewed its Beryllium P0 v2, P0 v2.1 and MP v2.1 DTS/DTSI plus the legacy `drivers/gpu/msm` KGSL Kconfig/Makefile and Adreno/Power-control source.
 - [x] NGK confirms the legacy Beryllium hardware topology used as reference: Tianma NT36672A panel, Novatek touchscreen at I2C 0x62, reset GPIO32 and IRQ GPIO31; it also carries the EBBG panel path.
 - [x] NGK's `drivers/gpu/msm` is a downstream vendor KGSL implementation from an older Android kernel lineage. It is used as a hardware/driver reference, not copied wholesale into Linux 6.18 because its downstream msm-bus and SMMU dependencies are not a drop-in match for this tree.
