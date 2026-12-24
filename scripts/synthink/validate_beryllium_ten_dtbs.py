@@ -141,22 +141,30 @@ def main() -> int:
                         raise SystemExit(f"{filename}: missing {fw}")
             else:
                 panel_nodes = [n for n,c in nodes.items() if "ebbg,ft8719" in c]
-                touch_nodes = [n for n,c in nodes.items() if "focaltech,ft8719" in c]
+                touch_nodes = [n for n,c in nodes.items() if "focaltech,focal" in c]
                 if len(panel_nodes) != 1 or len(touch_nodes) != 1:
-                    raise SystemExit(f"{filename}: FTS requires exactly one EBBG panel and FT8719 touch")
+                    raise SystemExit(f"{filename}: FTS requires exactly one EBBG panel and SynThink 5.4 FocalTech touch node")
                 p,t = panel_nodes[0],touch_nodes[0]
                 for key in ("vddio-supply","vddpos-supply","vddneg-supply","reset-gpios","backlight"):
                     prop(path,p,key)
                 if prop(path,p,"status","s") != ["okay"]:
                     raise SystemExit(f"{filename}: EBBG panel disabled")
                 if int(prop(path,t,"reg","x")[0],16) != 0x38:
-                    raise SystemExit(f"{filename}: FT8719 I2C address must be 0x38")
-                for key in ("interrupts-extended","reset-gpios","iovcc-supply","vcc-supply","pinctrl-0","pinctrl-1","pinctrl-names","touchscreen-size-x","touchscreen-size-y"):
-                    prop(path,t,key)
-                if prop(path,t,"reset-gpios")[-2:] != ["32","1"] or prop(path,t,"interrupts-extended")[-2:] != ["31","1"]:
-                    raise SystemExit(f"{filename}: FT8719 GPIO/IRQ mismatch")
-                if prop(path,t,"pinctrl-names","s") != ["default","sleep"]:
-                    raise SystemExit(f"{filename}: FT8719 pinctrl mismatch")
+                    raise SystemExit(f"{filename}: FocalTech I2C address must be 0x38")
+                for key in ("interrupt-parent","interrupts","focaltech,reset-gpio",
+                            "focaltech,irq-gpio","vddio-supply","lab-supply","ibb-supply",
+                            "pinctrl-0","pinctrl-1","pinctrl-names","focaltech,max-touch-number",
+                            "focaltech,display-coords","focaltech,project-name",
+                            "focaltech,lockdown-info-addr","focaltech,timeout-read-reg"):
+                    prop(path,t,key,"s" if key in ("pinctrl-names","focaltech,project-name") else "u")
+                if prop(path,t,"focaltech,reset-gpio")[-2:] != ["32","1"] or prop(path,t,"focaltech,irq-gpio")[-2:] != ["31","2"]:
+                    raise SystemExit(f"{filename}: FocalTech reset/IRQ GPIO mismatch")
+                if prop(path,t,"interrupts") != ["31","0"]:
+                    raise SystemExit(f"{filename}: FocalTech IRQ interrupt specifier mismatch")
+                if prop(path,t,"pinctrl-names","s") != ["pmx_ts_active","pmx_ts_suspend"]:
+                    raise SystemExit(f"{filename}: SynThink 5.4 FocalTech pinctrl state mismatch")
+                if "focaltech,cutoff-power" not in node_properties(path,t):
+                    raise SystemExit(f"{filename}: FocalTech cutoff-power policy missing")
             print(f"PASS {panel.upper()} {variant}: board={board}, msm_revision={rev}, display/touch/GPU bindings valid")
     print("PASS: exactly ten board DTBs validated across NVT and FTS")
     return 0
