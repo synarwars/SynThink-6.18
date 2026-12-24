@@ -24,7 +24,8 @@
 #include <linux/input/mt.h>
 #include <linux/of_gpio.h>
 #include <linux/of_irq.h>
-#include <linux/regulator/consumer.h>\n#include <linux/pm.h>
+#include <linux/regulator/consumer.h>
+#include <linux/pm.h>
 
 #if 0 /* Linux 6.18 has no downstream DRM blank notifier API */
 #include <drm/drm_notifier.h>
@@ -2322,7 +2323,9 @@ static struct of_device_id nvt_match_table[] = {
 };
 #endif
 
-static DEFINE_SIMPLE_DEV_PM_OPS(nvt_ts_pm_ops, nvt_ts_suspend, nvt_ts_resume);\n\nstatic struct i2c_driver nvt_i2c_driver = {
+static DEFINE_SIMPLE_DEV_PM_OPS(nvt_ts_pm_ops, nvt_ts_suspend, nvt_ts_resume);
+
+static struct i2c_driver nvt_i2c_driver = {
 	.probe		= nvt_ts_probe,
 	.remove		= nvt_ts_remove,
 	.shutdown	= nvt_ts_shutdown,
