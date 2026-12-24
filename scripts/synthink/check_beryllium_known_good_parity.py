@@ -174,7 +174,7 @@ def main() -> None:
         nvt = node_body(board, "novatek@62")
         require(nvt, f"{variant}: missing vendor NT36xxx node")
         require("reg = <0x62>;" in nvt, f"{variant}: NVT hardware I2C address must be 0x62")
-        require('compatible = "novatek,NVT-ts_mi845";' in nvt, f"{variant}: vendor NVT compatible missing")
+        require('compatible = "novatek,NVT-ts_mi845", "novatek,NVT-ts";' in nvt, f"{variant}: vendor NVT compatible missing")
         require("novatek,reset-gpio = <&tlmm 32 0x00>;" in nvt, f"{variant}: GPIO32 reset mapping missing")
         require("novatek,irq-gpio = <&tlmm 31 0x2001>;" in nvt, f"{variant}: GPIO31 IRQ mapping missing")
         require("lab-supply = <&lab>;" in nvt and "ibb-supply = <&ibb>;" in nvt, f"{variant}: analog panel/touch rails missing")
@@ -188,7 +188,7 @@ def main() -> None:
     nvt_h = read(target, "drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx.h")
     nvt_fw = read(target, "drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx_fw_update.c")
     config = read(target, "arch/arm64/configs/synthink_beryllium.config")
-    require("novatek,NVT-ts_mi845" in nvt_c and "I2C_HW_Address 0x62" in nvt_h,
+    require("novatek,NVT-ts_mi845" in nvt_c and "novatek,NVT-ts" in nvt_c and "I2C_HW_Address 0x62" in nvt_h,
             "Linux 6.18 vendor NT36xxx driver does not match the Beryllium NVT binding")
     require("I2C_FW_Address 0x01" in nvt_h and "request_firmware" in nvt_fw and
             "BOOT_UPDATE_FIRMWARE 0" in nvt_h,
