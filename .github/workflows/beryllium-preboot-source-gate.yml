@@ -69,6 +69,8 @@ jobs:
           sh -n scripts/synthink/collect_runtime_evidence.sh
           sh -n scripts/synthink/collect_boot_chain_images.sh
           sh -n scripts/synthink/collect_recovery_failure_evidence.sh
+          sh -n scripts/synthink/select_beryllium_dtb.sh
+          python3 -m unittest scripts.synthink.test_select_beryllium_dtb -v
 
       - name: Publish preboot readiness boundary report
         if: always()
