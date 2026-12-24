@@ -167,6 +167,12 @@ jobs:
               required = {"tianma,fhd-video", "novatek,nt36672a-ts"}
               if not required.issubset(compatibles):
                   raise SystemExit(f"{dtb.name}: missing panel/touch binding {sorted(required-compatibles)}")
+              nvt_nodes = [node for node, values in nodes.items() if "novatek,nt36672a-ts" in values]
+              if len(nvt_nodes) != 1:
+                  raise SystemExit(f"{dtb.name}: expected exactly one NVT NT36672A node, found {nvt_nodes}")
+              nvt_address = int(prop(dtb, nvt_nodes[0], "reg", "x").split()[0], 16)
+              if nvt_address != 0x62:
+                  raise SystemExit(f"{dtb.name}: NVT I2C address is 0x{nvt_address:x}, expected 0x62 from boot-proven 5.4 references")
               reports[dtb.name] = {
                   "board_id": board, "msm_revision": revision,
                   "panel": "Tianma FHD video", "touchscreen": "Novatek NT36672A",
