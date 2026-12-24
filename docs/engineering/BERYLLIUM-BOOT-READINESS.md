@@ -860,3 +860,11 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [ ] The five-FDT payload decision remains open. SynThink-5.4's source build appends five FDTs to Image.gz-dtb; current 6.18 intentionally keeps five DTBs as separate files and uses a fail-closed selector to produce Image.gz plus one selected DTB. The independent artifact audit currently rejects a prebuilt Image.gz-dtb in the ZIP. Do not override that contract until XBL/ABL selection behaviour is verified from the stock boot image/DTBO and exact device identity.
 - [ ] Current cross-generation run `51531880807` (legacy reference audit #9) was in progress at last poll; the known-good parity workflow was re-triggered on later main commits. Record only final CI results after reviewing their artifacts.
 - [ ] Physical 6.18 acceptance remains not proven: no device evidence confirms POCO splash -> completed Android bootanimation -> launcher/HOME. CI source parity and compiled DTBs cannot establish that outcome.
+
+
+### Latest CI queue snapshot — 2026-12-24
+
+- [ ] Known-good 5.4 parity workflow #19 / run `51532134018`: in progress; it checks out SynThinkV1-5.4 at `6730a4b...`, downloads the hash-pinned SynThink-5.4.302 source, compares source inventory, then enforces Tianma command/timing, touch and SMMU parity.
+- [ ] Legacy cross-generation audit #15 / run `51532090438`: in progress; tool installation, archive cache and SynThinkV1 reference-file fetch passed; SynThink-5.4 archive extraction is in progress.
+- [ ] Main five-DTB build #142 / run `51532090377`: pending queue. The earlier superseded build attempts were cancelled by newer main commits; none of those cancellations count as a build pass or fail.
+- [ ] No completed 6.18 artifact acceptance or physical boot-to-HOME result is available from this latest cycle yet.
