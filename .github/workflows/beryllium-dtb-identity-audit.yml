@@ -64,7 +64,7 @@ jobs:
               dec = zlib.decompressobj(31)
               dec.decompress(payload)
               dtb = dec.unused_data
-              if len(dtb) < 40 or dtb[:4] != b"\\xd0\\x0d\\xfe\\xed":
+              if len(dtb) < 40 or dtb[:4] != bytes.fromhex("d00dfeed"):
                   raise SystemExit(f"{archive.name}: appended FDT is missing")
               Path(f"out/dtb-candidates/{variant}.dtb").write_bytes(dtb)
           PY
@@ -104,7 +104,7 @@ jobs:
               "physical_boot_verified": False,
               "note": "Root board/MSM selector identity only; not a hardware-resource, bootloader selection, AVB, or physical boot test."
           }
-          (root / "summary.json").write_text(json.dumps(summary, indent=2) + "\\n")
+          (root / "summary.json").write_text(json.dumps(summary, indent=2) + chr(10))
           print(json.dumps(summary, indent=2))
           if not passed:
               raise SystemExit(1)
