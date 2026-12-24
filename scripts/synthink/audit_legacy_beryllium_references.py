@@ -19,7 +19,7 @@ def read(path):
     return path.read_text(encoding="utf-8", errors="replace")
 
 def node_body(source, node):
-    m = re.search(r"(?ms)^\\s*" + re.escape(node) + r"\\s*\\{(.*?)^\\s*\\};", source)
+    m = re.search(r"(?ms)^\s*" + re.escape(node) + r"\s*\{(.*?)^\s*\};", source)
     return m.group(1) if m else ""
 
 def check(rows, name, ok, detail):
@@ -30,8 +30,8 @@ def audit(current, v1, hydra, hydra_workflow, v1_workflow):
     for key, (board, revision, soc, v1_name) in VARIANTS.items():
         old = read(v1 / "arch/arm64/boot/dts/xiaomi/beryllium" / v1_name)
         new = read(current / f"arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-{key}-tianma.dts")
-        old_ok = soc in old and bool(re.search(r"qcom,board-id\\s*=\\s*<\\s*" + str(board) + r"\\s+0\\s*>", old))
-        new_ok = bool(re.search(r"qcom,board-id\\s*=\\s*<\\s*" + str(board) + r"\\s+0\\s*>", new)) and bool(re.search(r"qcom,msm-id\\s*=\\s*<\\s*321\\s+" + hex(revision) + r"\\s*>", new, re.I))
+        old_ok = soc in old and bool(re.search(r"qcom,board-id\s*=\s*<\s*" + str(board) + r"\s+0\s*>", old))
+        new_ok = bool(re.search(r"qcom,board-id\s*=\s*<\s*" + str(board) + r"\s+0\s*>", new)) and bool(re.search(r"qcom,msm-id\s*=\s*<\s*321\s+" + hex(revision) + r"\s*>", new, re.I))
         check(rows, f"{key}: SynThinkV1 board identity", old_ok, f"board {board}; include {soc}")
         check(rows, f"{key}: Linux 6.18 board identity", new_ok, f"board {board}; MSM revision {hex(revision)}")
 
@@ -56,6 +56,12 @@ def audit(current, v1, hydra, hydra_workflow, v1_workflow):
     check(rows, "Linux 6.18 NVT electrical setup",
           all(x in current_node for x in ("iovcc-supply", "vcc-supply", "interrupts-extended", "reset-gpios", "pinctrl-names")),
           "Linux 6.18 IOVCC/VCC mapping, GPIO31 IRQ, GPIO32 reset and active/sleep pinctrl; panel LAB/IBB remain on DRM panel rails")
+    # SynThinkV1 NT36xxx selects the firmware event-buffer page (0x21C00 for NT36672A).
+    # The in-tree generic driver reads register 0x00 directly; fail closed until protocol parity is proven.
+    current_nvt_driver = read(current / "drivers/input/touchscreen/novatek-nvt-ts.c")
+    check(rows, "Linux 6.18 NT36672A event-buffer protocol",
+          "nvt_set_page" in current_nvt_driver and "EVENT_BUF_ADDR" in current_nvt_driver,
+          "NT36xxx firmware-page/event-buffer protocol parity remains unverified")
 
     panel_rel = "arch/arm64/boot/dts/xiaomi/beryllium/display/dsi-panel-tianma-fhd-nt36672a-video.dtsi"
     v1_panel, hydra_panel = read(v1 / panel_rel), read(hydra / panel_rel)
