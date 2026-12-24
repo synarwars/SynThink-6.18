@@ -41,11 +41,11 @@ jobs:
           unzip -q "$archive" -d extracted
           root="extracted/synthink-bundle"
           test -s "$root/Image.gz"
-          test -s "$root/Image.gz-dtb"
+          test ! -e "$root/Image.gz-dtb"
           test -s "$root/BUILD-REPORT.txt"
           test -s "$root/SHA256SUMS"
           test "$(find "$root/dtbs" -maxdepth 1 -type f -name '*.dtb' | wc -l)" -eq 5
-          test "$(find "$root" -type f | wc -l)" -eq 10
+          test "$(find "$root" -type f | wc -l)" -eq 9
           test -s "$root/tools/select_beryllium_dtb.sh"
           sh -n "$root/tools/select_beryllium_dtb.sh"
           (cd "$root" && sha256sum -c SHA256SUMS)
@@ -68,18 +68,8 @@ jobs:
           files = sorted((root / "dtbs").glob("*.dtb"))
           if {p.name for p in files} != set(expected):
               raise SystemExit("DTB filenames do not match the exact five supported board revisions")
-          # Match the proven SynThink-5.4 multi-FDT boot payload layout byte-for-byte.
-          ordered_names = [
-              "beryllium-p0-v2-tianma.dtb",
-              "beryllium-p0-v2.1-tianma.dtb",
-              "beryllium-p1-v2.1-tianma.dtb",
-              "beryllium-p2-v2.1-tianma.dtb",
-              "beryllium-mp-v2.1-tianma.dtb",
-          ]
-          combined = (root / "Image.gz-dtb").read_bytes()
-          expected_combined = image + b"".join((root / "dtbs" / name).read_bytes() for name in ordered_names)
-          if combined != expected_combined:
-              raise SystemExit("Image.gz-dtb is not exactly Image.gz followed by all five DTBs in the required order")
+          # The ZIP carries all five raw DTBs separately. The selector must append
+          # exactly one matching FDT to Image.gz for a specific board identity.
           # Exercise the actual packaged selector against every compiled DTB.
           selector = (root / "tools/select_beryllium_dtb.sh").resolve()
           with tempfile.TemporaryDirectory() as temp:
