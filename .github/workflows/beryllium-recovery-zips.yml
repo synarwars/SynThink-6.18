@@ -280,7 +280,8 @@ jobs:
           git -C out/anykernel-upstream checkout 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
           test -d out/anykernel-upstream/META-INF
           test -s out/anykernel-upstream/LICENSE
-          cp -a out/anykernel-upstream/. out/anykernel-base/
+          cp -a out/anykernel-upstream/META-INF out/anykernel-upstream/LICENSE out/anykernel-base/
+          cp -a out/anykernel-upstream/tools/. out/anykernel-base/tools/
           cp scripts/synthink/anykernel.sh out/anykernel-base/anykernel.sh
           cp scripts/synthink/restore_stock_boot.sh out/anykernel-base/tools/restore_stock_boot.sh
           cp scripts/synthink/banner out/anykernel-base/banner
