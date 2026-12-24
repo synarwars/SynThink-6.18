@@ -260,9 +260,10 @@
 	};
 };
 
+/* Beryllium Tianma panel bias rails: vendor supply table specifies 5.5 V. */
 &ibb {
-	regulator-min-microvolt = <4600000>;
-	regulator-max-microvolt = <6000000>;
+	regulator-min-microvolt = <5500000>;
+	regulator-max-microvolt = <5500000>;
 	regulator-over-current-protection;
 	regulator-pull-down;
 	regulator-soft-start;
@@ -270,8 +271,8 @@
 };
 
 &lab {
-	regulator-min-microvolt = <4600000>;
-	regulator-max-microvolt = <6000000>;
+	regulator-min-microvolt = <5500000>;
+	regulator-max-microvolt = <5500000>;
 	regulator-over-current-protection;
 	regulator-pull-down;
 	regulator-soft-start;
