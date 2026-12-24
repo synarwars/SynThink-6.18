@@ -1,3 +1,4 @@
+        "ts->gesture_regulators_enabled = false;",
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0
 """Guard the Beryllium NT36xxx probe, dual-address protocol, IRQ and PM lifecycle."""
@@ -40,6 +41,7 @@ def main() -> int:
     probe = function_body(source, "static int nvt_ts_probe(")
     suspend = function_body(source, "static int32_t nvt_ts_suspend(")
     resume = function_body(source, "static int32_t nvt_ts_resume(")
+    remove = function_body(source, "static void nvt_ts_remove(")
     gpio = function_body(source, "static int nvt_gpio_config(")
 
     ordered(probe, [
@@ -60,6 +62,7 @@ def main() -> int:
 
     ordered(suspend, [
         "nvt_enable_reg(ts, true);",
+        "ts->gesture_regulators_enabled = true;",
         "buf[1] = 0x13;",
         "CTP_I2C_WRITE(ts->client, I2C_FW_Address, buf, 2);",
         "enable_irq_wake(ts->client->irq);",
@@ -70,6 +73,13 @@ def main() -> int:
         "nvt_bootloader_reset();",
         "bTouchIsAwake = 1;",
     ], "nvt_ts_resume")
+
+    ordered(remove, [
+        "if (ts->gesture_regulators_enabled)",
+        "nvt_enable_reg(ts, false);",
+        "ts->gesture_regulators_enabled = false;",
+        "nvt_get_reg(ts, false);",
+    ], "nvt_ts_remove")
 
     for token in (
         'of_get_named_gpio_flags(np, "novatek,irq-gpio"',
