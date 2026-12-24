@@ -266,7 +266,14 @@ static struct clk_rcg2 disp_cc_mdss_mdp_clk_src = {
 		.name = "disp_cc_mdss_mdp_clk_src",
 		.parent_data = disp_cc_parent_data_3,
 		.num_parents = ARRAY_SIZE(disp_cc_parent_data_3),
-		.ops = &clk_rcg2_shared_ops,
+		/*
+		 * Preserve the bootloader-selected MDP root rate during DRM
+		 * takeover. Critical keeps the live RCG and its selected parent
+		 * referenced across clk_disable_unused(); the no-init-park ops
+		 * avoid switching an active splash pipeline to XO at registration.
+		 */
+		.flags = CLK_IS_CRITICAL,
+		.ops = &clk_rcg2_shared_no_init_park_ops,
 	},
 };
 
