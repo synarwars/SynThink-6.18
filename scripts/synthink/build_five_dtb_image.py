@@ -70,7 +70,9 @@ def main() -> int:
         if not dtb.is_file():
             raise SystemExit(f"missing required DTB: {dtb}")
         validate_dtb(dtb, args.panel, board, rev)
-        payloads.append(raw[:total])
+        dtb_data = dtb.read_bytes()
+        total = struct.unpack(">I", dtb_data[4:8])[0]
+        payloads.append(dtb_data[:total])
     # Match the Qualcomm ARM64 appended-DTB convention used by the NGK and
     # Chimera kernel build rules: Image.gz followed by all board DTBs in order.
     image = args.kernel_gz.read_bytes() + b"".join(payloads)
