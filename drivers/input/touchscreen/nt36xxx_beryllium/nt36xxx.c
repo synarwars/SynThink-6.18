@@ -2043,8 +2043,10 @@ static void nvt_ts_remove(struct i2c_client *client)
 	device_init_wakeup(&ts->input_dev->dev, 0);
 #endif
 
-	if (ts->gesture_enabled)
+	if (ts->gesture_regulators_enabled) {
 		nvt_enable_reg(ts, false);
+		ts->gesture_regulators_enabled = false;
+	}
 	nvt_get_reg(ts, false);
 	nvt_irq_enable(false);
 	free_irq(client->irq, ts);
@@ -2136,10 +2138,11 @@ static int32_t nvt_ts_suspend(struct device *dev)
 	 * enabled. The display may drop its panel regulator references while
 	 * the controller must continue scanning for a wake gesture.
 	 */
-	if (ts->gesture_enabled) {
+	if (ts->gesture_enabled && !ts->gesture_regulators_enabled) {
 		ret = nvt_enable_reg(ts, true);
 		if (ret)
 			return ret;
+		ts->gesture_regulators_enabled = true;
 	}
 #endif
 
@@ -2221,6 +2224,7 @@ return:
 *******************************************************/
 static int32_t nvt_ts_resume(struct device *dev)
 {
+	int ret;
 	if (bTouchIsAwake) {
 		NVT_LOG("Touch is already resume\n");
 		return 0;
@@ -2229,8 +2233,13 @@ static int32_t nvt_ts_resume(struct device *dev)
 #if WAKEUP_GESTURE
 	/* Balance the wake reference acquired when entering gesture mode. */
 	disable_irq_wake(ts->client->irq);
-	if (ts->gesture_enabled)
-		nvt_enable_reg(ts, false);
+	if (ts->gesture_regulators_enabled) {
+		ret = nvt_enable_reg(ts, false);
+		if (ret)
+			NVT_ERR("Failed to release gesture regulator references: %d\\n", ret);
+		else
+			ts->gesture_regulators_enabled = false;
+	}
 #endif
 
 	mutex_lock(&ts->lock);
