@@ -665,3 +665,14 @@ The installer model must select one matching FDT at recovery time. The archive h
 3. Repack only after obtaining and parsing the actual Arrow boot image: preserve header v1, 4096-byte page, original ramdisk bytes, command line, kernel load addresses and AVB/vbmeta relationship; append exactly one recovery-selected raw FDT to the gzip kernel payload.
 4. Keep KGSL disabled in production until firmware/GMU/ZAP, IOMMU, vendor ioctl/sysfs ABI and Android GPU HAL ownership are proven.
 5. Run a controlled device test with a recoverable 4.9 rollback image. Capture pstore/last_kmsg and runtime evidence. Acceptance requires completed bootanimation, a resolved foreground HOME activity, working panel/backlight and working touch—not POCO splash alone.
+
+
+## 2026-12-24 — P0 v2 SMMU retention workaround ported
+
+- [x] Rechecked the downstream Beryllium v2 SoC DTS and 4.19 Arm-SMMU driver. The inherited `qcom,no-asid-retention` property is a real hardware quirk: downstream Arm-SMMU uses TLBIALL instead of TLBIASID for stage-1 context/range invalidations when ASID state can be lost across retention.
+- [x] Ported this behavior to the Linux 6.18 Arm-SMMU driver: `struct arm_smmu_device` records the boolean DT property; context invalidation uses `ARM_SMMU_CB_S1_TLBIALL` when set; range invalidation also falls back to TLBIALL.
+- [x] Added `qcom,no-asid-retention` only to the P0 v2 `&apps_smmu` node. P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1 do not inherit this quirk, matching the vendor v2.1 delete-property overlay.
+- [x] Added source gate asserting driver support and exact P0-v2-only DTS scoping; added compiled-DTB gate to prove the boolean property exists only in P0 v2.
+- [ ] This driver change has not compiled yet. Latest integrated build #92 / run `51528401400` is queued at source commit `778120f03b0c70088fcdab8bb08b9dd2d0fcdaaf`. Do not count cancelled runs #90/#91 as failures of the new driver port.
+- [ ] The downstream `qcom,enable-ahb-bus-workaround` property appears in the vendor SPMI DTS but no consumer was found in the pinned downstream `spmi-pmic-arb.c` or current Linux 6.18 driver. It is not copied as an inert flag. Keep it as an open source-evidence item, not a claimed port.
+- [ ] GCC v2/v2.1 compatible binding is now present, but the downstream-only voltage `rate_max[]` mutation cannot be transplanted directly because Linux 6.18 `struct clk_init_data` no longer has that field. QUPv3 frequency entries match the vendor v2 table; runtime clock-rate and CX-voltage behavior remain a device-test item.
