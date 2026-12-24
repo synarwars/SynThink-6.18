@@ -77,18 +77,17 @@ def main() -> int:
         "CONFIG_DRM_PANEL_NOVATEK_NT36672A=y",
     ))
     require("arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi", (
-        "&mdss {",
-        'status = "okay";',
-        "&mdss_dsi0 {",
+        '&mdss {\n\tstatus = "okay";\n};',
+        '&mdss_dsi0 {\n\tstatus = "okay";',
         "vdda-supply = <&vreg_l26a_1p2>;",
         "display_panel: panel@0 {",
         "remote-endpoint = <&mdss_dsi0_out>;",
         "&mdss_dsi0_out {",
         "remote-endpoint = <&panel_in_0>;",
         "data-lanes = <0 1 2 3>;",
-        "&mdss_dsi0_phy {",
+        '&mdss_dsi0_phy {\n\tstatus = "okay";',
         "vdds-supply = <&vreg_l1a_0p875>;",
-        "&pmi8998_wled {",
+        '&pmi8998_wled {\n\tstatus = "okay";',
         "vddio-supply = <&vreg_l14a_1p8>;",
         "vddpos-supply = <&lab>;",
         "vddneg-supply = <&ibb>;",
@@ -109,8 +108,7 @@ def main() -> int:
         "p2-v2.1-tianma", "mp-v2.1-tianma",
     ):
         require(f"arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-{variant}.dts", (
-            '"tianma,fhd-video", "novatek,nt36672a"',
-            'status = "okay";',
+            '&display_panel {\n\tcompatible = "tianma,fhd-video", "novatek,nt36672a";\n\tstatus = "okay";',
             "novatek@62 {", 'compatible = "novatek,NVT-ts_mi845", "novatek,NVT-ts";',
             "reg = <0x62>;", "vddio-supply = <&vreg_l14a_1p8>;",
             "lab-supply = <&lab>;", "ibb-supply = <&ibb>;",
