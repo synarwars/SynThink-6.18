@@ -559,3 +559,12 @@ Pinned reference roots:
 - [ ] Resolve stock boot/DTBO/AVB and exact bootloader DTB selection before producing any flashable package.
 - [ ] Physical acceptance remains NOT PASSED: no verified POCO F1 run has shown splash -> full Android bootanimation -> launcher/HOME. Do not flash or claim boot success from CI artifacts alone.
 
+## 2026-12-24 — Independent artifact acceptance and panel metadata
+
+- [x] Corrected per-artifact report metadata: NVT artifacts identify Tianma / Novatek NT36672A; FTS artifacts identify EBBG / FocalTech FT8719. Workflow commit: `d746ddcc5245bc6b65586a7c978bddc41ca744c7`.
+- [x] Replaced the obsolete artifact-acceptance workflow, which expected two legacy single-board artifacts, with an independent audit of all ten matrix artifacts. It verifies exact artifact inventory, SHA256, gzip/arm64 Image signature, appended FDT header/size, board/MSM report tuple, panel/touch metadata, and non-flashable/no-physical-boot labels. Commits: `e25558b2e1732b9a49b83e297e9b7609e8b87893`, `b0680e59285e3f3bdecddf5321c0f5bfcbcaeb31`.
+- [ ] Matrix run `51521303461` is rebuilding all ten artifacts with corrected panel metadata; audit runs automatically only after the matrix completes successfully.
+- [ ] LLVM smoke workflow fix run is queued as `51521358388`; confirm it completes after the prior run was superseded by the newer main commit.
+- [ ] The ten-artifact audit is structural acceptance only. It cannot test bootloader DTB selection, display initialization, touch input, Android init, bootanimation, or launcher.
+- [ ] Physical boot acceptance remains NOT PASSED. Do not create or flash a boot image/ZIP until board-specific hardware DT port, boot-chain identity, DTBO/AVB and on-device splash-to-HOME evidence are complete.
+
