@@ -17,7 +17,7 @@ device.name3=POCO F1
 block=/dev/block/bootdevice/by-name/boot;
 is_slot_device=0;
 ramdisk_compression=auto;
-patch_vbmeta_flag=0;
+patch_vbmeta_flag=auto;
 BLOCK="$block";
 
 . tools/ak3-core.sh;
