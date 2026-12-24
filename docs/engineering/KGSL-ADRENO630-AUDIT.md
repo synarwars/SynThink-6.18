@@ -2,7 +2,7 @@
 
 Audit date: 2026-12-23
 Target: Xiaomi POCO F1 (beryllium), SDM845, Android 13
-Status: **GPU userspace compatibility is an open blocker; no KGSL port is integrated.**
+Status: **Qualcomm KGSL source is integrated and compile/link verified; runtime firmware and Android vendor userspace compatibility remain open blockers.**
 
 ## Device evidence supplied by the user
 
@@ -25,7 +25,7 @@ Captured from the currently working Linux 4.9.337-Chimera-V4 ROM/kernel:
 - [x] The device config enables `CONFIG_DRM_MSM=y`, `CONFIG_QCOM_LLCC=y`, and `CONFIG_QCOM_OCMEM=y`.
 - [x] No `drivers/gpu/msm/` Qualcomm KGSL driver tree or KGSL Kconfig symbol was found in the recursive source-tree inventory.
 - [x] The device config explicitly documents that mainline DRM MSM is not a drop-in replacement for the downstream KGSL character-device ABI.
-- [ ] No compatible SDM845 KGSL driver has been ported or integrated.
+- [x] Qualcomm KGSL submodule is integrated and compiles/links built-in for SDM845/A630 (CI #16: 84 KGSL archive members; 570/569 KGSL symbols in unstripped/linked vmlinux).
 - [ ] No proof yet that this Android 13 ROM's gralloc/HWC/GL stack can operate on the upstream DRM MSM render-node/DRM interfaces instead of KGSL.
 - [ ] No 6.18 GPU runtime test has occurred.
 
@@ -37,7 +37,7 @@ The Beryllium common DTS currently has an A630 ZAP firmware declaration in its r
 
 ## Engineering decision / next steps
 
-1. Keep KGSL/HAL compatibility explicitly **not complete**.
+1. Keep KGSL/HAL compatibility explicitly **not complete** even though the driver source now compiles and links.
 2. Identify the exact vendor Android GPU userspace expectations (KGSL ioctl/sysfs and HWC/gralloc implementation) from the ROM's vendor configuration and libraries; do not infer compatibility from the GPU model alone.
 3. Evaluate a maintained SDM845 KGSL source port against Linux 6.18 APIs and this device's downstream KGSL ABI. A source drop is not accepted until it builds and its ABI is checked.
 4. Separately audit upstream DRM MSM A630 DT/firmware support as a possible alternative only if the ROM userspace stack is demonstrably DRM-compatible.
@@ -378,3 +378,12 @@ Reference source URLs:
 - https://github.com/Pierre2324/NGK_android_kernel_xiaomi_sdm845/tree/38e0073609646a2163a0b332d56f5b7c4f95ea37
 - https://github.com/umrsrn1318/akedore-neo/tree/7cfa731cf96c72ccd5310c4cf476ab4147db987b
 - https://github.com/qualcomm-linux/kgsl/tree/9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473
+
+
+## CI #16 link evidence and #17 correction — 2026-12-24
+
+- [x] Qualcomm KGSL compiled and linked built-in: 84 archive members, 570 KGSL symbols in `vmlinux.unstripped`, 569 in `vmlinux`, and 559 System.map entries.
+- [x] Built-in `msm.skip_gpu` parameter exists in vmlinux and the DRM MSM Adreno probe/registration gate passed source/link checks.
+- [x] CI #16's remaining failure was not KGSL compile/link; it was stale checks for obsolete EBBG/Tianma DTB filenames. KGSL workflow #17 now builds/checks the current five Tianma board DTBs.
+- [ ] ZAP DTB validation and recovery packaging must pass on Build #262.
+- [ ] Firmware loading (A630 GMU/SQE/ZAP), KGSL sysfs/ioctl behavior, vendor gralloc/HWC compatibility and real boot remain pending.
