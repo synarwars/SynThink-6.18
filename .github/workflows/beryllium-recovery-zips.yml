@@ -71,6 +71,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/SynThink-5.4-source.zip
           key: synthink-5.4-source-38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9
+          save-always: true
 
       - name: Import and port SynThink 5.4 Action 203 FTS driver
         shell: bash
