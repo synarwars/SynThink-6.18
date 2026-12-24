@@ -67,6 +67,9 @@ def main() -> int:
             "firmware loader path is missing")
     require("pm_sleep_ptr(&nvt_ts_pm_ops)" in driver,
             "Linux 6.18 runtime/system sleep PM ops are not wired")
+    require("static const struct proc_ops nvt_flash_fops" in driver and
+            ".proc_read = nvt_flash_read" in driver and "struct file_operations nvt_flash_fops" not in driver,
+            "NT36xxx proc interface must use the Linux 6.18 proc_ops API")
 
     common = read("arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi")
     for token in (
