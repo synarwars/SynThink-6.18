@@ -12,6 +12,9 @@ on:
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dtsi"
       - "arch/arm64/boot/dts/qcom/Makefile"
       - "drivers/input/touchscreen/novatek-nvt-ts.c"
+      - "drivers/input/touchscreen/nt36xxx_beryllium/**"
+      - "drivers/input/touchscreen/Kconfig"
+      - "drivers/input/touchscreen/Makefile"
       - "drivers/gpu/drm/panel/panel-novatek-nt36672a.c"
       - "drivers/iommu/arm/arm-smmu/**"
       - "drivers/clk/qcom/gcc-sdm845.c"
@@ -106,7 +109,8 @@ jobs:
           grep -qx 'CONFIG_SECURITY_SELINUX=y' out/.config
           grep -qx 'CONFIG_DRM_MSM=y' out/.config
           grep -qx 'CONFIG_DRM_PANEL_NOVATEK_NT36672A=y' out/.config
-          grep -qx 'CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y' out/.config
+          grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y' out/.config
+          ! grep -q '^CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y' out/.config
           grep -qx 'CONFIG_SCSI_UFS_QCOM=y' out/.config
           grep -qx 'CONFIG_ANDROID_BINDER_IPC=y' out/.config
 
