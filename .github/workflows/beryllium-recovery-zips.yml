@@ -228,6 +228,7 @@ jobs:
 
           cp out/arch/arm64/boot/Image.gz out/anykernel/Image.gz
           cp scripts/synthink/select_beryllium_dtb.sh out/anykernel/tools/
+          cp scripts/synthink/restore_stock_boot.sh out/anykernel/tools/
           cp scripts/synthink/anykernel.sh out/anykernel/anykernel.sh
           chmod 0755 out/anykernel/anykernel.sh out/anykernel/tools/select_beryllium_dtb.sh
           git clone --filter=blob:none https://github.com/osm0sis/AnyKernel3.git out/anykernel-upstream
@@ -236,10 +237,12 @@ jobs:
           # Re-apply project payload after copying the pinned AnyKernel3 framework.
           cp out/arch/arm64/boot/Image.gz out/anykernel/Image.gz
           cp scripts/synthink/select_beryllium_dtb.sh out/anykernel/tools/
+          cp scripts/synthink/restore_stock_boot.sh out/anykernel/tools/
           cp scripts/synthink/anykernel.sh out/anykernel/anykernel.sh
           chmod 0755 out/anykernel/anykernel.sh out/anykernel/tools/select_beryllium_dtb.sh
           sh -n out/anykernel/anykernel.sh
           sh -n out/anykernel/tools/select_beryllium_dtb.sh
+          sh -n out/anykernel/tools/restore_stock_boot.sh
           {
             echo "device=POCO F1 / beryllium / SDM845"
             echo "kernel=6.18.70-SynThink"
@@ -255,13 +258,14 @@ jobs:
             echo "bootanimation_verified=false"
             echo "home_verified=false"
           } > out/anykernel/BUILD-REPORT.txt
-          (cd out/anykernel && sha256sum Image.gz dtbs/*.dtb anykernel.sh tools/select_beryllium_dtb.sh > SHA256SUMS)
+          (cd out/anykernel && sha256sum Image.gz dtbs/*.dtb anykernel.sh tools/select_beryllium_dtb.sh tools/restore_stock_boot.sh > SHA256SUMS)
           (cd out/anykernel && zip -qr ../SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip .)
           archive="out/SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip"
           test "$(unzip -Z1 "$archive" | grep -c "dtbs/.*[.]dtb")" -eq 5
           test "$(unzip -Z1 "$archive" | grep -c "Image[.]gz")" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c "anykernel[.]sh")" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c "tools/select_beryllium_dtb[.]sh")" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c "tools/restore_stock_boot[.]sh")" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c "META-INF/com/google/android/update-binary")" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c "tools/magiskboot")" -eq 1
           unzip -t "$archive"
