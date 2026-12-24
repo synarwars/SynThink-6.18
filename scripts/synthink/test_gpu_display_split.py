@@ -49,6 +49,7 @@ class GpuDisplaySplitTests(unittest.TestCase):
         self.assertIn("qcom,gmu = <&gmu>;", self.sdm845)
         self.assertIn("iommus = <&adreno_smmu 0>;", self.sdm845)
         self.assertIn("&gpu {\n\tstatus = \"okay\";", self.beryllium)
+        self.assertIn("qcom,chipid = <0x06030001>;", self.beryllium)
         self.assertIn("memory-region = <&gpu_mem>;", self.beryllium)
         self.assertIn('patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1";', self.installer)
 
