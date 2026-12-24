@@ -1083,3 +1083,6 @@ The earlier 2026-12-23 decision to keep KGSL disabled in production is supersede
 - [x] Boot/AVB source and image-inspector audit #65 passed on commit `4036528ecabe90cb21b29b368f6d8bcb62301b7d`; the new AnyKernel image-order regression is included in its source test run. This is source/image inspection evidence, not a physical boot or boot-to-HOME result.
 
 - [x] ArrowOS `vbmeta.img` inspected separately: AVB0 header v1.0, 4096 bytes, algorithm type 2, flags field `3`. The recovery installer does not write the vbmeta partition; no vbmeta change is needed for this supplied image.
+
+- [x] Final preboot source readiness gate #217 passed on commit `73d799655956d181b6592f9fa8bd7b04580480ee`; this includes the KGSL production configuration, single-owner installer guard and Image.gz/Image.gz-dtb ordering regression.
+- [ ] Build #259 and KGSL link-check #14 are the active build validations for this revision.
