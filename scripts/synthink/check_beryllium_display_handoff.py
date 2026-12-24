@@ -21,10 +21,18 @@ def main() -> int:
 
     rm = init.find("dpu_rm_init(")
     stop = init.find("intf->ops.enable_timing(intf, 0)")
-    line_read = init.find("intf->ops.get_line_count(intf)")
+    line_reads = []
+    cursor = 0
+    while True:
+        cursor = init.find("intf->ops.get_line_count(intf)", cursor)
+        if cursor < 0:
+            break
+        line_reads.append(cursor)
+        cursor += 1
     mmu = init.find("_dpu_kms_mmu_init(dpu_kms)")
-    require(rm >= 0 and stop > rm and line_read > stop and mmu > line_read,
-            "resource/INTF creation and scanout quiescence must precede display IOMMU attach")
+    require(rm >= 0 and len(line_reads) >= 2 and
+            rm < line_reads[0] < stop < line_reads[1] < mmu,
+            "resource/INTF creation, active-line proof, scanout stop and drain must precede display IOMMU attach")
     require("stable_samples >= 5" in init and "elapsed < 100" in init and "msleep(1)" in init,
             "SDM845 DPU v4 line counter must remain stable for five samples within 100 ms")
     helper = init[rm:mmu]
