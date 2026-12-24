@@ -695,3 +695,11 @@ The installer model must select one matching FDT at recovery time. The archive h
 - [ ] DTBO inspector and page-alignment regression tests are in boot audit runs #60/#61; results pending.
 - [ ] Integrated kernel + five-DTB build #92 / run `51528401400` is still compiling. Its source tests and final kernel configuration steps have passed; the kernel+DTB build step has not yet completed.
 - [ ] After #92 succeeds, its dependent single-ZIP integrity audit and five-board stock identity audit must both pass before the bundle is considered CI-accepted.
+
+
+## 2026-12-24 — DTBO structural audit regression passed
+
+- [x] Added `tools/inspect_android_dtbo.py`: validates Android DT table magic/header, entry-table bounds, page alignment, embedded FDT magic/totalsize and overlapping entry ranges.
+- [x] Added fixture tests for valid multi-entry DTBO, bad table magic, bad FDT magic, overlapping entries and truncated headers.
+- [x] Boot/AVB audit #61 / run `51529367713` passed the source and DTBO inspector regression suite.
+- [ ] The run had no `device-evidence/boot-stock.img`, `vbmeta-stock.img`, or `dtbo-stock.img` files, so actual stock boot/vbmeta/DTBO bytes remain uninspected. The audit workflow is now triggered when those files are added under `device-evidence/`.
