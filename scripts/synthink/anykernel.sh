@@ -35,7 +35,7 @@ PARTITION_BYTES="$(blockdev --getsize64 "$BLOCK" 2>/dev/null)" || abort "Cannot 
 [ "$PARTITION_BYTES" -eq 67108864 ] || abort "Unexpected boot partition size: $PARTITION_BYTES bytes; expected 67108864. Refusing to flash.";
 command -v sha256sum >/dev/null 2>&1 || abort "sha256sum is required to verify the rollback image; no partition was changed.";
 ui_print "Saving exact pre-install boot partition...";
-dd if="$BLOCK" of="$BACKUP" bs=1048576 2>/dev/null || abort "Boot backup failed; refusing to flash.";
+dd if="$BLOCK" of="$BACKUP" bs=1048576 count="$((PARTITION_BYTES / 1048576))" 2>/dev/null || abort "Boot backup failed; refusing to flash.";
 BACKUP_BYTES=$(wc -c < "$BACKUP" | tr -d ' ');
 [ "$BACKUP_BYTES" -eq "$PARTITION_BYTES" ] || abort "Boot snapshot size $BACKUP_BYTES does not match boot partition size $PARTITION_BYTES. Refusing to flash.";
 sync;
