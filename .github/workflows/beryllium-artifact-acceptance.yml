@@ -79,6 +79,13 @@ jobs:
               if "xiaomi,beryllium-tianma" not in root_compat:
                   raise SystemExit(f"{dtb.name}: wrong board/panel compatible")
               compatibles = set()
+              nodes = {}
+              node_props = {}
+              def hasprop(node, name):
+                  try:
+                      return name in subprocess.check_output(["fdtget", "-p", str(dtb), node], text=True).split()
+                  except subprocess.CalledProcessError:
+                      return False
               def walk(node="/"):
                   try:
                       children = subprocess.check_output(["fdtget", "-l", str(dtb), node], text=True).splitlines()
@@ -87,11 +94,47 @@ jobs:
                   for child in children:
                       path = (node.rstrip("/") + "/" + child) or "/"
                       try:
-                          compatibles.update(prop(dtb, path, "compatible").split())
+                          compatible = set(prop(dtb, path, "compatible").split())
+                          compatibles.update(compatible)
+                          nodes[path] = compatible
                       except subprocess.CalledProcessError:
                           pass
+                      try:
+                          node_props[path] = set(subprocess.check_output(
+                              ["fdtget", "-p", str(dtb), path], text=True).split())
+                      except subprocess.CalledProcessError:
+                          node_props[path] = set()
                       walk(path)
               walk()
+              expected_gcc = "qcom,gcc-sdm845-v2" if dtb.name == "beryllium-p0-v2-tianma.dtb" else "qcom,gcc-sdm845-v2.1"
+              gcc_nodes = [p for p, values in nodes.items() if expected_gcc in values]
+              if len(gcc_nodes) != 1 or "qcom,gcc-sdm845" not in nodes[gcc_nodes[0]]:
+                  raise SystemExit(f"{dtb.name}: missing or invalid {expected_gcc} GCC binding")
+              smmu = "/soc@0/iommu@15000000"
+              if dtb.name == "beryllium-p0-v2-tianma.dtb":
+                  if not hasprop(smmu, "qcom,no-asid-retention"):
+                      raise SystemExit(f"{dtb.name}: missing P0 v2 SMMU retention workaround")
+              elif hasprop(smmu, "qcom,no-asid-retention"):
+                  raise SystemExit(f"{dtb.name}: P0 v2 SMMU workaround leaked into another board")
+              gpio31_states = []
+              gpio32_high = False
+              gpio32_low = False
+              for node, props in node_props.items():
+                  if "pins" not in props:
+                      continue
+                  try:
+                      pins = prop(dtb, node, "pins")
+                  except subprocess.CalledProcessError:
+                      continue
+                  if "gpio31" in pins and "input-enable" in props:
+                      gpio31_states.append(node)
+                  if "gpio32" in pins:
+                      gpio32_high |= "output-high" in props
+                      gpio32_low |= "output-low" in props
+              if len(gpio31_states) < 2:
+                  raise SystemExit(f"{dtb.name}: active/sleep GPIO31 input-enable states missing")
+              if not gpio32_high or not gpio32_low:
+                  raise SystemExit(f"{dtb.name}: GPIO32 reset active/sleep output states missing")
               required = {"tianma,fhd-video", "novatek,nt36672a-ts"}
               if not required.issubset(compatibles):
                   raise SystemExit(f"{dtb.name}: missing panel/touch binding {sorted(required-compatibles)}")
