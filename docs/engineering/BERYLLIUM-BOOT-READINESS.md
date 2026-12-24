@@ -590,3 +590,19 @@ Pinned reference roots:
 2. Compare the common Beryllium DTS against a trusted Beryllium vendor tree for PMIC rails, GPIO/pinctrl, UFS reset/supplies, DSI panel power/reset/timings, touchscreen IRQ/reset, WLAN/BT, audio, USB and reserved-memory.
 3. Reconcile the board/MSM tuples against the stock device-tree bytes and the bootloader's multi-DT selection rules. A numeric tuple that merely compiles is not acceptance.
 4. Verify boot header, ramdisk, cmdline, AVB/vbmeta and DTB placement against the user's actual Arrow 13.1 boot image before any flashable artifact is considered.
+
+
+## 2026-12-24 — Vendor board-port comparison and panel/touch source gate
+
+- [x] Retrieved and compared the five vendor board roots from `Kaiyaa77Ar/kernel_419_xiaomi_beryllium` at pinned commit `1caca3f39a192faeb5c4db761e21cfc6dabeaf2a`.
+- [x] Confirmed vendor board roots: P0 v2 includes `sdm845-v2.dtsi`; P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1 include `sdm845-v2.1.dtsi`. P1/P2/MP pinctrl and board overlays form an inheritance chain from P0 rather than five unrelated hardware trees.
+- [x] Compared the silicon-revision overlays with Linux 6.18 driver match tables. Mainline 6.18 recognizes `qcom,gcc-sdm845` and `qcom,sdm845-pinctrl`; it does not recognize downstream-only `qcom,gcc-sdm845-v2/v2.1` or `qcom,sdm845-pinctrl-v2`. Those vendor compatible strings were deliberately not copied into the mainline DTS because doing so would leave the clock/pinctrl devices without a matching driver.
+- [x] Confirmed the PDC range table in mainline `sdm845.dtsi` already matches the vendor v2 overlay. The v2.1 SPMI workaround deletion and SMMU no-ASID-retention deletion target properties not present in the current mainline DTS; they are not blindly transplanted.
+- [x] Confirmed the vendor Tianma panel definition uses 1080x2246 at 60 Hz with HFP/HBP/HSW 40/44/20 and VFP/VBP/VSW 15/8/2. The Linux 6.18 NT36672A panel driver has the same active resolution and porch values, 4 DSI lanes, and 161331 kHz mode clock.
+- [x] Confirmed the panel driver acquires vddio/vddpos/vddneg, reset GPIO6 and WLED backlight. The shared Beryllium DTS maps those to 1.8V L14, LAB, IBB, TLMM GPIO6 and PMI8998 WLED.
+- [x] Confirmed the NVT touchscreen driver matches `novatek,nt36672a-ts`; all five Tianma board DTS roots use I2C14 address 0x01, TLMM GPIO31 rising-edge IRQ, GPIO32 reset, 1.8V IOVCC, LAB VCC and 1080x2246 dimensions. The shared TLMM states cover active and sleep for GPIO31/32.
+- [x] Added `scripts/synthink/check_beryllium_panel_port.py` and wired it into the five-DTB build source gate. It fails if the Tianma mode, supply/reset bindings, touch compatible, or any of the five board roots drift from the verified source contract.
+- [ ] New bundle build run #67 / `51523089567` is in progress. The prior attempt #64 / `51522625207` failed at checkout because the GitHub expression braces in the workflow were malformed; this was fixed in commit `19d0eb7cc3b62255cc74c01ccdd7ae474b464415`. Do not count #64 as a build result.
+- [ ] The five-board DTBs still require full compiled-FDT property validation and comparison against stock bootloader selection behavior. Source-level checks are not electrical or runtime proof.
+- [ ] The downstream v2/v2.1 overlays contain additional camera, fingerprint, audio, charger and peripheral data. The current mainline common DTS ports the boot-critical UFS, PMIC, DSI, NVT touch, USB, UART/BT, audio and reserved-memory paths; non-boot-critical peripheral parity still needs a node-by-node audit before calling the entire vendor overlay port complete.
+- [ ] No flashable package and no physical boot claim. Splash, bootanimation and HOME remain unverified.
