@@ -75,7 +75,8 @@ def verify(production: Path, experiment: Path) -> dict:
     if not rollback.is_file():
         raise ValueError("previous-boot recovery restore tool is missing")
     rollback_source = rollback.read_text(encoding="utf-8")
-    for fragment in ("blockdev --getsize64", "sha256sum -c", "dd if=", "cmp -s",
+    for fragment in ("blockdev --getsize64", "sha256sum -c", 'MAGIC="$(dd if="$BACKUP"',
+                     '"ANDROID!"', "dd if=", "cmp -s",
                      "not necessarily the ROM factory-stock image"):
         if fragment not in rollback_source:
             raise ValueError(f"previous-boot restore tool is missing safety check: {fragment}")
