@@ -2,13 +2,6 @@ name: Beryllium five-board DTB compile audit
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dts"
-      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi"
-      - "arch/arm64/boot/dts/qcom/Makefile"
-      - ".github/workflows/beryllium-five-board-dtbs.yml"
 
 permissions:
   contents: read
