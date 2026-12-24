@@ -37,36 +37,55 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
-          name: SynThink-6.18.70-Beryllium-AnyKernel3-TEST
+          name: SynThink-6.18.70-Beryllium-Chimera-Layout-TEST-ZIPs
           path: incoming
+
+      - name: Extract the appended DTB from each board-specific Chimera ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/dtb-candidates out/dtb-identity
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess, zlib
+          expected = ("p0-v2","p0-v2.1","p1-v2.1","p2-v2.1","mp-v2.1")
+          archives = list(Path("incoming").glob("*.zip"))
+          if len(archives) != 5:
+              raise SystemExit(f"Expected five Chimera ZIPs, found {len(archives)}")
+          for variant in expected:
+              found = [p for p in archives if f"-{variant}-Tianma-" in p.name]
+              if len(found) != 1:
+                  raise SystemExit(f"Missing/duplicate {variant} ZIP")
+              archive = found[0]
+              names = subprocess.check_output(["unzip","-Z1",str(archive)],text=True).splitlines()
+              if names.count("Image.gz-dtb") != 1 or "Image.gz" in names or any(n.startswith("dtbs/") for n in names):
+                  raise SystemExit(f"{archive.name}: not Chimera single-image layout")
+              payload = subprocess.check_output(["unzip","-p",str(archive),"Image.gz-dtb"])
+              dec = zlib.decompressobj(31)
+              dec.decompress(payload)
+              dtb = dec.unused_data
+              if len(dtb) < 40 or dtb[:4] != b"\\xd0\\x0d\\xfe\\xed":
+                  raise SystemExit(f"{archive.name}: appended FDT is missing")
+              Path(f"out/dtb-candidates/{variant}.dtb").write_bytes(dtb)
+          PY
 
       - name: Compare all five compiled board DTBs to pinned vendor identities
         shell: bash
         run: |
           set -euo pipefail
-          archive="incoming/SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip"
-          test -s "$archive"
-          mkdir -p extracted out/dtb-identity
-          unzip -q "$archive" -d extracted
-          dtbdir="extracted/dtbs"
-          test "$(find "$dtbdir" -maxdepth 1 -type f -name '*.dtb' | wc -l)" -eq 5
-
           declare -A variants=(
-            [beryllium-p0-v2-tianma.dtb]=p0-v2
-            [beryllium-p0-v2.1-tianma.dtb]=p0-v2.1
-            [beryllium-p1-v2.1-tianma.dtb]=p1-v2.1
-            [beryllium-p2-v2.1-tianma.dtb]=p2-v2.1
-            [beryllium-mp-v2.1-tianma.dtb]=mp-v2.1
+            [p0-v2]=p0-v2
+            [p0-v2.1]=p0-v2.1
+            [p1-v2.1]=p1-v2.1
+            [p2-v2.1]=p2-v2.1
+            [mp-v2.1]=mp-v2.1
           )
-          for file in "${!variants[@]}"; do
-            candidate="$dtbdir/$file"
-            test -s "$candidate"
-            variant="${variants[$file]}"
+          for variant in "${!variants[@]}"; do
             python3 scripts/synthink/audit_beryllium_dtb_identity.py \
               --reference-boot device-evidence/boot-known-good.img \
               --reference-manifest device-evidence/stock-boot-chain-manifest.json \
               --variant "$variant" \
-              --candidate-dtb "$candidate" \
+              --candidate-dtb "out/dtb-candidates/$variant.dtb" \
               --output "out/dtb-identity/$variant.json"
           done
 
@@ -83,9 +102,9 @@ jobs:
               "variants": reports,
               "flash_approval": False,
               "physical_boot_verified": False,
-              "note": "Root board/MSM selector identity only; this is not a hardware-resource, bootloader selection, AVB, or physical boot test."
+              "note": "Root board/MSM selector identity only; not a hardware-resource, bootloader selection, AVB, or physical boot test."
           }
-          (root / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+          (root / "summary.json").write_text(json.dumps(summary, indent=2) + "\\n")
           print(json.dumps(summary, indent=2))
           if not passed:
               raise SystemExit(1)
