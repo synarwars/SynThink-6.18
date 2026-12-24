@@ -32,11 +32,12 @@ DT_ROOT=/proc/device-tree;
 BACKUP_DIR=/sdcard/SynThink-backups;
 [ -d /sdcard ] && [ -w /sdcard ] || abort "Internal storage is not mounted/writable. Mount /data in recovery and retry; no partition was changed.";
 mkdir -p "$BACKUP_DIR" || abort "Cannot create boot backup directory.";
-BACKUP="$BACKUP_DIR/boot-stock-before-SynThink-6.18.70.img";
+STAMP="$(date +%Y%m%d-%H%M%S)"
+BACKUP="$BACKUP_DIR/boot-stock-before-SynThink-6.18.70-$STAMP.img";
 ui_print "Backing up current boot partition...";
 dd if="$BLOCK" of="$BACKUP" bs=1048576 2>/dev/null || abort "Boot backup failed; refusing to flash.";
 BACKUP_BYTES=$(wc -c < "$BACKUP" | tr -d ' ');
-[ "$BACKUP_BYTES" -ge 16777216 ] || abort "Boot backup is unexpectedly small ($BACKUP_BYTES bytes); refusing to flash.";
+[ "$BACKUP_BYTES" -eq 67108864 ] || abort "Boot backup must be exactly 67108864 bytes; got $BACKUP_BYTES. Refusing to flash.";
 sync;
 if command -v sha256sum >/dev/null 2>&1; then
   sha256sum "$BACKUP" > "$BACKUP.sha256" || abort "Cannot checksum boot backup.";
