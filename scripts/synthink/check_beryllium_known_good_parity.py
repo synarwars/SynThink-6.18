@@ -97,7 +97,7 @@ def main() -> None:
         ".hdisplay": 1080,
         ".vdisplay": 2246,
     }.items():
-        require(re.search(rf"{re.escape(prop)}\\s*=\\s*{value}\\s*,", panel) is not None,
+        require(re.search(rf"{re.escape(prop)}\s*=\s*{value}\s*,", panel) is not None,
                 f"Linux 6.18 panel driver does not preserve {prop}={value}")
 
     # Verify each DRM mode total and porch against the downstream display timing.
@@ -110,7 +110,7 @@ def main() -> None:
         "vtotal": "2246 + 15 + 2 + 8",
     }
     for field, expression in mode_expressions.items():
-        require(re.search(rf"\\.{field}\\s*=\\s*{re.escape(expression)}\\s*,", panel) is not None,
+        require(re.search(rf"\.{field}\s*=\s*{re.escape(expression)}\s*,", panel) is not None,
                 f"Linux 6.18 panel mode {field} does not match 5.4 reference ({expression})")
 
     
