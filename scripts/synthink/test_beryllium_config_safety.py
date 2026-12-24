@@ -23,7 +23,7 @@ class BerylliumConfigSafetyTests(unittest.TestCase):
         self.assertIn("msm.skip_gpu=1", report["production_kgsl"])
 
     def test_rejects_missing_kgsl_in_production(self):
-        production = PRODUCTION.read_text().replace("CONFIG_QCOM_KGSL=y\\n", "")
+        production = PRODUCTION.read_text().replace("CONFIG_QCOM_KGSL=y\n", "")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "production.config"
             path.write_text(production)
