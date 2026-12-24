@@ -934,3 +934,16 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [ ] Integrated Linux 6.18 kernel + five-DTB build and the two-tree SynThink 5.4 parity workflow are pending on the latest source commit.
 - [ ] Display blank/unblank integration for double-tap-to-wake is not yet proven by Linux 6.18 runtime evidence. The standard system-suspend gesture path is source-checked, but this is not equivalent to verifying Android screen-off DT2W.
 - [ ] Physical validation remains mandatory: POCO splash must progress to Android bootanimation, then `sys.boot_completed=1`, SurfaceFlinger running and the resolved HOME launcher. No physical 6.18 boot is claimed.
+
+
+## 2026-12-24 — Corrected the dual-5.4 reference interpretation
+
+- [x] The mandatory reference CI now checks **both** boot-confirmed projects: SynThinkV1-5.4 pinned at `e285e4b589401c5d6ca399184e12fa0a0d83b6d0`, and SynThink-5.4 `source-5.4.302` with verified SHA-256 `38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9`. SynThink-5.10 remains supplementary only.
+- [x] The source comparison completed its inventory stage successfully: both 5.4 trees contain all five Beryllium board roots, and their Tianma panel DTS files have the same SHA-256 `96df3a7139da1a155b9d03f4c6da54b179dd7ee5f0c4bd3e1d3bb3a8f81f61d2`.
+- [x] The two 5.4 projects do **not** use identical NVT OF strings. SynThinkV1's Beryllium node uses `novatek,NVT-ts_mi845` with its `nt36xxx_los` driver; SynThink-5.4's node uses `novatek,NVT-ts` with its matching `nt36xxx` driver. Both use hardware I2C `0x62`, firmware/bootloader I2C `0x01`, the same GPIO31 IRQ/GPIO32 reset and VDDIO/LAB/IBB hardware. Linux 6.18 deliberately ports the SynThinkV1 `_mi845` binding/driver; the parity test now checks each reference against its own matching driver instead of forcing one compatible string onto both.
+- [x] The 5.4 Tianma command tables contain 288 two-byte packets. Linux 6.18 sends the standard sleep-out/display-on DCS writes separately and has 286 vendor packets. The earlier report's false mismatch was caused by parsing `0x1` as absent; the parser now accepts one- or two-digit hexadecimal bytes. No panel command was changed to mask that parser error.
+- [x] Preboot source gate #167 / run `51534161715` passed all 108 unit tests, production/experiment config boundary checks, BakaSU hook checks, touchscreen sequencing and evidence-collector syntax checks.
+- [x] The strict dual-reference check was corrected after run #52 exposed the NVT binding difference; the current workflow tests each 5.4 driver's actual OF match and the 6.18 selected port.
+- [ ] Latest dual-5.4 cross-reference run #62 / `51534647152` is in progress. Earlier runs were cancelled by newer main commits; run #52 failed on the now-corrected assumption that both references shared the same NVT compatible.
+- [ ] Latest integrated kernel/five-DTB build #213 / `51534674838` is pending; no successful kernel/DTB build or accepted bundle is claimed yet.
+- [ ] Physical boot-to-home remains unverified. The bundle is still non-flashable until the stock boot/DTBO/vbmeta chain is captured and reconciled; Android bootanimation and HOME must then be proven on the POCO F1 itself.
