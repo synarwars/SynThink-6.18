@@ -11,6 +11,7 @@ on:
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*"
       - "drivers/input/touchscreen/novatek-nvt-ts.c"
       - "drivers/input/touchscreen/nt36xxx_beryllium/**"
+      - "drivers/input/touchscreen/nt36xxx_beryllium/**"
       - "drivers/input/touchscreen/Kconfig"
       - "drivers/input/touchscreen/Makefile"
       - "drivers/gpu/drm/msm/**"
