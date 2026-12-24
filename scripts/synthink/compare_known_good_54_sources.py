@@ -135,7 +135,7 @@ def main() -> int:
     }
     target_present = sum(item["present"] for item in target_files.values())
     report = {
-        "result": "PASS" if all(tree["board_file_count"] >= 1 for tree in trees[:2]) and target_present == len(target_files) else "BLOCKED_REFERENCE_FILES_MISSING",
+        "result": "PASS" if all(tree["board_file_count"] == len(BOARD_FILES) for tree in trees[:2]) and target_present == len(target_files) else "BLOCKED_REFERENCE_FILES_MISSING",
         "target_linux_6_18_files": target_files,
         "purpose": "Cross-reference boot-confirmed 5.4 device ports; do not blindly copy downstream APIs into Linux 6.18.",
         "device": "Xiaomi POCO F1 Beryllium / SDM845",
