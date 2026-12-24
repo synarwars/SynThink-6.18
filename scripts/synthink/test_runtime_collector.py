@@ -91,7 +91,7 @@ esac
                 sorted(p.name for p in output.iterdir() if p.is_file()),
                 sorted([
                     "getprop.txt", "uname.txt", "activity.txt", "home-resolver.txt",
-                    "surfaceflinger.txt", "logcat.txt", "dmesg.txt", "input-devices.txt",
+                    "surfaceflinger.txt", "display-stack.txt", "logcat.txt", "dmesg.txt", "input-devices.txt",
                     "kernel-cmdline.txt", "gpu.txt",
                 ]),
             )
