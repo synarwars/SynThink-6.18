@@ -217,7 +217,7 @@ jobs:
           prop(gpu, "reg")
           if prop(gpu, "reg-names", "s") != ["kgsl_3d0_reg_memory", "cx_mem"]:
               raise SystemExit(f"{dtb}: Adreno 630.2 register windows do not match SDM845")
-          for key in ("iommus", "operating-points-v2", "qcom,gmu", "memory-region"):
+          for key in ("iommus", "operating-points-v2", "qcom,gmu"):
               prop(gpu, key)
           gmu_nodes = [p for p, c in nodes.items() if "qcom,adreno-gmu-630.2" in c]
           if len(gmu_nodes) != 1:
@@ -227,7 +227,11 @@ jobs:
           prop(gmu, "interrupts")
           prop(gmu, "clocks")
           prop(gmu, "power-domains")
-          print(f"PASS: {dtb}: Adreno 630.2 GPU/GMU, IOMMU, OPP and reserved-memory bindings")
+          zap_nodes = [p for p in nodes if p.startswith(gpu + "/") and p.endswith("/zap-shader")]
+          if len(zap_nodes) != 1:
+              raise SystemExit(f"{dtb}: expected exactly one KGSL ZAP shader reserved-memory node")
+          prop(zap_nodes[0], "memory-region")
+          print(f"PASS: {dtb}: Adreno 630.2 GPU/GMU, IOMMU, OPP and ZAP reserved-memory bindings")
           required = {"tianma,fhd-video", "novatek,NVT-ts_mi845", "novatek,NVT-ts"}
           if not required.issubset(found):
               raise SystemExit(f"{dtb}: missing {sorted(required-found)}")
