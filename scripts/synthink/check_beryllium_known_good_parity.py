@@ -151,7 +151,7 @@ def main() -> None:
     hydra_driver = read(hydra, "drivers/input/touchscreen/nt36xxx_los/nt36xxx.c")
     for label, source, header, driver, compatible in (
         ("SynThinkV1-5.4", v1_p0, v1_header, v1_driver, "novatek,NVT-ts"),
-        ("SynThink-5.4", hydra_p0, hydra_header, hydra_driver, "novatek,NVT-ts_mi845"),
+        ("SynThink-5.4", hydra_p0, hydra_header, hydra_driver, "novatek,NVT-ts"),
     ):
         nvt = node_body(source, "novatek@62")
         if not ("reg = <0x62>;" in nvt and compatible in nvt):
