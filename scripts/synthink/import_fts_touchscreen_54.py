@@ -106,22 +106,22 @@ def apply_optional_avdd(core: str) -> str:
 
 def convert_proc_ops_text(text: str, label: str) -> str:
     pattern = re.compile(
-        r"(?P<head>static\\s+const\\s+)struct file_operations"
-        r"(?P<name>\\s+\\w+\\s*=\\s*\\{)(?P<body>.*?)\\n(?P<close>\\};)",
+        r"(?P<head>static\s+const\s+)struct file_operations"
+        r"(?P<name>\s+\w+\s*=\s*\{)(?P<body>.*?)\n(?P<close>\};)",
         re.S,
     )
 
     def convert(match: re.Match[str]) -> str:
         body = match.group("body")
-        body = body.replace("\\t.owner = THIS_MODULE,\\n", "")
+        body = body.replace("\t.owner = THIS_MODULE,\n", "")
         for old, new in (
-            ("\\t.read =", "\\t.proc_read ="),
-            ("\\t.write =", "\\t.proc_write ="),
-            ("\\t.open =", "\\t.proc_open ="),
-            ("\\t.release =", "\\t.proc_release ="),
+            ("\t.read =", "\t.proc_read ="),
+            ("\t.write =", "\t.proc_write ="),
+            ("\t.open =", "\t.proc_open ="),
+            ("\t.release =", "\t.proc_release ="),
         ):
             body = body.replace(old, new)
-        return match.group("head") + "struct proc_ops" + match.group("name") + body + "\\n" + match.group("close")
+        return match.group("head") + "struct proc_ops" + match.group("name") + body + "\n" + match.group("close")
 
     converted, count = pattern.subn(convert, text)
     if count == 0 and "struct file_operations" in text:
