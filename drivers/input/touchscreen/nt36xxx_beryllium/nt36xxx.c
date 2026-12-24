@@ -2236,7 +2236,7 @@ static int32_t nvt_ts_resume(struct device *dev)
 	if (ts->gesture_regulators_enabled) {
 		ret = nvt_enable_reg(ts, false);
 		if (ret)
-			NVT_ERR("Failed to release gesture regulator references: %d\\n", ret);
+			NVT_ERR("Failed to release gesture regulator references: %d\n", ret);
 		else
 			ts->gesture_regulators_enabled = false;
 	}
