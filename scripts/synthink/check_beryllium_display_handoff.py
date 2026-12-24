@@ -27,7 +27,7 @@ def main() -> int:
             "resource/INTF creation and scanout quiescence must precede display IOMMU attach")
     require("stable_samples >= 5" in init and "elapsed < 100" in init and "msleep(1)" in init,
             "SDM845 DPU v4 line counter must remain stable for five samples within 100 ms")
-    helper = init[stop:mmu]
+    helper = init[rm:mmu]
     first_status = helper.find("intf->ops.get_status")
     disable = helper.find("intf->ops.enable_timing(intf, 0)")
     poll_start = helper.find("for (elapsed = 0;")
