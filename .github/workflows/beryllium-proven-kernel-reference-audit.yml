@@ -1,0 +1,115 @@
+name: Beryllium proven SynThink 5.4 reference audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/synthink/compare_proven_boot_references.py"
+      - ".github/workflows/beryllium-proven-kernel-reference-audit.yml"
+      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dts"
+      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi"
+      - "drivers/gpu/drm/panel/panel-novatek-nt36672a.c"
+      - "drivers/input/touchscreen/novatek-nvt-ts.c"
+      - "arch/arm64/configs/synthink_beryllium.config"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beryllium-proven-54-reference-audit
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout SynThink 6.18 main
+        uses: actions/checkout@v4
+
+      - name: Install comparison tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y git python3 unzip
+
+      - name: Fetch pinned SynThinkV1 5.4 boot-baseline source
+        env:
+          V1_COMMIT: 6730a4b90cacd2f48ca1a10ec56b0d754b4f6404
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/synthinkv1"
+          git -C "$RUNNER_TEMP/synthinkv1" init
+          git -C "$RUNNER_TEMP/synthinkv1" remote add origin https://github.com/synarwars/SynThinkV1-5.4.git
+          git -C "$RUNNER_TEMP/synthinkv1" fetch --depth=1 origin "$V1_COMMIT"
+          git -C "$RUNNER_TEMP/synthinkv1" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/synthinkv1" rev-parse HEAD)" = "$V1_COMMIT"
+          echo "V1_ROOT=$RUNNER_TEMP/synthinkv1" >> "$GITHUB_ENV"
+          git -C "$RUNNER_TEMP/synthinkv1" log -1 --format=fuller
+
+      - name: Fetch and verify SynThink 5.4.302 source archive
+        env:
+          SOURCE_SHA256: 38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/synthink54"
+          curl --fail --location --retry 5 --retry-all-errors \
+            https://github.com/synarwars/SynThink-5.4/releases/download/source-5.4.302/SynThink-5.4-source.zip \
+            -o "$RUNNER_TEMP/synthink54/source.zip"
+          echo "$SOURCE_SHA256  $RUNNER_TEMP/synthink54/source.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/synthink54/source.zip" -d "$RUNNER_TEMP/synthink54"
+          ROOT="$RUNNER_TEMP/synthink54/beryllium_kernel_sdm845-rebase-exp"
+          test -f "$ROOT/Makefile"
+          test -f "$ROOT/arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi"
+          echo "SYNTHINK54_ROOT=$ROOT" >> "$GITHUB_ENV"
+
+      - name: Generate side-by-side 5.4 to 6.18 source and semantic report
+        env:
+          V1_COMMIT: 6730a4b90cacd2f48ca1a10ec56b0d754b4f6404
+          SYNTHINK54_SOURCE_SHA256: 38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9
+          SYNTHINK54_RELEASE: source-5.4.302
+          SYNTHINK54_AUDIT_REF: a6cdae720afc06b73eb724049a653ca2c9c764ca
+          SYNTHINK510_SUPPLEMENTAL_REF: 1399b014dff6ea5325528c703aa3208aa43c3628
+        run: |
+          set -euo pipefail
+          mkdir -p out/beryllium-proven-reference-audit
+          python3 - <<'PY' > "$RUNNER_TEMP/reference-metadata.json"
+          import json, os
+          print(json.dumps({
+              "SynThinkV1-5.4": {
+                  "repository": "synarwars/SynThinkV1-5.4",
+                  "reference_commit": os.environ["V1_COMMIT"],
+                  "basis": "SYNTHINK_STATUS.md identifies 6730a4b as the owner-reported known-booting baseline; later CI #11 package is explicitly not device-verified."
+              },
+              "SynThink-5.4": {
+                  "repository": "synarwars/SynThink-5.4",
+                  "release": os.environ["SYNTHINK54_RELEASE"],
+                  "source_archive_sha256": os.environ["SYNTHINK54_SOURCE_SHA256"],
+                  "audit_ref": os.environ["SYNTHINK54_AUDIT_REF"],
+                  "basis": "Audit records owner-confirmed earlier 5.4 boot on the Linux 4.9 ROM; exact successful build/artifact is not identified. CI #237 compile/package passed but was runtime-rejected."
+              },
+              "SynThink-5.10": {
+                  "repository": "synarwars/SynThink-5.10",
+                  "supplemental_ref": os.environ["SYNTHINK510_SUPPLEMENTAL_REF"],
+                  "basis": "Supplemental prior port/reference only; not a replacement for the two 5.4 references."
+              }
+          }, indent=2))
+          PY
+          python3 scripts/synthink/compare_proven_boot_references.py \
+            --current "$GITHUB_WORKSPACE" \
+            --synthinkv1 "$V1_ROOT" \
+            --synthink54 "$SYNTHINK54_ROOT" \
+            --metadata "$RUNNER_TEMP/reference-metadata.json" \
+            --output out/beryllium-proven-reference-audit/report.json \
+            | tee out/beryllium-proven-reference-audit/SUMMARY.txt
+          cp "$RUNNER_TEMP/reference-metadata.json" out/beryllium-proven-reference-audit/reference-metadata.json
+          sha256sum out/beryllium-proven-reference-audit/* | tee out/beryllium-proven-reference-audit/SHA256SUMS.txt
+
+      - name: Upload full reference comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: Beryllium-SynThink-5.4-Proven-Reference-Audit
+          path: out/beryllium-proven-reference-audit/
+          if-no-files-found: error
+          retention-days: 30
