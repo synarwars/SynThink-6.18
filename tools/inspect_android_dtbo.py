@@ -43,6 +43,8 @@ def inspect_dtbo(path: Path) -> dict:
         raise DtboError(f"entry_size={entry_size} is smaller than {ENTRY_SIZE}")
     if entries_offset < header_size:
         raise DtboError("DTBO entries overlap the table header")
+    if page_size and page_size & (page_size - 1):
+        raise DtboError(f"page_size={page_size} is not a power of two")
 
     entries_end = entries_offset + entry_count * entry_size
     if entries_end > total_size:
@@ -58,6 +60,8 @@ def inspect_dtbo(path: Path) -> dict:
             raise DtboError(f"entry {index}: dt_size={dt_size} is too small for an FDT")
         if dt_offset < entries_end or dt_offset + dt_size > total_size:
             raise DtboError(f"entry {index}: FDT range lies outside DTBO payload")
+        if page_size and dt_offset % page_size:
+            raise DtboError(f"entry {index}: FDT offset {dt_offset} is not page-aligned")
         if u32(data, dt_offset) != FDT_MAGIC:
             raise DtboError(f"entry {index}: embedded FDT magic is invalid")
         fdt_size = u32(data, dt_offset + 4)
