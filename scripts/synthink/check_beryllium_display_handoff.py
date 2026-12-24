@@ -78,6 +78,30 @@ def main() -> int:
     clk_core = (ROOT / "drivers/clk/clk.c").read_text()
     require("if (core->enable_count)" in clk_core and "if (core->flags & CLK_IS_CRITICAL)" in clk_core,
             "clock core critical enable/disable-unused semantics changed; re-audit MDP clock hold")
+    critical_init = clk_core.find("Enable CLK_IS_CRITICAL clocks")
+    critical_end = clk_core.find("clk_core_reparent_orphans_nolock();", critical_init)
+    require(critical_init >= 0 and critical_end > critical_init,
+            "cannot locate common-clock critical-clock registration path")
+    critical_block = clk_core[critical_init:critical_end]
+    require("clk_core_prepare(core)" in critical_block and "clk_core_enable_lock(core)" in critical_block,
+            "critical MDP RCG must acquire prepare/enable references, which also pin its selected parent")
+    enabled_start = clk_core.find("static bool clk_core_is_enabled(")
+    enabled_end = clk_core.find("\\n}", enabled_start)
+    enabled_fn = clk_core[enabled_start:enabled_end]
+    require("if (!core->ops->is_enabled)" in enabled_fn and "return core->enable_count;" in enabled_fn,
+            "no-is_enabled RCG must fall back to its critical software enable reference")
+    unused_start = clk_core.find("static void __init clk_disable_unused_subtree(")
+    unused_end = clk_core.find("static bool clk_ignore_unused", unused_start)
+    unused_fn = clk_core[unused_start:unused_end]
+    require(unused_fn.find("if (core->enable_count)") < unused_fn.find("if (clk_core_is_enabled(core))"),
+            "clk_disable_unused_subtree must preserve the critical RCG and its parent reference")
+    rcg_ops_start = rcg.find("const struct clk_ops clk_rcg2_shared_no_init_park_ops")
+    rcg_ops_end = rcg.find("};", rcg_ops_start)
+    require(rcg_ops_start >= 0 and rcg_ops_end > rcg_ops_start,
+            "cannot isolate no-init-park shared RCG operations")
+    rcg_ops = rcg[rcg_ops_start:rcg_ops_end]
+    require(".is_enabled" not in rcg_ops and ".disable_unused" not in rcg_ops,
+            "shared no-init-park RCG ops changed; re-audit critical software enable fallback")
 
     print("PASS: MDP root RCG keeps its bootloader rate and parent referenced through clk_disable_unused().")
     print("LIMIT: hardware clock/PLL/GDSC behavior still requires a physical Beryllium boot test.")
