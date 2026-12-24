@@ -58,7 +58,7 @@ jobs:
           root = Path(sys.argv[1])
           image = (root / "Image.gz").read_bytes()
           kernel = gzip.decompress(image)
-          if len(kernel) < 64 or kernel[0x38:0x3c] != b"ARM\\x64":
+          if len(kernel) < 64 or kernel[0x38:0x3c] != b"ARM\x64":
               raise SystemExit("Image.gz does not contain a valid ARM64 Image header")
           expected = {
               "beryllium-p0-v2-tianma.dtb": (60, 131072),
@@ -147,7 +147,7 @@ jobs:
           for item in ("flashable=true", "gpu=Qualcomm KGSL built-in", "msm.skip_gpu=1", "device_boot=not tested", "bootanimation_verified=false", "home_verified=false"):
               if item not in meta: raise SystemExit(f"BUILD-REPORT missing: {item}")
           report = {"result":"PASS","source_run":"${{ github.event.workflow_run.id }}","device":"POCO F1 / beryllium / SDM845","flashable_zip":True,"physical_boot_verified":False,"dtb_count":len(files),"dtbs":reports}
-          Path("recovery-zip-audit.json").write_text(json.dumps(report,indent=2)+"\\n")
+          Path("recovery-zip-audit.json").write_text(json.dumps(report,indent=2)+"\n")
           print(json.dumps(report,indent=2))
           PY
 
