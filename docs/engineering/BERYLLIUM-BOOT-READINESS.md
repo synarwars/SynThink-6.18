@@ -676,3 +676,12 @@ The installer model must select one matching FDT at recovery time. The archive h
 - [ ] This driver change has not compiled yet. Latest integrated build #92 / run `51528401400` is queued at source commit `778120f03b0c70088fcdab8bb08b9dd2d0fcdaaf`. Do not count cancelled runs #90/#91 as failures of the new driver port.
 - [ ] The downstream `qcom,enable-ahb-bus-workaround` property appears in the vendor SPMI DTS but no consumer was found in the pinned downstream `spmi-pmic-arb.c` or current Linux 6.18 driver. It is not copied as an inert flag. Keep it as an open source-evidence item, not a claimed port.
 - [ ] GCC v2/v2.1 compatible binding is now present, but the downstream-only voltage `rate_max[]` mutation cannot be transplanted directly because Linux 6.18 `struct clk_init_data` no longer has that field. QUPv3 frequency entries match the vendor v2 table; runtime clock-rate and CX-voltage behavior remain a device-test item.
+
+
+## 2026-12-24 — Read-only stock boot-chain capture prepared
+
+- [x] Added `tools/collect_stock_boot_chain_evidence.sh` for Android/Termux root shell. It reads the known Beryllium boot partition path `/dev/block/sde45` (or resolves a by-name boot link), optionally reads DTBO `/dev/block/sde37`, records raw board/MSM identity bytes, boot args, AVB state, fstab, partition links and SHA256, and creates a tar.gz archive.
+- [x] Collector is strictly read-only: it uses `dd if=...` to copy the source partitions and never opens a partition for writing. It has environment overrides for testing/alternate by-name paths.
+- [x] Added the collector to the preboot source gate for shell syntax validation; the gate also checks panel/touch source and SDM845 board-revision invariants.
+- [ ] The captured stock `boot.img`/DTBO bytes are still needed before any real repack comparison. Repository metadata alone is insufficient to preserve the exact Arrow ramdisk, boot header, cmdline and AVB relationship.
+- [ ] After a successful device boot test, use `scripts/synthink/collect_runtime_evidence.sh` and commit only the filtered evidence files under `device-evidence/runtime/` (do not upload unrelated user logs). The runtime acceptance workflow requires sys.boot_completed=1, SurfaceFlinger running, bootanimation stopped with completion log, resolved HOME equal to the resumed activity, active display and a touchscreen input node.
