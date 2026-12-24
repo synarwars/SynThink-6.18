@@ -127,7 +127,7 @@ def main() -> int:
                     prop(path,p,key)
                 if prop(path,p,"status","s") != ["okay"]:
                     raise SystemExit(f"{filename}: EBBG panel disabled")
-                if prop(path,t,"reg","x") != ["0x38"]:
+                if int(prop(path,t,"reg","x")[0],16) != 0x38:
                     raise SystemExit(f"{filename}: FT8719 I2C address must be 0x38")
                 for key in ("interrupts-extended","reset-gpios","iovcc-supply","vcc-supply","pinctrl-0","pinctrl-1","pinctrl-names","touchscreen-size-x","touchscreen-size-y"):
                     prop(path,t,key)
