@@ -22,7 +22,7 @@ BOARD_FILES = (
     "beryllium-mp-v2.1.dts",
 )
 CRITICAL_PATTERNS = {
-    "board_identity": r"qcom,(?:board-id|msm-id)\\s*=\\s*<[^>]+>",
+    "board_identity": r"qcom,(?:board-id|msm-id)\s*=\s*<[^>]+>",
     "panel_selection": r"(?:qcom,dsi-default-panel|display_panel|dsi_tianma_fhd_nt36672a_video)[^;]*",
     "panel_compatible": r"(?:tianma,fhd-video|novatek,nt36672a|novatek,nt36672a-ts)",
     "panel_dimensions": r"(?:panel-width|width|touchscreen-size-x)[^;]*|(?:panel-height|height|touchscreen-size-y)[^;]*",
@@ -69,7 +69,7 @@ def summarize_file(root: Path, filename: str) -> dict:
     for name, pattern in CRITICAL_PATTERNS.items():
         hits = re.findall(pattern, text, flags=re.IGNORECASE | re.MULTILINE)
         if hits:
-            extracted[name] = sorted({re.sub(r"\\s+", " ", hit.strip()) for hit in hits})[:80]
+            extracted[name] = sorted({re.sub(r"\s+", " ", hit.strip()) for hit in hits})[:80]
     return {
         "present": True,
         "path": str(path.relative_to(root)),
