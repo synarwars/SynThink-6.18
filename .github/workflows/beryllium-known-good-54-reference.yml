@@ -7,7 +7,9 @@ on:
     paths:
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium*"
       - "drivers/gpu/drm/panel/panel-novatek-nt36672a.c"
-      - "drivers/input/touchscreen/novatek-nvt-ts.c"
+      - "drivers/input/touchscreen/**"
+      - "drivers/gpu/drm/**"
+      - "techpack/display/**"
       - "scripts/synthink/compare_known_good_54_sources.py"
       - ".github/workflows/beryllium-known-good-54-reference.yml"
 
