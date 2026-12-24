@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: beryllium-five-dtb-${ github.ref }}
+  group: beryllium-five-dtb-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -44,7 +44,7 @@ jobs:
       - name: Checkout exact main revision
         uses: actions/checkout@v5
         with:
-          ref: ${ github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 1
           submodules: recursive
 
@@ -58,7 +58,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: /home/runner/.cache/synthink-llvm/llvm-23.1.8-x86_64.tar.xz
-          key: synthink-llvm-23.1.8-${ runner.os }}
+          key: synthink-llvm-23.1.8-${{ runner.os }}
 
       - name: Install pinned LLVM toolchain
         shell: bash
