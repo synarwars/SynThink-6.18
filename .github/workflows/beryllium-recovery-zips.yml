@@ -206,12 +206,22 @@ jobs:
             cp "$f" "out/synthink-bundle/dtbs/beryllium-$v-tianma.dtb"
           done
           cp out/arch/arm64/boot/Image.gz out/synthink-bundle/Image.gz
+          # Match the proven SynThink-5.4 Beryllium boot payload layout:
+          # one compressed kernel followed by all five raw FDTs in deterministic order.
+          cat out/synthink-bundle/Image.gz \
+            out/synthink-bundle/dtbs/beryllium-p0-v2-tianma.dtb \
+            out/synthink-bundle/dtbs/beryllium-p0-v2.1-tianma.dtb \
+            out/synthink-bundle/dtbs/beryllium-p1-v2.1-tianma.dtb \
+            out/synthink-bundle/dtbs/beryllium-p2-v2.1-tianma.dtb \
+            out/synthink-bundle/dtbs/beryllium-mp-v2.1-tianma.dtb \
+            > out/synthink-bundle/Image.gz-dtb
+          test -s out/synthink-bundle/Image.gz-dtb
           {
             echo "device=POCO F1 / beryllium / SDM845"
             echo "kernel=6.18.70-SynThink"
             echo "board_dtbs=5"
-            echo "dtb_selection=recovery qcom,board-id + qcom,msm-id selects exactly one matching raw FDT"
-            echo "kernel_payload=Image.gz concatenated with the selected single DTB at install time"
+            echo "dtb_selection=Qualcomm bootloader is expected to match board/MSM identity against the appended FDT set; physical selection still unverified"
+            echo "kernel_payload=Image.gz-dtb = Image.gz + all five raw FDTs in deterministic order (SynThink-5.4 reference layout)"
             echo "panel=Tianma FHD video"
             echo "touchscreen=Novatek NT36672A"
             echo "flashable=false"
@@ -221,9 +231,30 @@ jobs:
             echo "note=Build bundle only; not flashable. Selector is dry-run only and does not write boot partition."
           } > out/synthink-bundle/BUILD-REPORT.txt
           cp scripts/synthink/select_beryllium_dtb.sh out/synthink-bundle/tools/
-          (cd out/synthink-bundle && sha256sum Image.gz dtbs/*.dtb tools/select_beryllium_dtb.sh > SHA256SUMS)
+          (cd out/synthink-bundle && sha256sum Image.gz Image.gz-dtb dtbs/*.dtb tools/select_beryllium_dtb.sh > SHA256SUMS)
           (cd out && zip -qr SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip synthink-bundle)
-          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'dtbs/.*[.]dtb$')" -eq 5
+          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'dtbs/.*[.]dtb          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'tools/select_beryllium_dtb[.]sh$')" -eq 1
+          unzip -l out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
+
+      - name: Upload the single non-flashable five-DTB bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE
+          path: out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 5
+          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'synthink-bundle/Image[.]gz-dtb          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'tools/select_beryllium_dtb[.]sh$')" -eq 1
+          unzip -l out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
+
+      - name: Upload the single non-flashable five-DTB bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE
+          path: out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
           test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'tools/select_beryllium_dtb[.]sh$')" -eq 1
           unzip -l out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
 
