@@ -51,6 +51,17 @@ jobs:
           grep -q 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' "$root/anykernel.sh"
           grep -q '^block=/dev/block/bootdevice/by-name/boot;' "$root/anykernel.sh"
           grep -q '^is_slot_device=0;' "$root/anykernel.sh"
+          python3 - "$root/anykernel.sh" <<'PY'
+          import sys
+          s = open(sys.argv[1], encoding="utf-8").read()
+          positions = [
+              s.find("sh tools/select_beryllium_dtb.sh"),
+              s.find('mv "$AKHOME/Image.gz" "$AKHOME/tools/Image.gz.kernel-source"'),
+              s.find("write_boot;"),
+          ]
+          if min(positions) < 0 or positions != sorted(positions):
+              raise SystemExit("AnyKernel must select DTB, hide Image.gz source, then write Image.gz-dtb")
+          PY
           (cd "$root" && sha256sum -c SHA256SUMS)
           python3 - "$root" <<'PY'
           from pathlib import Path
