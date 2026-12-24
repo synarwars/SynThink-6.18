@@ -48,7 +48,6 @@ def main() -> int:
         "nvt_gpio_config(ts);",
         "i2c_check_functionality(client->adapter, I2C_FUNC_I2C)",
         "nvt_ts_check_chip_ver_trim();",
-        "nvt_enable_reg(ts, false);",
         "nvt_bootloader_reset();",
         "nvt_get_fw_info();",
         "input_register_device(ts->input_dev);",
@@ -67,6 +66,7 @@ def main() -> int:
     ], "nvt_ts_suspend")
     ordered(resume, [
         "disable_irq_wake(ts->client->irq);",
+        "nvt_enable_reg(ts, false);",
         "nvt_bootloader_reset();",
         "bTouchIsAwake = 1;",
     ], "nvt_ts_resume")
