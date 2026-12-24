@@ -14,7 +14,7 @@
 - NGK (`Pierre2324/NGK_android_kernel_xiaomi_sdm845`) and Chimera (`xMikkkaa/chimera_kernel_beryllium`) both list five Beryllium board DTBs under the E10 device family in `arch/arm64/boot/dts/qcom/Makefile`.
 - Their ARM64 build rule is `Image.gz-dtb: Image.gz $(DTB_OBJS)` with `cat` over the complete DTB object list. This is the reference mechanism: all board DTBs are appended to one kernel image; the Qualcomm boot chain selects the matching board/MSM identity.
 - SynThinkV1 5.4's AnyKernel3 script is deliberately simple: `dump_boot; write_boot;`. The package does not perform a runtime one-DTB selector.
-- Kaiyaa's reference repository was identified as `Kaiyaa77Ar/kernel_419_xiaomi_beryllium` (default branch `v1.0`); its exact build/package implementation remains to be cross-checked separately.
+- Kaiyaa (`Kaiyaa77Ar/kernel_419_xiaomi_beryllium`, branch `v1.0`) uses the same `Image.gz-dtb: Image.gz $(DTB_OBJS)` plus `cat` rule. All three references therefore confirm the five-DTB appended-image mechanism.
 
 ## Changes committed to main
 
