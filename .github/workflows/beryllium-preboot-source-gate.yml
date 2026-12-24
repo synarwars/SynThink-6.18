@@ -54,6 +54,7 @@ jobs:
           test -s .github/workflows/beryllium-runtime-boot-to-home.yml
           test -s scripts/synthink/verify_runtime_acceptance.py
           python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
+          python3 -m py_compile scripts/synthink/import_fts_touchscreen_54.py scripts/synthink/check_beryllium_fts_port.py
           python3 scripts/synthink/check_beryllium_nt36xxx_port.py
           python3 scripts/synthink/check_novatek_touch_sequence.py
           python3 scripts/synthink/check_beryllium_panel_port.py
