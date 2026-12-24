@@ -41,8 +41,8 @@
 		focaltech,lockdown-info-addr = <0x1FA0>;
 		focaltech,timeout-read-reg = <1000>;
 		focaltech,cutoff-power;
-		pinctrl-0 = <&ts_int_default &ts_reset_default>;
-		pinctrl-1 = <&ts_int_sleep &ts_reset_sleep>;
+		pinctrl-0 = <&fts_int_active &fts_reset_active>;
+		pinctrl-1 = <&fts_int_suspend &fts_reset_suspend>;
 		pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";
 	};
 };
