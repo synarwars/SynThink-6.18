@@ -55,8 +55,8 @@ def audit(current, v1, hydra, hydra_workflow, v1_workflow):
     v1_driver = read(v1 / "drivers/input/touchscreen/nt36xxx_los/nt36xxx.c")
     check(rows, "SynThinkV1 NVT hardware address", "reg = <0x62>" in v1_node and "I2C_HW_Address 0x62" in v1_header,
           "NT36672A hardware address 0x62; firmware/bootloader address 0x01 is separate")
-    check(rows, "SynThink-5.4 NVT hardware address", "reg = <0x62>" in hydra_node and "novatek,NVT-ts" in hydra_node,
-          "SynThink-5.4 reference uses novatek@62 and novatek,NVT-ts")
+    check(rows, "SynThink-5.4 NVT hardware address", "reg = <0x62>" in hydra_node and "novatek,NVT-ts" in hydra_node and "novatek,NVT-ts" in hydra_driver,
+          "SynThink-5.4 reference uses novatek@62 and the matching novatek,NVT-ts driver")
     check(rows, "SynThinkV1 NVT protocol binding", "novatek,NVT-ts_mi845" in v1_driver and "I2C_FW_Address 0x01" in v1_header,
           "vendor NT36xxx driver uses distinct hardware and firmware I2C addresses")
     config = read(current / "arch/arm64/configs/synthink_beryllium.config")
