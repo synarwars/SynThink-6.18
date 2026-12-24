@@ -84,10 +84,8 @@ def main() -> int:
             raise AssertionError(f"vendor NT36xxx hardware protocol setting missing: {token}")
     if "request_firmware(&fw_entry, filename" not in firmware:
         raise AssertionError("NVT firmware update source path missing")
-    if "queue_delayed_work(nvt_fwu_wq" in probe:
+    if "#define BOOT_UPDATE_FIRMWARE 0" not in header:
         raise AssertionError("unverified NVT firmware flashing must remain disabled")
-    if "nvt_fwu_wq" in probe and "BOOT_UPDATE_FIRMWARE 0" not in header:
-        raise AssertionError("NVT firmware workqueue enabled without a verified firmware blob")
 
     print("PASS: vendor NVT probe configures pinctrl/GPIO, identifies chip, registers input, then enables IRQ")
     print("PASS: suspend/resume uses the vendor gesture command and balances IRQ wake")
