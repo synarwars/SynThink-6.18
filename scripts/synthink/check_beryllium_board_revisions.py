@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0
-"""Guard the five Beryllium SoC revision variants and their Linux 6.18 GCC binding."""
+"""Guard the five Beryllium SoC revisions, root compatibles and GCC bindings."""
 
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
 VARIANTS = {
-    "p0-v2": ("qcom,gcc-sdm845-v2", "qcom,sdm845-v2.dtsi", "0x20000"),
-    "p0-v2.1": ("qcom,gcc-sdm845-v2.1", "qcom,sdm845-v2.1.dtsi", "0x20001"),
-    "p1-v2.1": ("qcom,gcc-sdm845-v2.1", "qcom,sdm845-v2.1.dtsi", "0x20001"),
-    "p2-v2.1": ("qcom,gcc-sdm845-v2.1", "qcom,sdm845-v2.1.dtsi", "0x20001"),
-    "mp-v2.1": ("qcom,gcc-sdm845-v2.1", "qcom,sdm845-v2.1.dtsi", "0x20001"),
+    "p0-v2": ("qcom,gcc-sdm845-v2", "sdm845-v2.dtsi", "0x20000", 60),
+    "p0-v2.1": ("qcom,gcc-sdm845-v2.1", "sdm845-v2.1.dtsi", "0x20001", 60),
+    "p1-v2.1": ("qcom,gcc-sdm845-v2.1", "sdm845-v2.1.dtsi", "0x20001", 61),
+    "p2-v2.1": ("qcom,gcc-sdm845-v2.1", "sdm845-v2.1.dtsi", "0x20001", 62),
+    "mp-v2.1": ("qcom,gcc-sdm845-v2.1", "sdm845-v2.1.dtsi", "0x20001", 69),
+}
+
+ROOT_COMPAT = {
+    "tianma": '"xiaomi,beryllium-tianma", "xiaomi,beryllium", "qcom,sdm845-mtp", "qcom,sdm845", "qcom,mtp";',
+    "ebbg": '"xiaomi,beryllium-ebbg", "xiaomi,beryllium", "qcom,sdm845-mtp", "qcom,sdm845", "qcom,mtp";',
 }
 
 
@@ -29,10 +34,6 @@ def main() -> int:
         '{ .compatible = "qcom,gcc-sdm845-v2.1", .data = &gcc_sdm845_desc },',
         '{ .compatible = "qcom,gcc-sdm845", .data = &gcc_sdm845_desc },',
     ))
-
-    # The mainline QUPv3 RCG table already carries the same frequency steps
-    # as the Beryllium downstream v2 table; do not copy obsolete rate_max
-    # fields from 4.19 into Linux 6.18's changed clk_init_data API.
     require(gcc, tuple(
         f"F({rate}, " for rate in (
             "7372800", "14745600", "19200000", "29491200", "32000000",
@@ -52,19 +53,29 @@ def main() -> int:
         "smmu->no_asid_retention",
     ))
 
-    for variant, (gcc_compat, soc_include, msm_rev) in VARIANTS.items():
-        name = f"sdm845-xiaomi-beryllium-{variant}-tianma.dts"
-        require(f"arch/arm64/boot/dts/qcom/{name}", (
-            f'compatible = "{gcc_compat}", "qcom,gcc-sdm845";',
-            f"qcom,msm-id = <321 {msm_rev}>;",
-            'compatible = "xiaomi,beryllium-tianma", "xiaomi,beryllium", "qcom,sdm845";',
-        ))
-        source = (ROOT / f"arch/arm64/boot/dts/qcom/{name}").read_text(encoding="utf-8")
+    for variant, (gcc_compat, soc_include, msm_rev, board_id) in VARIANTS.items():
+        nvt_name = f"sdm845-xiaomi-beryllium-{variant}-tianma.dts"
+        fts_variant = variant.replace(".", "-")
+        fts_name = f"sdm845-xiaomi-beryllium-{fts_variant}-ebbg.dts"
+        for name, panel, panel_compat in (
+            (nvt_name, "tianma", "tianma,fhd-video"),
+            (fts_name, "ebbg", "ebbg,ft8719"),
+        ):
+            path = f"arch/arm64/boot/dts/qcom/{name}"
+            require(path, (
+                f'compatible = "{gcc_compat}", "qcom,gcc-sdm845";',
+                f"qcom,msm-id = <321 {msm_rev}>;",
+                f"qcom,board-id = <{board_id} 0>;",
+                f"compatible = {ROOT_COMPAT[panel]}",
+                f'compatible = "{panel_compat}"',
+            ))
+
+        source = (ROOT / f"arch/arm64/boot/dts/qcom/{nvt_name}").read_text(encoding="utf-8")
         if variant == "p0-v2" and "qcom,no-asid-retention;" not in source:
             raise SystemExit("P0 v2 is missing its SDM845 v2 SMMU ASID-retention workaround")
         if variant != "p0-v2" and "qcom,no-asid-retention;" in source:
             raise SystemExit(f"{variant} incorrectly inherited the P0 v2-only SMMU workaround")
-        print(f"PASS: {variant}: {soc_include}, {gcc_compat}, MSM revision {msm_rev}")
+        print(f"PASS: {variant}: board {board_id}, {soc_include}, {gcc_compat}, MSM revision {msm_rev}; NVT + FTS roots preserve stock SDM845 MTP compatibles")
 
     print("PASS: Linux 6.18 GCC driver binds both vendor SDM845 v2/v2.1 compatible strings.")
     print("PASS: PDC ranges match the vendor v2 SoC include.")
