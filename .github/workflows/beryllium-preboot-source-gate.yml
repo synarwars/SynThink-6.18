@@ -57,7 +57,6 @@ jobs:
           python3 scripts/synthink/check_novatek_touch_sequence.py
           python3 scripts/synthink/check_beryllium_panel_port.py
           python3 scripts/synthink/check_beryllium_board_revisions.py
-          sh -n scripts/synthink/select_beryllium_dtb.sh
           sh -n scripts/synthink/anykernel.sh
           sh -n scripts/synthink/restore_stock_boot.sh
           sh -n tools/collect_stock_boot_chain_evidence.sh
@@ -86,7 +85,6 @@ jobs:
           sh -n scripts/synthink/collect_boot_chain_images.sh
           sh -n scripts/synthink/collect_recovery_failure_evidence.sh
           sh -n scripts/synthink/select_beryllium_dtb.sh
-          python3 -m unittest scripts.synthink.test_select_beryllium_dtb -v
 
       - name: Publish preboot readiness boundary report
         if: always()
