@@ -104,6 +104,7 @@ jobs:
           python3 scripts/synthink/check_bakasu_faccessat_hooks.py
           python3 scripts/synthink/check_beryllium_nt36xxx_port.py
           python3 scripts/synthink/check_beryllium_panel_port.py
+          python3 scripts/synthink/check_beryllium_display_handoff.py
           python3 scripts/synthink/check_beryllium_board_revisions.py
           sh -n scripts/synthink/collect_usb_runtime.sh
           sh -n scripts/synthink/anykernel.sh
