@@ -546,3 +546,16 @@ Pinned reference roots:
 - [ ] Wait for all ten jobs to finish and inspect config/build/DTB audit results; jobs were still at checkout when last polled.
 - [ ] Fix any FTS/NVT DTS, Kconfig, identity or packaging failures based on actual job logs; do not start redundant runs before reading failures.
 - [ ] No claim of bootanimation/HOME: this requires physical POCO F1 runtime evidence and remains blocked.
+
+## 2026-12-24 — Dual-panel CI results and LLVM workflow correction
+
+- [x] Inspected all ten jobs in NVT/FTS matrix run `51396411925`: all 10 completed with conclusion `success`; each built its isolated kernel and selected DTB, passed its per-variant config/DTB checks, and uploaded a non-flashable artifact.
+- [x] Confirmed all ten candidate artifacts exist. They are `Image.gz-dtb` payloads only, explicitly marked non-flashable; they are not Android `boot.img` files and have no physical-device boot evidence.
+- [x] Retrieved the failing LLVM workflow job log for run `51396411820`. Compiler installation, compiler path/version/AArch64 probe, BakaSU checks, config merge, boot-config checks, and the kernel Image.gz build completed. The workflow then failed because it still asserted obsolete single-DTB filenames (`sdm845-xiaomi-beryllium-ebbg.dtb` and `...-tianma.dtb`) and continued with stale dual-panel packaging checks that no longer match the five-board matrix.
+- [x] Removed the obsolete single-DTB validation/package block from `.github/workflows/llvm-toolchain.yml`. The LLVM workflow now acts as a compiler + config + Image.gz smoke test; the dedicated five-board/two-panel matrix remains the authoritative DTB and payload builder. Artifact upload now matches the smoke-test outputs. Fix commit: `6dac62cd5e8ab949d927d45907657fdc691cfd59`.
+- [ ] Verify the LLVM smoke workflow triggered by the fix commit and confirm the Image.gz smoke job completes successfully.
+- [ ] Hardware DT port is still incomplete: the five root DTS variants currently share mainline common SDM845 hardware nodes; vendor P0 v2/v2.1 PDC/TLMM, GCC, SPMI, SMMU, pinctrl, regulator and panel resource deltas remain to be audited and ported.
+- [ ] FTS/EBBG FT8719 DTS is a first-pass scaffold; verify actual EBBG timings, reset/IRQ GPIOs, pinctrl and regulator wiring against trusted working source/device evidence.
+- [ ] Resolve stock boot/DTBO/AVB and exact bootloader DTB selection before producing any flashable package.
+- [ ] Physical acceptance remains NOT PASSED: no verified POCO F1 run has shown splash -> full Android bootanimation -> launcher/HOME. Do not flash or claim boot success from CI artifacts alone.
+
