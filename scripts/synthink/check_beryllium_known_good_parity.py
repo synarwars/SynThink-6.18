@@ -104,6 +104,8 @@ def main() -> None:
     hydra_panel = hydra_panel_path.read_text(encoding="utf-8", errors="replace")
     panel = read(target, "drivers/gpu/drm/panel/panel-novatek-nt36672a.c")
     common = read(target, "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi")
+    require("qcom,chipid = <0x06030001>;" in common,
+            "Beryllium Adreno 630 chip ID missing; KGSL probe would depend on SoC-info fallback")
 
     expected_timings = {
         "qcom,mdss-dsi-panel-width": 1080,
