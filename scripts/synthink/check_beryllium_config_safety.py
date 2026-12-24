@@ -59,6 +59,22 @@ def verify(production: Path, experiment: Path) -> dict:
         raise ValueError("installer must require the single root Image.gz-dtb payload")
     if "dump_boot;" not in installer or "write_boot;" not in installer:
         raise ValueError("installer must use the Chimera AnyKernel dump_boot/write_boot flow")
+    if "boot-before-SynThink-6.18.70-" not in installer:
+        raise ValueError("installer must save a clearly named pre-install boot snapshot")
+    if "blockdev --getsize64" not in installer or "sha256sum" not in installer:
+        raise ValueError("installer must verify boot partition size and snapshot checksum before writing")
+    rollback = Path(__file__).with_name("restore_previous_boot.sh")
+    if not rollback.is_file():
+        raise ValueError("previous-boot recovery restore tool is missing")
+    rollback_source = rollback.read_text(encoding="utf-8")
+    for fragment in ("blockdev --getsize64", "sha256sum -c", "dd if=", "cmp -s",
+                     "not necessarily the ROM factory-stock image"):
+        if fragment not in rollback_source:
+            raise ValueError(f"previous-boot restore tool is missing safety check: {fragment}")
+    if "restore_stock_boot.sh" in installer or "restore-stock-boot.sh" in installer:
+        raise ValueError("rollback helper must not be mislabeled as a guaranteed factory-stock restore")
+    if "restore-previous-boot.sh" not in installer:
+        raise ValueError("installer must print and install the recovery rollback command")
     comment = experiment.read_text(encoding="utf-8").splitlines()[:4]
     if not any("EXPERIMENT ONLY" in line and "never flash" in line.lower() for line in comment):
         raise ValueError("KGSL experiment config must retain an explicit never-flash warning")
