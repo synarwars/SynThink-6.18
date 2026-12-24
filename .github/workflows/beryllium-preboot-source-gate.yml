@@ -59,7 +59,7 @@ jobs:
           python3 scripts/synthink/check_beryllium_display_handoff.py
           python3 scripts/synthink/check_beryllium_board_revisions.py
           sh -n scripts/synthink/anykernel.sh
-          sh -n scripts/synthink/restore_stock_boot.sh
+          sh -n scripts/synthink/restore_previous_boot.sh
           sh -n tools/collect_stock_boot_chain_evidence.sh
 
       - name: Validate production/experiment configuration boundary
