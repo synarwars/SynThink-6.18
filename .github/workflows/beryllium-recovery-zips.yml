@@ -13,6 +13,8 @@ on:
       - "arch/arm64/boot/dts/qcom/Makefile"
       - "drivers/input/touchscreen/novatek-nvt-ts.c"
       - "drivers/gpu/drm/panel/panel-novatek-nt36672a.c"
+      - "drivers/iommu/arm/arm-smmu/**"
+      - "drivers/clk/qcom/gcc-sdm845.c"
       - "scripts/synthink/**"
       - "KernelSU/**"
       - "fs/open.c"
