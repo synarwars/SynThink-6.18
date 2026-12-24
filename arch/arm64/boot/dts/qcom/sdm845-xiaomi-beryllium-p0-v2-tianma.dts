@@ -32,18 +32,32 @@
 &i2c14 {
 	status = "okay";
 
-	touchscreen@62 {
-		compatible = "novatek,nt36672a-ts";
-		reg = <0x62>;
-		interrupts-extended = <&tlmm 31 IRQ_TYPE_EDGE_RISING>;
-		reset-gpios = <&tlmm 32 GPIO_ACTIVE_LOW>;
-		panel = <&display_panel>;
-		iovcc-supply = <&vreg_l14a_1p8>;
-		vcc-supply = <&lab>;
-		pinctrl-0 = <&ts_int_default &ts_reset_default>;
-		pinctrl-1 = <&ts_int_sleep &ts_reset_sleep>;
-		pinctrl-names = "default", "sleep";
-		touchscreen-size-x = <1080>;
-		touchscreen-size-y = <2246>;
-	};
+		novatek@62 {
+			compatible = "novatek,NVT-ts_mi845";
+			reg = <0x62>;
+			status = "okay";
+			vddio-supply = <&vreg_l14a_1p8>;
+			lab-supply = <&lab>;
+			ibb-supply = <&ibb>;
+			novatek,vddio-reg-name = "vddio";
+			novatek,lab-reg-name = "lab";
+			novatek,ibb-reg-name = "ibb";
+			novatek,reset-tddi = <&tlmm 6 0x00>;
+			novatek,reset-gpio = <&tlmm 32 0x00>;
+			novatek,irq-gpio = <&tlmm 31 0x2001>;
+			pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";
+			pinctrl-0 = <&ts_int_default &ts_reset_default>;
+			pinctrl-1 = <&ts_int_sleep &ts_reset_sleep>;
+			novatek,config-array-size = <2>;
+			novatek,cfg_0 {
+				novatek,tp-vendor = <0x46>;
+				novatek,hw-version = <0x1>;
+				novatek,fw-name = "novatek_nt36672_e10_hw01.fw";
+			};
+			novatek,cfg_1 {
+				novatek,tp-vendor = <0x46>;
+				novatek,hw-version = <0x2>;
+				novatek,fw-name = "novatek_nt36672_e10_hw02.fw";
+			};
+		};;
 };
