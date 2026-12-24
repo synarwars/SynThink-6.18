@@ -41,7 +41,7 @@ jobs:
           mkdir extracted
           unzip -q "$archive" -d extracted
           root="extracted"
-          for file in Image.gz Image.gz-dtb banner anykernel.sh BUILD-REPORT.txt SHA256SUMS LICENSE META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script tools/ak3-core.sh tools/magiskboot tools/select_beryllium_dtb.sh tools/restore_stock_boot.sh; do
+          for file in Image.gz Image.gz-dtb banner anykernel.sh BUILD-REPORT.txt SHA256SUMS LICENSE META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script tools/ak3-core.sh tools/busybox tools/magiskboot tools/magiskpolicy tools/fec tools/httools_static tools/lptools_static tools/snapshotupdater_static tools/select_beryllium_dtb.sh tools/restore_stock_boot.sh; do
             test -s "$root/$file" || { echo "Missing package file: $file"; exit 1; }
           done
           test "$(find "$root/dtbs" -maxdepth 1 -type f -name '*.dtb' | wc -l)" -eq 5
