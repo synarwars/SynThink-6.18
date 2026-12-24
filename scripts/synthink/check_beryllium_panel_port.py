@@ -51,7 +51,12 @@ def main() -> int:
         "ts_reset_default: ts-reset-default-state",
         'pins = "gpio32";',
         "ts_int_sleep: ts-int-sleep-state",
+        "input-enable;",
         "ts_reset_sleep: ts-reset-sleep-state",
+        "qcom,discharge-resistor-kohms = <300>;",
+        "regulator-over-current-protection;",
+        "regulator-pull-down;",
+        "regulator-soft-start;",
     ))
     for variant in (
         "p0-v2-tianma",
