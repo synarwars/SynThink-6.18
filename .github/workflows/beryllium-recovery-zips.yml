@@ -271,67 +271,62 @@ jobs:
                   raise SystemExit(f"{dtb}: missing NT36xxx firmware selector {fw}")
           print(f"PASS: {dtb}: board identity, panel rails/reset, NT36xxx hardware 0x62 / firmware 0x01 / IRQ/reset/supplies")
           PY
-            cp "$f" "out/anykernel/dtbs/beryllium-$v-tianma.dtb"
           done
 
-          cp out/arch/arm64/boot/Image.gz out/anykernel/Image.gz
-          cat out/anykernel/Image.gz out/anykernel/dtbs/beryllium-mp-v2.1-tianma.dtb > out/anykernel/Image.gz-dtb
-          cp scripts/synthink/banner out/anykernel/banner
-          cp scripts/synthink/select_beryllium_dtb.sh out/anykernel/tools/
-          cp scripts/synthink/restore_stock_boot.sh out/anykernel/tools/
-          cp scripts/synthink/anykernel.sh out/anykernel/anykernel.sh
-          chmod 0755 out/anykernel/anykernel.sh out/anykernel/tools/select_beryllium_dtb.sh
+          # Build five independent Chimera-layout AnyKernel3 ZIPs. Each ZIP
+          # contains exactly one board-matched combined Image.gz-dtb at root.
+          mkdir -p out/anykernel-base out/packages
           git clone --filter=blob:none https://github.com/osm0sis/AnyKernel3.git out/anykernel-upstream
           git -C out/anykernel-upstream checkout 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
           test -d out/anykernel-upstream/META-INF
           test -s out/anykernel-upstream/LICENSE
-          cp -a out/anykernel-upstream/META-INF out/anykernel-upstream/LICENSE out/anykernel/
-          if [ -s out/anykernel-upstream/banner ]; then cp out/anykernel-upstream/banner out/anykernel/banner; fi
-          cp -a out/anykernel-upstream/tools/. out/anykernel/tools/
-          # Re-apply project payload after copying the pinned AnyKernel3 framework.
-          cp out/arch/arm64/boot/Image.gz out/anykernel/Image.gz
-          cp scripts/synthink/select_beryllium_dtb.sh out/anykernel/tools/
-          cp scripts/synthink/restore_stock_boot.sh out/anykernel/tools/
-          cp scripts/synthink/anykernel.sh out/anykernel/anykernel.sh
-          chmod 0755 out/anykernel/anykernel.sh out/anykernel/tools/select_beryllium_dtb.sh
-          sh -n out/anykernel/anykernel.sh
-          sh -n out/anykernel/tools/select_beryllium_dtb.sh
-          sh -n out/anykernel/tools/restore_stock_boot.sh
-          {
-            echo "device=POCO F1 / beryllium / SDM845"
-            echo "kernel=6.18.70-SynThink"
-            echo "board_dtbs=5"
-            echo "installer=AnyKernel3 pinned at 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
-            echo "flashable=true"
-            echo "install_method=unpack current boot, replace kernel component, repack and write boot"
-            echo "ramdisk=preserved from the currently installed ROM boot image"
-            echo "dtb_selection=recovery qcom,board-id + qcom,msm-id selects exactly one of five Tianma FDTs"
-            echo "gpu=Qualcomm KGSL built-in; installer sets msm.skip_gpu=1 so DRM MSM retains display but skips Adreno"
-            echo "backup=full current boot partition saved to /sdcard/SynThink-backups before write"
-            echo "avb=vbmeta flags unchanged; no vbmeta partition write"
-            echo "device_boot=not tested; user must retain recovery access and verify backup"
-            echo "bootanimation_verified=false"
-            echo "home_verified=false"
-          } > out/anykernel/BUILD-REPORT.txt
-          (cd out/anykernel && sha256sum Image.gz Image.gz-dtb banner dtbs/*.dtb anykernel.sh tools/select_beryllium_dtb.sh tools/restore_stock_boot.sh > SHA256SUMS)
-          (cd out/anykernel && zip -qr ../SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip .)
-          archive="out/SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip"
-          test "$(unzip -Z1 "$archive" | grep -c "dtbs/.*[.]dtb")" -eq 5
-          test "$(unzip -Z1 "$archive" | grep -c "^Image[.]gz$")" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c "Image[.]gz-dtb")" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c "banner")" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c "anykernel[.]sh")" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c "tools/select_beryllium_dtb[.]sh")" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c "tools/restore_stock_boot[.]sh")" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c "META-INF/com/google/android/update-binary")" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c "tools/magiskboot")" -eq 1
-          unzip -t "$archive"
-          unzip -l "$archive"
-
-      - name: Upload recovery-flashable AnyKernel3 test ZIP
+          cp -a out/anykernel-upstream/. out/anykernel-base/
+          cp scripts/synthink/anykernel.sh out/anykernel-base/anykernel.sh
+          cp scripts/synthink/restore_stock_boot.sh out/anykernel-base/tools/restore_stock_boot.sh
+          cp scripts/synthink/banner out/anykernel-base/banner
+          chmod 0755 out/anykernel-base/anykernel.sh out/anykernel-base/tools/restore_stock_boot.sh
+          sh -n out/anykernel-base/anykernel.sh
+          sh -n out/anykernel-base/tools/restore_stock_boot.sh
+          for v in p0-v2 p0-v2.1 p1-v2.1 p2-v2.1 mp-v2.1; do
+            stage="out/package-$v"
+            rm -rf "$stage"
+            mkdir -p "$stage"
+            cp -a out/anykernel-base/. "$stage/"
+            dtb="out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-$v-tianma.dtb"
+            cat out/arch/arm64/boot/Image.gz "$dtb" > "$stage/Image.gz-dtb"
+            test -s "$stage/Image.gz-dtb"
+            {
+              echo "device=POCO F1 / beryllium / SDM845"
+              echo "kernel=6.18.70-SynThink"
+              echo "board_variant=$v Tianma"
+              echo "installer=AnyKernel3 pinned at 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
+              echo "payload=single root Image.gz-dtb (kernel concatenated with exactly one board DTB)"
+              echo "ramdisk=preserved from currently installed ROM boot image"
+              echo "gpu=Qualcomm KGSL built-in; installer sets msm.skip_gpu=1"
+              echo "backup=full current 64 MiB boot partition saved before write"
+              echo "avb=vbmeta flags unchanged; no vbmeta partition write"
+              echo "device_boot=not tested; retain recovery access and verify backup"
+              echo "bootanimation_verified=false"
+              echo "home_verified=false"
+            } > "$stage/BUILD-REPORT.txt"
+            (cd "$stage" && sha256sum Image.gz-dtb banner anykernel.sh tools/restore_stock_boot.sh > SHA256SUMS)
+            archive="out/packages/SynThink-6.18.70-Beryllium-$v-Tianma-AnyKernel3-TEST.zip"
+            (cd "$stage" && zip -qr "../../$archive" .)
+            test "$(unzip -Z1 "$archive" | grep -c '^Image[.]gz-dtb$')" -eq 1
+            ! unzip -Z1 "$archive" | grep -Eq '(^|/)Image[.]gz$|^dtbs/|[.]dtb$'
+            test "$(unzip -Z1 "$archive" | grep -c '^banner$')" -eq 1
+            test "$(unzip -Z1 "$archive" | grep -c '^anykernel[.]sh$')" -eq 1
+            test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1
+            test "$(unzip -Z1 "$archive" | grep -c '^tools/magiskboot$')" -eq 1
+            test "$(unzip -Z1 "$archive" | grep -c '^tools/restore_stock_boot[.]sh$')" -eq 1
+            unzip -t "$archive"
+            echo "PASS Chimera layout: $archive"
+            unzip -l "$archive"
+          done
+      - name: Upload five Chimera-layout recovery ZIPs
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-6.18.70-Beryllium-AnyKernel3-TEST
-          path: out/SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip
+          name: SynThink-6.18.70-Beryllium-Chimera-Layout-TEST-ZIPs
+          path: out/packages/*.zip
           if-no-files-found: error
           retention-days: 14
