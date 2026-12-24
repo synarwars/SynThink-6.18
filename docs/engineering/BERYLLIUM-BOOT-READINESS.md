@@ -1019,3 +1019,11 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [x] Latest main-only integrated installer build #240 / run `51543212229` started on commit `3c6c1c36efd96f9134255e1978a350e1feea374d`; it uses the corrected ZIP-root AnyKernel3 layout, 64 MiB timestamped backup, persistent restore helper and five-DTB selector.
 - [x] Superseded queued build attempts were cancelled; only the latest package build is now active under the updated concurrency policy.
 - [ ] Await #240 compile, five-DTB identity checks, AnyKernel3 archive validation and artifact upload. No downloadable flash ZIP is claimed until upload succeeds.
+
+
+## 2026-12-24 — NVT OEM helper link failure correction
+
+- [x] Build #240 (run `51543212229`) reached final vmlinux link after kernel objects compiled, then failed because `nvt_get_oem_data()` referenced `Init_BootLoader()` and `Resume_PD()` while both helpers were hidden inside `#if BOOT_UPDATE_FIRMWARE`.
+- [x] Confirmed both helpers already exist in `nt36xxx_fw_update.c`; this was a preprocessor visibility defect, not missing Novatek protocol implementation.
+- [x] Moved only the two shared transport helpers outside the firmware-update compile guard. Firmware erase/program/update routines remain guarded by `BOOT_UPDATE_FIRMWARE`; firmware flashing remains disabled in the Beryllium configuration.
+- [ ] Rebuild and verify vmlinux link, five DTBs, AnyKernel3 archive root/layout and artifact upload. No physical boot/bootanimation/HOME result is claimed until device evidence exists.
