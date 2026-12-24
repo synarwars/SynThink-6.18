@@ -44,7 +44,9 @@ jobs:
           test -s "$root/BUILD-REPORT.txt"
           test -s "$root/SHA256SUMS"
           test "$(find "$root/dtbs" -maxdepth 1 -type f -name '*.dtb' | wc -l)" -eq 5
-          test "$(find "$root" -type f | wc -l)" -eq 8
+          test "$(find "$root" -type f | wc -l)" -eq 9
+          test -s "$root/tools/select_beryllium_dtb.sh"
+          sh -n "$root/tools/select_beryllium_dtb.sh"
           (cd "$root" && sha256sum -c SHA256SUMS)
           python3 - "$root" <<'PY'
           from pathlib import Path
@@ -101,7 +103,9 @@ jobs:
           meta = (root / "BUILD-REPORT.txt").read_text()
           for item in ("board_dtbs=5", "flashable=false", "device_boot=not tested",
                        "bootanimation_verified=false", "home_verified=false",
-                       "not a Qualcomm multi-DT table or Android boot.img"):
+                       "dtb_selection=recovery qcom,board-id + qcom,msm-id selects exactly one matching raw FDT",
+                       "flashable=false",
+                       "not flashable. Selector is dry-run only and does not write boot partition"):
               if item not in meta:
                   raise SystemExit(f"BUILD-REPORT missing required safety marker: {item}")
           report = {
