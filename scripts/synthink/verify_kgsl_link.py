@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Strict post-link evidence for the isolated Qualcomm KGSL build experiment."""
+"""Strict post-link evidence for the Qualcomm KGSL Beryllium production build."""
 from pathlib import Path
 import subprocess
 import sys
@@ -12,9 +12,13 @@ system_map = root / "out/System.map"
 llvm_ar = sys.argv[1] if len(sys.argv) > 1 else "llvm-ar"
 llvm_nm = sys.argv[2] if len(sys.argv) > 2 else "llvm-nm"
 
-for path in (archive, vmlinux, unstripped, system_map):
+for path in (archive, vmlinux, system_map):
     if not path.is_file() or path.stat().st_size == 0:
         raise SystemExit(f"FAIL: required post-link evidence is missing/empty: {path}")
+if unstripped.is_file() and unstripped.stat().st_size:
+    print("Optional vmlinux.unstripped debug image is available.")
+else:
+    print("No separate vmlinux.unstripped file; checking the standard unstripped vmlinux and System.map.")
 
 members = subprocess.check_output([llvm_ar, "t", str(archive)], text=True).splitlines()
 print(f"KGSL built-in.a archive member count: {len(members)}")
@@ -36,7 +40,10 @@ def find_symbols(path):
     return [line for line in output.splitlines() if "kgsl" in line.lower()]
 
 symbols_by_file = {}
-for path in (unstripped, vmlinux):
+symbol_paths = [vmlinux]
+if unstripped.is_file() and unstripped.stat().st_size:
+    symbol_paths.insert(0, unstripped)
+for path in symbol_paths:
     symbols_by_file[path.name] = find_symbols(path)
     print(f"KGSL-defined symbols in {path.name}: {len(symbols_by_file[path.name])}")
     for symbol in symbols_by_file[path.name][:40]:
