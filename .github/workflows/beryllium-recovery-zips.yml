@@ -188,6 +188,8 @@ jobs:
                   return
               for child in children:
                   path = (node.rstrip("/") + "/" + child) or "/"
+                  # Keep unlabelled nodes too (notably gpu/zap-shader).
+                  nodes[path] = set()
                   try:
                       compatible = set(prop(path, "compatible", "s"))
                       found.update(compatible)
