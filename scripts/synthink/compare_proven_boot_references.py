@@ -95,12 +95,26 @@ def report_tree(label: str, root: Path, *, reference: bool) -> dict:
             "status": "FOUND", "path": str(path.relative_to(root)),
             "size": path.stat().st_size, "sha256": sha(path),
         }
-        family = "touch" if "nvt" in category or "fts" in category else (
-            "board" if "board" in category or "pinctrl" in category else (
-                "config" if "defconfig" in category or "config" in category else "panel"
-            )
-        )
-        result["semantic_excerpts"][category] = excerpts(path, MARKERS[family])
+        if "nvt" in category or "fts" in category:
+            families = ["touch"]
+        elif "defconfig" in category or "config" in category:
+            families = ["config"]
+        elif "dts" in category or "pinctrl" in category or "board" in category:
+            families = ["board", "panel", "touch"]
+        else:
+            families = ["panel"]
+        pattern = "|".join(f"(?:{MARKERS[family]})" for family in families)
+        result["semantic_excerpts"][category] = excerpts(path, pattern)
+        if category == "board_dts":
+            status = root / "SYNTHINK_STATUS.md"
+            if status.is_file():
+                result["files"]["owner_boot_status"] = {
+                    "status": "FOUND", "path": "SYNTHINK_STATUS.md",
+                    "size": status.stat().st_size, "sha256": sha(status),
+                }
+                result["semantic_excerpts"]["owner_boot_status"] = excerpts(
+                    status, r"known.boot|black screen|not device.verified|booted|boot baseline|baseline", 100
+                )
     return result
 
 def make_unified_diff(left: Path, right: Path, left_name: str, right_name: str) -> list[str]:
