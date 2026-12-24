@@ -1,3 +1,5 @@
+> **Current status:** The active package contract is exactly two ZIPs (NVT and FTS), each containing one root `Image.gz-dtb` with five appended DTBs. See `MULTI-DTB-NVT-FTS-2026-12-24.md` for current validation and blockers. No package is approved until display/clock handoff and physical boot-to-HOME are verified.
+
 # Beryllium recovery ZIPs: NVT and FTS
 
 ## Panel/touch mapping
