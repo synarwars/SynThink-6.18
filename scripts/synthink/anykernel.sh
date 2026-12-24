@@ -39,9 +39,10 @@ dd if="$BLOCK" of="$BACKUP" bs=1048576 count="$((PARTITION_BYTES / 1048576))" 2>
 BACKUP_BYTES=$(wc -c < "$BACKUP" | tr -d ' ');
 [ "$BACKUP_BYTES" -eq "$PARTITION_BYTES" ] || abort "Boot snapshot size $BACKUP_BYTES does not match boot partition size $PARTITION_BYTES. Refusing to flash.";
 sync;
-if command -v sha256sum >/dev/null 2>&1; then
-  sha256sum "$BACKUP" > "$BACKUP.sha256" || abort "Cannot checksum boot backup.";
-fi;
+sha256sum "$BACKUP" > "$BACKUP.sha256" || abort "Cannot checksum boot backup.";
+sha256sum -c "$BACKUP.sha256" >/dev/null 2>&1 || abort "Boot snapshot checksum verification failed; refusing to flash.";
+BACKUP_MAGIC="$(dd if="$BACKUP" bs=1 count=8 2>/dev/null)";
+[ "$BACKUP_MAGIC" = "ANDROID!" ] || abort "Pre-install partition is not a valid Android boot image; refusing to flash.";
 [ -s "$AKHOME/tools/restore_previous_boot.sh" ] || abort "Previous-boot restore tool is missing.";
 cp "$AKHOME/tools/restore_previous_boot.sh" "$BACKUP_DIR/restore-previous-boot.sh" || abort "Cannot install previous-boot restore tool.";
 chmod 0755 "$BACKUP_DIR/restore-previous-boot.sh";
