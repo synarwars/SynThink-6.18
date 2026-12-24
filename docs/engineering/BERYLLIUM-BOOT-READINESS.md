@@ -1027,3 +1027,12 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [x] Confirmed both helpers already exist in `nt36xxx_fw_update.c`; this was a preprocessor visibility defect, not missing Novatek protocol implementation.
 - [x] Moved only the two shared transport helpers outside the firmware-update compile guard. Firmware erase/program/update routines remain guarded by `BOOT_UPDATE_FIRMWARE`; firmware flashing remains disabled in the Beryllium configuration.
 - [ ] Rebuild and verify vmlinux link, five DTBs, AnyKernel3 archive root/layout and artifact upload. No physical boot/bootanimation/HOME result is claimed until device evidence exists.
+
+
+## 2026-12-24 — Build #241 packaging failure and correction
+
+- [x] Build #241 (run `51547792877`) compiled and linked the kernel successfully; the five Tianma DTBs also built and passed the board-ID, panel, and NT36xxx hardware-port checks.
+- [x] Packaging then failed because the pinned upstream AnyKernel3 revision has no root-level `banner` file; the workflow incorrectly treated that optional file as mandatory.
+- [x] Updated the packaging step to require `META-INF` and `LICENSE`, copy those required files, and copy `banner` only when present. AnyKernel3's framework tools are still copied into the tools directory.
+- [ ] Re-run ZIP packaging, archive integrity/root layout checks, and artifact upload after commit `03b3e193744b622db4b1957824f2d3adc2c51c04`.
+- [ ] Device boot, bootanimation, and HOME remain unverified; no ZIP artifact is claimed until upload succeeds.
