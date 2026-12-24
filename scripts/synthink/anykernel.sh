@@ -33,15 +33,15 @@ BACKUP="$BACKUP_DIR/boot-before-SynThink-6.18.70-$STAMP.img";
 command -v sha256sum >/dev/null 2>&1 || abort "sha256sum is required to verify the rollback image; no partition was changed.";\nui_print "Saving exact pre-install boot partition...";
 dd if="$BLOCK" of="$BACKUP" bs=1048576 2>/dev/null || abort "Boot backup failed; refusing to flash.";
 BACKUP_BYTES=$(wc -c < "$BACKUP" | tr -d ' ');
-[ "$BACKUP_BYTES" -eq 67108864 ] || abort "Expected 67108864-byte boot partition backup; got $BACKUP_BYTES. Refusing to flash.";
+[ "$BACKUP_BYTES" -eq "$PARTITION_BYTES" ] || abort "Boot snapshot size $BACKUP_BYTES does not match boot partition size $PARTITION_BYTES. Refusing to flash.";
 sync;
 if command -v sha256sum >/dev/null 2>&1; then
   sha256sum "$BACKUP" > "$BACKUP.sha256" || abort "Cannot checksum boot backup.";
 fi;
-[ -s "$AKHOME/tools/restore_stock_boot.sh" ] || abort "Rollback script is missing.";
-cp "$AKHOME/tools/restore_stock_boot.sh" "$BACKUP_DIR/restore-stock-boot.sh" || abort "Cannot install rollback script.";
-chmod 0755 "$BACKUP_DIR/restore-stock-boot.sh";
-ui_print "Stock boot backup: $BACKUP";
+[ -s "$AKHOME/tools/restore_previous_boot.sh" ] || abort "Previous-boot restore tool is missing.";
+cp "$AKHOME/tools/restore_previous_boot.sh" "$BACKUP_DIR/restore-previous-boot.sh" || abort "Cannot install previous-boot restore tool.";
+chmod 0755 "$BACKUP_DIR/restore-previous-boot.sh";
+ui_print "Verified pre-install boot snapshot: $BACKUP";
 ui_print "Unpacking current boot; retaining ROM ramdisk and boot metadata...";
 dump_boot;
 patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1";
@@ -54,5 +54,6 @@ grep -R -q "loglevel=8" "$SPLITIMG" || abort "Could not persist verbose kernel l
 grep -R -q "ignore_loglevel" "$SPLITIMG" || abort "Could not persist ignore_loglevel; no boot write attempted.";
 ui_print "Writing single Image.gz-dtb with AnyKernel3...";
 write_boot;
-ui_print "SynThink kernel written. Stock boot backup is on internal storage.";
-ui_print "If Android does not boot, restore the saved boot image from recovery.";
+ui_print "SynThink kernel written. Pre-install boot snapshot is on internal storage.";
+ui_print "Rollback from recovery terminal: sh /sdcard/SynThink-backups/restore-previous-boot.sh";
+ui_print "Snapshot restores the exact boot image present before installation; it is not guaranteed factory stock."
