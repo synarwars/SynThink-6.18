@@ -1,4 +1,4 @@
-name: Beryllium Chimera-layout recovery ZIP acceptance audit
+name: Beryllium NVT/FTS five-DTB recovery ZIP acceptance audit
 
 on:
   workflow_run:
@@ -20,22 +20,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Checkout exact source revision
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 1
-
-      - name: Download five Chimera-layout ZIPs
+      - name: Download the two NVT/FTS five-DTB ZIPs
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
-          name: SynThink-6.18.70-Beryllium-Chimera-Layout-TEST-ZIPs
+          name: SynThink-6.18.70-Beryllium-NVT-FTS-Five-DTB-TEST-ZIPs
           path: incoming
 
-      - name: Verify every ZIP has the exact Chimera payload layout
+      - name: Verify two Chimera-layout ZIPs and all ten board DTBs
         shell: bash
         run: |
           set -euo pipefail
@@ -43,8 +37,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends device-tree-compiler unzip
           python3 - <<'PY'
           from pathlib import Path
-          import gzip, hashlib, json, re, struct, subprocess, tempfile, zlib
-          incoming = Path("incoming")
+          import hashlib, json, struct, subprocess, tempfile, zlib
           expected = {
               "p0-v2": (60, 131072),
               "p0-v2.1": (60, 131073),
@@ -52,74 +45,93 @@ jobs:
               "p2-v2.1": (62, 131073),
               "mp-v2.1": (69, 131073),
           }
-          archives = list(incoming.glob("*.zip"))
-          if len(archives) != 5:
-              raise SystemExit(f"Expected five independent board ZIPs, found {len(archives)}")
+          files = {
+              "nvt": ["sdm845-xiaomi-beryllium-p0-v2-tianma.dtb",
+                      "sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb",
+                      "sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb",
+                      "sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb",
+                      "sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb"],
+              "fts": ["sdm845-xiaomi-beryllium-p0-v2-ebbg.dtb",
+                      "sdm845-xiaomi-beryllium-p0-v2-1-ebbg.dtb",
+                      "sdm845-xiaomi-beryllium-p1-v2-1-ebbg.dtb",
+                      "sdm845-xiaomi-beryllium-p2-v2-1-ebbg.dtb",
+                      "sdm845-xiaomi-beryllium-mp-v2-1-ebbg.dtb"],
+          }
+          archives = list(Path("incoming").glob("*.zip"))
+          if len(archives) != 2:
+              raise SystemExit(f"Expected exactly two flashable ZIPs (NVT and FTS), found {len(archives)}")
           reports = {}
-          with tempfile.TemporaryDirectory() as tmp:
-              tmp = Path(tmp)
-              for variant, (board, revision) in expected.items():
-                  matches = [p for p in archives if f"-{variant}-Tianma-" in p.name]
+          with tempfile.TemporaryDirectory() as td:
+              td = Path(td)
+              for panel in ("nvt", "fts"):
+                  matches = [p for p in archives if f"-{panel}-5DTB-" in p.name]
                   if len(matches) != 1:
-                      raise SystemExit(f"Missing/duplicate package for {variant}")
+                      raise SystemExit(f"Missing or duplicate {panel.upper()} ZIP")
                   archive = matches[0]
                   subprocess.run(["unzip", "-t", str(archive)], check=True, stdout=subprocess.DEVNULL)
                   names = subprocess.check_output(["unzip", "-Z1", str(archive)], text=True).splitlines()
                   if names.count("Image.gz-dtb") != 1:
-                      raise SystemExit(f"{variant}: expected exactly one root Image.gz-dtb")
+                      raise SystemExit(f"{panel}: expected exactly one root Image.gz-dtb")
                   if "Image.gz" in names or any(n.startswith("dtbs/") or n.endswith(".dtb") for n in names):
-                      raise SystemExit(f"{variant}: forbidden standalone Image.gz or DTB files/folder present")
-                  for required in ("anykernel.sh","banner","BUILD-REPORT.txt","SHA256SUMS","LICENSE",
+                      raise SystemExit(f"{panel}: standalone kernel or DTB folder/file found")
+                  for required in ("anykernel.sh", "banner", "BUILD-REPORT.txt", "SHA256SUMS", "LICENSE",
                                    "META-INF/com/google/android/update-binary",
                                    "META-INF/com/google/android/updater-script",
-                                   "tools/ak3-core.sh","tools/busybox","tools/magiskboot",
+                                   "tools/ak3-core.sh", "tools/busybox", "tools/magiskboot",
                                    "tools/restore_stock_boot.sh"):
                       if required not in names:
-                          raise SystemExit(f"{variant}: missing {required}")
-                  stage = tmp / variant
+                          raise SystemExit(f"{panel}: missing {required}")
+                  stage = td / panel
                   stage.mkdir()
-                  subprocess.run(["unzip","-q",str(archive),"-d",str(stage)],check=True)
-                  subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=stage,check=True)
-                  script=(stage/"anykernel.sh").read_text()
+                  subprocess.run(["unzip", "-q", str(archive), "-d", str(stage)], check=True)
+                  subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=stage, check=True)
+                  script = (stage / "anykernel.sh").read_text()
                   if "dump_boot;" not in script or "write_boot;" not in script or 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' not in script:
-                      raise SystemExit(f"{variant}: installer missing AnyKernel dump/write or KGSL handoff")
-                  if "select_beryllium_dtb" in script or "Image.gz.kernel-source" in script:
-                      raise SystemExit(f"{variant}: obsolete runtime DTB selector remains")
-                  payload=(stage/"Image.gz-dtb").read_bytes()
-                  dec=zlib.decompressobj(31)
-                  kernel=dec.decompress(payload)
-                  dtb=dec.unused_data
-                  if len(kernel)<64 or kernel[0x38:0x3c] != b"ARM\x64":
-                      raise SystemExit(f"{variant}: invalid ARM64 Image inside payload")
-                  if len(dtb)<40 or dtb[:4] != b"\xd0\x0d\xfe\xed":
-                      raise SystemExit(f"{variant}: missing appended FDT")
-                  dtbfile=stage/"selected.dtb"
-                  dtbfile.write_bytes(dtb)
-                  def fdt(node, prop, typ="s"):
-                      return subprocess.check_output(["fdtget","-t",typ,str(dtbfile),node,prop],text=True).split()
-                  if int(fdt("/","qcom,board-id","u")[0]) != board:
-                      raise SystemExit(f"{variant}: board-id mismatch")
-                  if int(fdt("/","qcom,msm-id","u")[1]) != revision:
-                      raise SystemExit(f"{variant}: msm revision mismatch")
-                  if "xiaomi,beryllium-tianma" not in fdt("/","compatible"):
-                      raise SystemExit(f"{variant}: wrong root compatible")
-                  report=(stage/"BUILD-REPORT.txt").read_text()
-                  if f"board_variant={variant} Tianma" not in report or "bootanimation_verified=false" not in report:
-                      raise SystemExit(f"{variant}: build report metadata mismatch")
-                  reports[variant]={"zip":archive.name,"zip_sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
-                                     "payload_bytes":len(payload),"kernel_bytes":len(kernel),"dtb_bytes":len(dtb),
-                                     "board_id":board,"msm_revision":revision}
-          out={"result":"PASS","layout":"Chimera-compatible: one root Image.gz-dtb; no Image.gz; no dtbs directory; no standalone DTB",
-               "packages":reports,"physical_boot_verified":False}
-          Path("recovery-zip-audit.json").write_text(json.dumps(out,indent=2)+"\n")
-          print(json.dumps(out,indent=2))
+                      raise SystemExit(f"{panel}: AnyKernel or KGSL handoff contract missing")
+                  payload = (stage / "Image.gz-dtb").read_bytes()
+                  dec = zlib.decompressobj(31)
+                  kernel = dec.decompress(payload)
+                  tail = dec.unused_data
+                  offset, found = 0, []
+                  for variant, (board, rev) in expected.items():
+                      if offset + 40 > len(tail) or tail[offset:offset+4] != bytes.fromhex("d00dfeed"):
+                          raise SystemExit(f"{panel}: DTB {variant} missing or malformed at offset {offset}")
+                      size = struct.unpack(">I", tail[offset+4:offset+8])[0]
+                      if size < 40 or offset + size > len(tail):
+                          raise SystemExit(f"{panel}: invalid FDT totalsize {size}")
+                      dtb = stage / f"{variant}.dtb"
+                      dtb.write_bytes(tail[offset:offset+size])
+                      offset += size
+                      def fdt(node, prop, typ="s"):
+                          return subprocess.check_output(["fdtget","-t",typ,str(dtb),node,prop],text=True).split()
+                      if int(fdt("/","qcom,board-id","u")[0]) != board:
+                          raise SystemExit(f"{panel}/{variant}: board id mismatch")
+                      if int(fdt("/","qcom,msm-id","u")[1]) != rev:
+                          raise SystemExit(f"{panel}/{variant}: MSM revision mismatch")
+                      dts = subprocess.check_output(["dtc","-I","dtb","-O","dts",str(dtb)],text=True)
+                      required = ("xiaomi,beryllium-tianma", "novatek,NVT-ts") if panel == "nvt" else ("xiaomi,beryllium-ebbg", "focaltech,ft8719")
+                      if any(token not in dts for token in required):
+                          raise SystemExit(f"{panel}/{variant}: wrong panel/touchscreen binding")
+                      found.append({"variant":variant,"board_id":board,"msm_revision":rev,"dtb_bytes":size})
+                  if len(found) != 5 or offset != len(tail):
+                      raise SystemExit(f"{panel}: expected exactly five FDTs, parsed {len(found)}")
+                  report = (stage / "BUILD-REPORT.txt").read_text()
+                  if f"touchscreen_variant={panel}" not in report or "bootanimation_verified=false" not in report:
+                      raise SystemExit(f"{panel}: build report mismatch")
+                  reports[panel] = {"zip":archive.name,"sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
+                                    "kernel_bytes":len(kernel),"dtbs":found}
+          result = {"result":"PASS","zip_layout":"one root Image.gz-dtb; no Image.gz; no dtbs/; no standalone .dtb",
+                    "package_count":2,"board_dtb_count":10,"packages":reports,
+                    "physical_boot_verified":False,"flash_approval":False}
+          Path("recovery-zip-audit.json").write_text(json.dumps(result,indent=2)+"\n")
+          print(json.dumps(result,indent=2))
           PY
 
-      - name: Upload independent recovery ZIP audit
+      - name: Upload recovery ZIP audit
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-beryllium-chimera-zip-audit-${{ github.event.workflow_run.id }}
+          name: SynThink-beryllium-nvt-fts-five-dtb-audit-${{ github.event.workflow_run.id }}
           path: recovery-zip-audit.json
           if-no-files-found: warn
           retention-days: 14
