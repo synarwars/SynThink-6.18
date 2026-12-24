@@ -1,0 +1,67 @@
+name: Beryllium known-good SynThink 5.4 cross-reference
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium*"
+      - "drivers/gpu/drm/panel/panel-novatek-nt36672a.c"
+      - "drivers/input/touchscreen/novatek-nvt-ts.c"
+      - "scripts/synthink/compare_known_good_54_sources.py"
+      - ".github/workflows/beryllium-known-good-54-reference.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beryllium-known-good-54-reference-main
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Compare SynThinkV1-5.4 and SynThink-5.4 with 6.18
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout SynThink-6.18 main
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned SynThinkV1-5.4 boot baseline
+        uses: actions/checkout@v4
+        with:
+          repository: synarwars/SynThinkV1-5.4
+          ref: 6730a4b90cacd2f48ca1a10ec56b0d754b4f6404
+          path: reference/SynThinkV1-5.4
+          fetch-depth: 1
+
+      - name: Download and verify SynThink-5.4 source-5.4.302
+        env:
+          SOURCE_URL: https://github.com/synarwars/SynThink-5.4/releases/download/source-5.4.302/SynThink-5.4-source.zip
+          EXPECTED_SHA256: 38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/synthink54"
+          curl -fL --retry 5 --retry-all-errors "$SOURCE_URL" -o "$RUNNER_TEMP/synthink54-source.zip"
+          echo "$EXPECTED_SHA256  $RUNNER_TEMP/synthink54-source.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/synthink54-source.zip" -d "$RUNNER_TEMP/synthink54"
+          test -n "$(find "$RUNNER_TEMP/synthink54" -type f -name beryllium-p0.dtsi -print -quit)"
+
+      - name: Compare board, panel, touch, regulator and display invariants
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/synthink/compare_known_good_54_sources.py
+          python3 scripts/synthink/compare_known_good_54_sources.py \
+            --synthinkv1-root reference/SynThinkV1-5.4 \
+            --synthink54-root "$RUNNER_TEMP/synthink54" \
+            --target-root "$GITHUB_WORKSPACE" \
+            --output out/known-good-54-reference/source-comparison.json
+
+      - name: Upload cross-reference report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Beryllium-Known-Good-SynThink-5.4-Comparison
+          path: out/known-good-54-reference/source-comparison.json
+          if-no-files-found: warn
+          retention-days: 30
