@@ -805,3 +805,29 @@ The installer model must select one matching FDT at recovery time. The archive h
 - [x] Found and fixed a compile blocker in the new P0 v2 SMMU workaround: Linux 6.18's `arm-smmu.h` lacked the `ARM_SMMU_CB_S1_TLBIALL` register definition. Added the Qualcomm register offset `0x618`, matching the SynThinkV1/downstream SMMU register definition.
 - [ ] New known-good parity workflow and integrated kernel build must pass after these changes. No 6.18 boot-to-animation or HOME result is claimed.
 - [ ] A timing discrepancy remains under investigation: known-good SynThinkV1 DTS porch values calculate to a 161331 kHz DRM pixel clock, while the earlier captured running ROM mode diagnostic reported 147160. Preserve the known-good porch/command set for now; reconcile the diagnostic's clock field against the actual stock boot/DTBO and DRM mode before changing the panel clock.
+
+
+## 2026-12-24 — Both boot-confirmed SynThink 5.4 trees are now mandatory references
+
+User correction accepted: SynThink-5.10 is not the sole comparison baseline. Porting and regression work must cross-check both 5.4 projects below before declaring Beryllium hardware support complete.
+
+### Pinned reference sources
+
+- [x] **SynThinkV1-5.4**: repository `synarwars/SynThinkV1-5.4`, pinned baseline commit `6730a4b90cacd2f48ca1a10ec56b0d754b4f6404`. Its status tracker identifies this as the user-reported known-booting Beryllium baseline. The pinned tree contains all five board DTS roots, Tianma NT36672A and EBBG FT8719 panel descriptions, Beryllium pinctrl, downstream display supply table and NVT/FTS driver sources.
+- [x] **SynThink-5.4**: repository `synarwars/SynThink-5.4`, source release `source-5.4.302`. Its audit tracker records the user-confirmed Beryllium boot baseline and user-confirmed FTS touch-safe build #207. Source asset: `SynThink-5.4-source.zip`; expected SHA-256 `38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9`. This source archive is the pinned CI input; the tracker repo itself contains the audit record, not the kernel source tree.
+- [x] **SynThink-5.10** remains a supplementary packaging/DTB-selector reference only. It does not replace either 5.4 hardware baseline.
+
+### New CI and comparison coverage
+
+- [x] Added `.github/workflows/beryllium-known-good-54-reference.yml`. It checks out the pinned SynThinkV1-5.4 commit, downloads SynThink-5.4 source-5.4.302, verifies its published source SHA-256, then compares both source trees against the current Linux 6.18 tree.
+- [x] Added `scripts/synthink/compare_known_good_54_sources.py`. The report fingerprints all five Beryllium board DTS variants, panel DTS, shared power/pinctrl/display files and touchscreen/display driver source. It also parses downstream Tianma DSI command packets and the mainline 6.18 panel command arrays to report payload parity explicitly.
+- [x] CI is triggered by relevant Beryllium DTS, panel, DRM display, touchscreen, and comparison-script changes; report artifact is retained for 30 days.
+- [ ] Latest comparison run #6 / `51531455578` is queued. Earlier run #5 / `51531431725` was cancelled by a newer source commit; cancellation is not a source-audit failure.
+- [ ] Review the generated command-packet comparison and hardware-value differences before making any more panel sequencing or timing edits. No 5.4 downstream API is to be copied blindly into mainline 6.18.
+
+### Port rules now enforced for the next 6.18 changes
+
+1. Preserve the 5.4-proven hardware facts: Tianma panel command payloads, 1080x2246 geometry, 1.8 V IOVCC, 5.5 V LAB/IBB bias, panel reset GPIO6, NVT IRQ/reset GPIO31/32, DSI clock requirements and board-revision overlays. Confirm each against both 5.4 sources and the actual Arrow ROM evidence.
+2. Preserve separate NVT and FTS panel configurations. They share physical IRQ/reset resources and must not be enabled as concurrent controllers for one device.
+3. Translate the hardware sequence into Linux 6.18 DRM, regulator, GPIO-descriptor, pinctrl, I2C and PM APIs. Compare actual command payloads, not only compatible strings or file names.
+4. Do not declare boot success from source parity or Actions. Physical acceptance remains POCO splash -> Android bootanimation -> completed boot -> resolved launcher HOME, with runtime evidence.
