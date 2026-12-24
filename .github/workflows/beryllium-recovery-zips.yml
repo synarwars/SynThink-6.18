@@ -233,28 +233,8 @@ jobs:
           cp scripts/synthink/select_beryllium_dtb.sh out/synthink-bundle/tools/
           (cd out/synthink-bundle && sha256sum Image.gz Image.gz-dtb dtbs/*.dtb tools/select_beryllium_dtb.sh > SHA256SUMS)
           (cd out && zip -qr SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip synthink-bundle)
-          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'dtbs/.*[.]dtb          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'tools/select_beryllium_dtb[.]sh$')" -eq 1
-          unzip -l out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
-
-      - name: Upload the single non-flashable five-DTB bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE
-          path: out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
-          if-no-files-found: error
-          retention-days: 14
-)" -eq 5
-          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'synthink-bundle/Image[.]gz-dtb          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'tools/select_beryllium_dtb[.]sh$')" -eq 1
-          unzip -l out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
-
-      - name: Upload the single non-flashable five-DTB bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE
-          path: out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
-          if-no-files-found: error
-          retention-days: 14
-)" -eq 1
+          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'dtbs/.*[.]dtb$')" -eq 5
+          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'synthink-bundle/Image[.]gz-dtb$')" -eq 1
           test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'tools/select_beryllium_dtb[.]sh$')" -eq 1
           unzip -l out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
 
