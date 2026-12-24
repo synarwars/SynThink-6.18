@@ -175,7 +175,17 @@ jobs:
                   raise SystemExit(f"{dtb.name}: expected exactly one NVT NT36672A node, found {nvt_nodes}")
               nvt_address = int(prop(dtb, nvt_nodes[0], "reg", "x").split()[0], 16)
               if nvt_address != 0x62:
-                  raise SystemExit(f"{dtb.name}: NVT I2C address is 0x{nvt_address:x}, expected 0x62 from boot-proven 5.4 references")
+                  raise SystemExit(f"{dtb.name}: NT36xxx hardware I2C address is 0x{nvt_address:x}, expected 0x62 from both boot-proven 5.4 references")
+              for name in ("vddio-supply", "lab-supply", "ibb-supply",
+                           "novatek,vddio-reg-name", "novatek,lab-reg-name", "novatek,ibb-reg-name",
+                           "novatek,reset-gpio", "novatek,irq-gpio", "pinctrl-names",
+                           "pinctrl-0", "pinctrl-1", "novatek,config-array-size"):
+                  if not hasprop(nvt_nodes[0], name):
+                      raise SystemExit(f"{dtb.name}: NT36xxx binding missing {name}")
+              if prop(dtb, nvt_nodes[0], "pinctrl-names") != "pmx_ts_active pmx_ts_suspend":
+                  raise SystemExit(f"{dtb.name}: NT36xxx pinctrl names mismatch")
+              if prop(dtb, nvt_nodes[0], "novatek,config-array-size", "u") != "2":
+                  raise SystemExit(f"{dtb.name}: NT36xxx config array size must be 2")
               nvt_props = node_props.get(nvt_nodes[0], set())
               required_nvt_props = {
                   "vddio-supply", "lab-supply", "ibb-supply",
