@@ -532,7 +532,7 @@
 		function = "gpio";
 		drive-strength = <16>;
 		bias-pull-down;
-		output-disable;
+		input-enable;
 	};
 
 	ts_reset_default: ts-reset-default-state {
@@ -547,7 +547,7 @@
 		function = "gpio";
 		drive-strength = <2>;
 		bias-pull-down;
-		output-disable;
+		input-enable;
 	};
 
 	ts_reset_sleep: ts-reset-sleep-state {
