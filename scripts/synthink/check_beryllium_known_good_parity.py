@@ -175,9 +175,9 @@ def main() -> None:
             "SynThinkV1 5.4 FTS address 0x38 reference missing")
     for variant in ("p0-v2", "p0-v2.1", "p1-v2.1", "p2-v2.1", "mp-v2.1"):
         candidate = read(args.kernel_root / f"arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-{variant}-tianma.dts")
-        node = re.search(r"touchscreen@62\\s*\\{([^}]+)\\}", candidate, re.S)
+        node = re.search(r"touchscreen@62\s*\\{([^}]+)\\}", candidate, re.S)
         require(node is not None, f"{variant}: NVT node must be touchscreen@62")
-        require(re.search(r"reg\\s*=\\s*<0x62>", node.group(1)) is not None,
+        require(re.search(r"reg\s*=\s*<0x62>", node.group(1)) is not None,
                 f"{variant}: NVT I2C address must be 0x62")
         require('compatible = "novatek,nt36672a-ts";' in node.group(1),
                 f"{variant}: NVT compatible missing")
