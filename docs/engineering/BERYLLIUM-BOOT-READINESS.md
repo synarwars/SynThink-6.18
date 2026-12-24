@@ -982,3 +982,12 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [x] Dual SynThink 5.4 parity #70 / run `51535481960` passed. Both source archives were downloaded/verified; board, panel, touch, regulator and display invariants passed; exact Tianma command/timing/touch/SMMU comparison against both 5.4 lineages passed.
 - [ ] Integrated kernel + five-DTB build #226 / run `51535482039` remains queued. No compile pass or artifact acceptance is claimed until that job and the downstream bundle audit complete.
 - [ ] Stock boot-chain capture and physical boot-to-HOME evidence are still absent; the current artifact remains non-flashable.
+
+
+## 2026-12-24 — Integrated build blocker found and patched
+
+- [x] Rechecked integrated five-DTB build #226 / run `51535482039`: source checks, toolchain install, and ARM64 configuration passed; compilation failed in the Beryllium NT36xxx driver because Linux 6.18 no longer declares the legacy `of_get_named_gpio_flags()` helper.
+- [x] Patched `drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx.c` to use the still-declared `of_get_named_gpio()` API. The old flags outputs were not consumed anywhere in this driver, so this removes the compile-time API mismatch without changing GPIO polarity handling in the driver.
+- [ ] Rebuild after commit `4b796907bd1ccaab61de3f2c7bbe52f5ca37faba`; confirm NT36xxx compiles and then verify all five DTBs, KGSL link, and artifact audit. No pass is claimed yet.
+- [ ] The two latest dependent DTB identity and bundle-acceptance workflows were skipped because their source build did not produce a successful artifact; this is expected dependency gating, not a successful audit.
+- [ ] Flashable boot image, stock ramdisk/AVB preservation, physical bootanimation and HOME are still unverified. Keep device-test/release gate closed.
