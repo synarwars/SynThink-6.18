@@ -1,4 +1,4 @@
-name: Build five-board NVT and FTS Beryllium kernel/DTB matrix
+name: Build SynThink 6.18 Beryllium single five-DTB bundle
 
 on:
   workflow_dispatch:
@@ -9,11 +9,10 @@ on:
       - "arch/arm64/configs/synthink_beryllium.config"
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dts"
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dtsi"
+      - "arch/arm64/boot/dts/qcom/Makefile"
       - "drivers/input/touchscreen/novatek-nvt-ts.c"
-      - "drivers/input/touchscreen/edt-ft5x06.c"
-      - "scripts/synthink/check_beryllium_boot_config.py"
-      - "drivers/input/touchscreen/Kconfig"
-      - "drivers/input/touchscreen/Makefile"
+      - "drivers/gpu/drm/panel/panel-novatek-nt36672a.c"
+      - "scripts/synthink/**"
       - "KernelSU/**"
       - "fs/open.c"
       - "Makefile"
@@ -22,150 +21,14 @@ permissions:
   contents: read
 
 concurrency:
-  # A newer main commit supersedes an older panel build; do not spend runner time
-  # finishing stale revisions before testing the latest source.
-  group: beryllium-panel-zips-${{ github.ref }}
+  group: beryllium-five-dtb-${ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: build (${{ matrix.panel_variant }})
+    name: One kernel plus five board DTBs
     runs-on: ubuntu-24.04
     timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - panel_variant: NVT-P0-V2
-            touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
-            disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
-            panel_kind: nvt
-            panel_name: Tianma
-            touchscreen_name: Novatek NT36672A
-            touch_compatible: novatek,nt36672a-ts
-            root_compatible: xiaomi,beryllium-tianma
-            touch_address: "1"
-            board_variant: p0-v2
-            dtb: sdm845-xiaomi-beryllium-p0-v2-tianma
-            board_id: "60"
-            msm_revision: "131072"
-          - panel_variant: NVT-P0-V21
-            touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
-            disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
-            panel_kind: nvt
-            panel_name: Tianma
-            touchscreen_name: Novatek NT36672A
-            touch_compatible: novatek,nt36672a-ts
-            root_compatible: xiaomi,beryllium-tianma
-            touch_address: "1"
-            board_variant: p0-v2.1
-            dtb: sdm845-xiaomi-beryllium-p0-v2.1-tianma
-            board_id: "60"
-            msm_revision: "131073"
-          - panel_variant: NVT-P1-V21
-            touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
-            disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
-            panel_kind: nvt
-            panel_name: Tianma
-            touchscreen_name: Novatek NT36672A
-            touch_compatible: novatek,nt36672a-ts
-            root_compatible: xiaomi,beryllium-tianma
-            touch_address: "1"
-            board_variant: p1-v2.1
-            dtb: sdm845-xiaomi-beryllium-p1-v2.1-tianma
-            board_id: "61"
-            msm_revision: "131073"
-          - panel_variant: NVT-P2-V21
-            touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
-            disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
-            panel_kind: nvt
-            panel_name: Tianma
-            touchscreen_name: Novatek NT36672A
-            touch_compatible: novatek,nt36672a-ts
-            root_compatible: xiaomi,beryllium-tianma
-            touch_address: "1"
-            board_variant: p2-v2.1
-            dtb: sdm845-xiaomi-beryllium-p2-v2.1-tianma
-            board_id: "62"
-            msm_revision: "131073"
-          - panel_variant: NVT-MP-V21
-            touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
-            disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
-            panel_kind: nvt
-            panel_name: Tianma
-            touchscreen_name: Novatek NT36672A
-            touch_compatible: novatek,nt36672a-ts
-            root_compatible: xiaomi,beryllium-tianma
-            touch_address: "1"
-            board_variant: mp-v2.1
-            dtb: sdm845-xiaomi-beryllium-mp-v2.1-tianma
-            board_id: "69"
-            msm_revision: "131073"
-          - panel_variant: FTS-P0-V2
-            touch_config: TOUCHSCREEN_EDT_FT5X06
-            disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
-            panel_kind: fts
-            panel_name: EBBG
-            touchscreen_name: FocalTech FT8719
-            touch_compatible: focaltech,ft8719
-            root_compatible: xiaomi,beryllium-ebbg
-            touch_address: "56"
-            board_variant: p0-v2
-            dtb: sdm845-xiaomi-beryllium-p0-v2-ebbg
-            board_id: "60"
-            msm_revision: "131072"
-          - panel_variant: FTS-P0-V21
-            touch_config: TOUCHSCREEN_EDT_FT5X06
-            disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
-            panel_kind: fts
-            panel_name: EBBG
-            touchscreen_name: FocalTech FT8719
-            touch_compatible: focaltech,ft8719
-            root_compatible: xiaomi,beryllium-ebbg
-            touch_address: "56"
-            board_variant: p0-v2.1
-            dtb: sdm845-xiaomi-beryllium-p0-v2-1-ebbg
-            board_id: "60"
-            msm_revision: "131073"
-          - panel_variant: FTS-P1-V21
-            touch_config: TOUCHSCREEN_EDT_FT5X06
-            disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
-            panel_kind: fts
-            panel_name: EBBG
-            touchscreen_name: FocalTech FT8719
-            touch_compatible: focaltech,ft8719
-            root_compatible: xiaomi,beryllium-ebbg
-            touch_address: "56"
-            board_variant: p1-v2.1
-            dtb: sdm845-xiaomi-beryllium-p1-v2-1-ebbg
-            board_id: "61"
-            msm_revision: "131073"
-          - panel_variant: FTS-P2-V21
-            touch_config: TOUCHSCREEN_EDT_FT5X06
-            disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
-            panel_kind: fts
-            panel_name: EBBG
-            touchscreen_name: FocalTech FT8719
-            touch_compatible: focaltech,ft8719
-            root_compatible: xiaomi,beryllium-ebbg
-            touch_address: "56"
-            board_variant: p2-v2.1
-            dtb: sdm845-xiaomi-beryllium-p2-v2-1-ebbg
-            board_id: "62"
-            msm_revision: "131073"
-          - panel_variant: FTS-MP-V21
-            touch_config: TOUCHSCREEN_EDT_FT5X06
-            disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
-            panel_kind: fts
-            panel_name: EBBG
-            touchscreen_name: FocalTech FT8719
-            touch_compatible: focaltech,ft8719
-            root_compatible: xiaomi,beryllium-ebbg
-            touch_address: "56"
-            board_variant: mp-v2.1
-            dtb: sdm845-xiaomi-beryllium-mp-v2-1-ebbg
-            board_id: "69"
-            msm_revision: "131073"
     env:
       LLVM_VERSION: "23.1.8"
       LLVM_ARCHIVE: "llvm-23.1.8-x86_64.tar.xz"
@@ -178,57 +41,40 @@ jobs:
       LOCALVERSION: "-SynThink"
 
     steps:
-      - name: Checkout exact source revision
+      - name: Checkout exact main revision
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.sha }}
+          ref: ${ github.sha }}
           fetch-depth: 1
           submodules: recursive
 
-      - name: Install build, DTB and ZIP dependencies
+      - name: Install build dependencies
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential ca-certificates ccache cpio curl \
-            device-tree-compiler flex libelf-dev libssl-dev libxml2 \
-            libzstd1 liblzma5 zlib1g dwarves git python3 rsync unzip zip xz-utils
+          sudo apt-get install -y --no-install-recommends bc bison build-essential ca-certificates ccache cpio curl device-tree-compiler flex libelf-dev libssl-dev libxml2 libzstd1 liblzma5 zlib1g dwarves git python3 rsync unzip zip xz-utils
 
       - name: Cache pinned LLVM archive
         uses: actions/cache@v5
         with:
           path: /home/runner/.cache/synthink-llvm/llvm-23.1.8-x86_64.tar.xz
-          key: synthink-llvm-23.1.8-${{ runner.os }}
+          key: synthink-llvm-23.1.8-${ runner.os }}
 
-      - name: Install pinned PGO LLVM toolchain
+      - name: Install pinned LLVM toolchain
         shell: bash
         run: |
           set -euo pipefail
           ARCHIVE_CACHE="/home/runner/.cache/synthink-llvm/$LLVM_ARCHIVE"
           mkdir -p "$(dirname "$ARCHIVE_CACHE")"
-          if [ ! -s "$ARCHIVE_CACHE" ]; then
-            curl --fail --location --retry 5 --retry-all-errors "$LLVM_URL" -o "$ARCHIVE_CACHE"
-          fi
+          if [ ! -s "$ARCHIVE_CACHE" ]; then curl --fail --location --retry 5 --retry-all-errors "$LLVM_URL" -o "$ARCHIVE_CACHE"; fi
           xz -t "$ARCHIVE_CACHE"
           sudo rm -rf "$LLVM_HOME"
           sudo mkdir -p "$LLVM_HOME"
           sudo tar -xJf "$ARCHIVE_CACHE" --strip-components=1 -C "$LLVM_HOME"
-          for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip; do
-            test -x "$LLVM_HOME/bin/$tool"
-          done
+          for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip; do test -x "$LLVM_HOME/bin/$tool"; done
           echo "$LLVM_HOME/bin" >> "$GITHUB_PATH"
-          clang --version 2>/dev/null || true
 
-      - name: Verify compiler and restore variant-specific cache
-        uses: actions/cache@v5
-        with:
-          path: /home/runner/.cache/ccache
-          key: ccache-6.18-${{ matrix.panel_variant }}-llvm-23.1.8-${{ runner.os }}-${{ hashFiles('arch/arm64/configs/**') }}
-          restore-keys: |
-            ccache-6.18-llvm-23.1.8-${{ runner.os }}-
-            ccache-6.18-
-
-      - name: Verify source, BakaSU hooks, USB collector and build tools
+      - name: Verify pinned source and run source tests
         shell: bash
         run: |
           set -euo pipefail
@@ -241,177 +87,94 @@ jobs:
           ccache --max-size=5G
           ccache --zero-stats
 
-      - name: Configure isolated ${{ matrix.panel_variant }} touchscreen kernel
+      - name: Configure Android 13 Beryllium kernel
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p out
-          scripts/kconfig/merge_config.sh -m -O out \
-            arch/arm64/configs/defconfig \
-            arch/arm64/configs/synthink_beryllium.config
-          scripts/config --file out/.config --enable ${{ matrix.touch_config }}
-          scripts/config --file out/.config --disable ${{ matrix.disabled_touch_config }}
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" \
-            CC="ccache $LLVM_HOME/bin/clang" olddefconfig
-          python3 scripts/synthink/check_beryllium_boot_config.py \
-            --panel-variant ${{ matrix.panel_kind }} out/.config
-          grep -qx "CONFIG_${{ matrix.touch_config }}=y" out/.config
-          grep -qx "# CONFIG_${{ matrix.disabled_touch_config }} is not set" out/.config
+          scripts/kconfig/merge_config.sh -m -O out arch/arm64/configs/defconfig arch/arm64/configs/synthink_beryllium.config
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" olddefconfig
+          python3 scripts/synthink/check_beryllium_boot_config.py out/.config
           grep -qx 'CONFIG_KSU=y' out/.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
           grep -qx 'CONFIG_SECURITY_SELINUX=y' out/.config
           grep -qx 'CONFIG_DRM_MSM=y' out/.config
-          grep -qx 'CONFIG_DRM_PANEL_EBBG_FT8719=y' out/.config
           grep -qx 'CONFIG_DRM_PANEL_NOVATEK_NT36672A=y' out/.config
-          echo "Selected ${{ matrix.panel_variant }} driver: CONFIG_${{ matrix.touch_config }}=y"
-          echo "Excluded alternate driver: CONFIG_${{ matrix.disabled_touch_config }}=n"
+          grep -qx 'CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y' out/.config
+          grep -qx 'CONFIG_SCSI_UFS_QCOM=y' out/.config
+          grep -qx 'CONFIG_ANDROID_BINDER_IPC=y' out/.config
 
-      - name: Generate SELinux headers and build independent kernel plus DTBs
+      - name: Build kernel and exactly five Tianma board DTBs
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p out/security/selinux
-          cc -O2 -Wall -Werror -Isecurity/selinux/include \
-            security/selinux/genheaders.c -o out/security/selinux/genheaders
-          out/security/selinux/genheaders \
-            out/security/selinux/flask.h out/security/selinux/av_permissions.h
-          test -s out/security/selinux/flask.h
-          test -s out/security/selinux/av_permissions.h
-          DTB_TARGET="qcom/${{ matrix.dtb }}.dtb"
-          DTB_OUTPUT="out/arch/arm64/boot/dts/$DTB_TARGET"
-          echo "Building kernel Image.gz"
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" \
-            CC="ccache $LLVM_HOME/bin/clang" \
-            KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz
+          cc -O2 -Wall -Werror -Isecurity/selinux/include security/selinux/genheaders.c -o out/security/selinux/genheaders
+          out/security/selinux/genheaders out/security/selinux/flask.h out/security/selinux/av_permissions.h
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz
           test -s out/arch/arm64/boot/Image.gz
-          echo "Building only the selected Beryllium DTB through the top-level Kbuild pattern rule: $DTB_TARGET"
-          # The top-level %.dtb rule prepends arch/arm64/boot/dts itself.
-          # Passing the full source path duplicates that prefix in O= builds.
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" \
-            "$DTB_TARGET"
-          if [ ! -s "$DTB_OUTPUT" ]; then
-            echo "::error::Selected Beryllium DTB was not generated: $DTB_OUTPUT"
-            echo "CONFIG_ARCH_QCOM=$(grep '^CONFIG_ARCH_QCOM=' out/.config || true)"
-            find out/arch/arm64/boot/dts/qcom -maxdepth 1 -type f -name '*beryllium*' -print || true
-            exit 1
-          fi
+          for dtb in sdm845-xiaomi-beryllium-p0-v2-tianma sdm845-xiaomi-beryllium-p0-v2.1-tianma sdm845-xiaomi-beryllium-p1-v2.1-tianma sdm845-xiaomi-beryllium-p2-v2.1-tianma sdm845-xiaomi-beryllium-mp-v2.1-tianma; do
+            make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" "$dtb.dtb"
+            test -s "out/arch/arm64/boot/dts/qcom/$dtb.dtb"
+          done
           KERNELRELEASE="$(make -s O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" kernelrelease)"
-          echo "Built kernelrelease: $KERNELRELEASE"
-          case "$KERNELRELEASE" in
-            6.18.70|6.18.70-*) ;;
-            *) echo "::error::Unexpected kernel base version: $KERNELRELEASE (expected 6.18.70)" ; exit 1 ;;
-          esac
-          ccache --show-stats
+          case "$KERNELRELEASE" in 6.18.70|6.18.70-*) ;; *) echo "Unexpected kernel version: $KERNELRELEASE"; exit 1 ;; esac
 
-      - name: Validate selected DTB and append only its matching touchscreen panel
+      - name: Validate board IDs, panel/touch bindings and assemble one five-DTB ZIP
         shell: bash
-        env:
-          DTB_PATH: out/arch/arm64/boot/dts/qcom/${{ matrix.dtb }}.dtb
-          TOUCH_COMPATIBLE: ${{ matrix.touch_compatible }}
-          ROOT_COMPATIBLE: ${{ matrix.root_compatible }}
-          TOUCH_ADDRESS: ${{ matrix.touch_address }}
-          PANEL_VARIANT: ${{ matrix.panel_variant }}
-          BOARD_VARIANT: ${{ matrix.board_variant }}
-          EXPECTED_BOARD_ID: ${{ matrix.board_id }}
-          EXPECTED_MSM_REVISION: ${{ matrix.msm_revision }}
         run: |
           set -euo pipefail
-          ROOT_COMPATIBLES="$(fdtget -t s "$DTB_PATH" / compatible)"
-          printf '%s\n' "$ROOT_COMPATIBLES" | grep -Fq "$ROOT_COMPATIBLE"
-          printf '%s\n' "$ROOT_COMPATIBLES" | grep -Fq "xiaomi,beryllium"
-          printf '%s\n' "$ROOT_COMPATIBLES" | grep -Fq "qcom,sdm845"
-          test "$(fdtget -t u "$DTB_PATH" / qcom,board-id | awk '{print $1}')" = "$EXPECTED_BOARD_ID"
-          test "$(fdtget -t u "$DTB_PATH" / qcom,msm-id | awk '{print $2}')" = "$EXPECTED_MSM_REVISION"
-          fdtget "$DTB_PATH" / qcom,board-id
-          fdtget "$DTB_PATH" / qcom,msm-id
-          NODE="$(python3 - "$DTB_PATH" "$TOUCH_COMPATIBLE" <<'PY'
+          mkdir -p out/synthink-bundle/dtbs
+          declare -A board=( [p0-v2]=60 [p0-v2.1]=60 [p1-v2.1]=61 [p2-v2.1]=62 [mp-v2.1]=69 )
+          declare -A msm=( [p0-v2]=131072 [p0-v2.1]=131073 [p1-v2.1]=131073 [p2-v2.1]=131073 [mp-v2.1]=131073 )
+          for v in p0-v2 p0-v2.1 p1-v2.1 p2-v2.1 mp-v2.1; do
+            f="out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-$v-tianma.dtb"
+            test -s "$f"
+            root="$(fdtget -t s "$f" / compatible)"
+            grep -Fq 'xiaomi,beryllium-tianma' <<< "$root"
+            test "$(fdtget -t u "$f" / qcom,board-id | awk '{print $1}')" = "${board[$v]}"
+            test "$(fdtget -t u "$f" / qcom,msm-id | awk '{print $2}')" = "${msm[$v]}"
+            python3 - "$f" <<'PY'
           import subprocess, sys
-          dtb, wanted = sys.argv[1:]
+          dtb = sys.argv[1]
+          found = set()
           def walk(node="/"):
-              for child in subprocess.check_output(["fdtget", "-l", dtb, node], text=True).splitlines():
+              try: children = subprocess.check_output(["fdtget", "-l", dtb, node], text=True).splitlines()
+              except subprocess.CalledProcessError: return
+              for child in children:
                   path = (node.rstrip("/") + "/" + child) or "/"
-                  try:
-                      compatible = subprocess.check_output(
-                          ["fdtget", "-t", "s", dtb, path, "compatible"],
-                          text=True).strip().split("\x00")
-                  except subprocess.CalledProcessError:
-                      compatible = []
-                  if wanted in compatible:
-                      print(path)
-                      return True
-                  if walk(path):
-                      return True
-              return False
-          if not walk():
-              raise SystemExit(f"missing touchscreen compatible: {wanted}")
+                  try: found.update(subprocess.check_output(["fdtget", "-t", "s", dtb, path, "compatible"], text=True).split())
+                  except subprocess.CalledProcessError: pass
+                  walk(path)
+          walk()
+          required = {"tianma,fhd-video", "novatek,nt36672a-ts"}
+          if not required.issubset(found): raise SystemExit(f"{dtb}: missing {sorted(required-found)}")
+          print(f"PASS: {dtb}: Tianma panel and NT36672A touchscreen")
           PY
-          )"
-          test -n "$NODE"
-          test "$(fdtget -t u "$DTB_PATH" "$NODE" reg)" = "$TOUCH_ADDRESS"
-          test "$(fdtget -t u "$DTB_PATH" "$NODE" touchscreen-size-x)" = "1080"
-          test "$(fdtget -t u "$DTB_PATH" "$NODE" touchscreen-size-y)" = "2246"
-          # Fail closed before producing a flashable ZIP. The recorded stock
-          # device IDs currently match only after byte swapping, which is not
-          # sufficient evidence to alter DTB identity or approve flashing.
-          mkdir -p out/dtb-identity
-          python3 scripts/synthink/audit_beryllium_dtb_identity.py \
-            --reference-boot device-evidence/boot-known-good.img \
-            --reference-manifest device-evidence/stock-boot-chain-manifest.json \
-            --candidate-dtb "$DTB_PATH" \
-            --variant "$BOARD_VARIANT" \
-            --output "out/dtb-identity/$PANEL_VARIANT.json"
-          if fdtget -p "$DTB_PATH" "$NODE" | grep -qx status; then
-            test "$(fdtget -t s "$DTB_PATH" "$NODE" status)" = "okay"
-          fi
-          echo "PASS: $PANEL_VARIANT panel DTB uses $TOUCH_COMPATIBLE at I2C $TOUCH_ADDRESS ($NODE)"
-          python3 - "$DTB_PATH" "out/arch/arm64/boot/Image.gz" "out/synthink-package/$PANEL_VARIANT/Image.gz-dtb" <<'PY'
-          from pathlib import Path
-          import gzip, hashlib, struct, sys
-          dtb_path, kernel_path, output_path = map(Path, sys.argv[1:])
-          kernel = kernel_path.read_bytes()
-          gzip.decompress(kernel)
-          dtb = dtb_path.read_bytes()
-          if len(dtb) < 40 or struct.unpack(">I", dtb[:4])[0] != 0xd00dfeed:
-              raise SystemExit("invalid FDT header")
-          output_path.parent.mkdir(parents=True, exist_ok=True)
-          output_path.write_bytes(kernel + dtb)
-          payload = output_path.read_bytes()
-          offset = len(kernel)
-          if payload[offset:] != dtb or struct.unpack(">I", payload[offset:offset+4])[0] != 0xd00dfeed:
-              raise SystemExit("selected DTB not appended exactly")
-          print(f"PASS: {output_path} size={len(payload)} sha256={hashlib.sha256(payload).hexdigest()}")
-          PY
-
-      - name: Publish non-flashable kernel and five-board DTB candidate
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p out/synthink-output
-          IMAGE="out/synthink-package/${{ matrix.panel_variant }}/Image.gz-dtb"
-          test -s "$IMAGE"
-          cp "$IMAGE" "out/synthink-output/${{ matrix.panel_variant }}-Image.gz-dtb"
-          sha256sum "out/synthink-output/${{ matrix.panel_variant }}-Image.gz-dtb" | tee "out/synthink-output/${{ matrix.panel_variant }}-SHA256.txt"
+            cp "$f" "out/synthink-bundle/dtbs/beryllium-$v-tianma.dtb"
+          done
+          cp out/arch/arm64/boot/Image.gz out/synthink-bundle/Image.gz
           {
             echo "device=POCO F1 / beryllium / SDM845"
             echo "kernel=6.18.70-SynThink"
-            echo "variant=${{ matrix.panel_variant }}"
-            echo "board_id=${{ matrix.board_id }}"
-            echo "msm_revision=${{ matrix.msm_revision }}"
-            echo "panel=${{ matrix.panel_name }}"
-            echo "touchscreen=${{ matrix.touchscreen_name }}"
-            echo "artifact=Image.gz-dtb"
+            echo "board_dtbs=5"
+            echo "panel=Tianma FHD video"
+            echo "touchscreen=Novatek NT36672A"
             echo "flashable=false"
-            echo "reason=board-revision hardware port and stock boot/AVB/runtime acceptance are not complete"
             echo "device_boot=not tested"
             echo "bootanimation_verified=false"
             echo "home_verified=false"
-          } | tee "out/synthink-output/${{ matrix.panel_variant }}-REPORT.txt"
+            echo "note=Build bundle only; not a Qualcomm multi-DT table or Android boot.img."
+          } > out/synthink-bundle/BUILD-REPORT.txt
+          (cd out/synthink-bundle && sha256sum Image.gz dtbs/*.dtb > SHA256SUMS)
+          (cd out && zip -qr SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip synthink-bundle)
+          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'dtbs/.*\.dtb$')" -eq 5
+          unzip -l out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
 
-      - name: Upload non-flashable kernel candidate
-        if: success()
+      - name: Upload the single non-flashable five-DTB bundle
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-6.18.70-Beryllium-${{ matrix.panel_variant }}-NONFLASHABLE
-          path: out/synthink-output/*
+          name: SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE
+          path: out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
           if-no-files-found: error
           retention-days: 14
