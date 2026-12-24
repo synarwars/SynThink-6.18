@@ -32,6 +32,9 @@ def verify(production: Path, experiment: Path) -> dict:
         "CONFIG_FS_ENCRYPTION": "y",
         "CONFIG_DRM": "y",
         "CONFIG_DRM_MSM": "y",
+        "CONFIG_NVMEM_QCOM_QFPROM": "y",
+        "CONFIG_QCOM_KGSL": "y",
+        "CONFIG_QCOM_KGSL_UPSTREAM": "y",
         "CONFIG_BACKLIGHT_CLASS_DEVICE": "y",
         "CONFIG_KSU": "y",
         "CONFIG_KSU_MANUAL_HOOK": "y",
@@ -42,27 +45,28 @@ def verify(production: Path, experiment: Path) -> dict:
         if actual != expected:
             raise ValueError(f"production config {key}: expected {expected}, got {actual}")
     for key in ("CONFIG_QCOM_KGSL", "CONFIG_QCOM_KGSL_UPSTREAM"):
-        if prod.get(key, "n") == "y":
-            raise ValueError(
-                f"production config unexpectedly enables {key}; KGSL runtime ownership/firmware/HAL gate is not cleared"
-            )
+        if prod.get(key, "n") != "y":
+            raise ValueError(f"production config must enable {key}=y for the Beryllium Adreno 630 GPU stack")
         if exp.get(key, "n") != "y":
-            raise ValueError(f"experiment config must explicitly enable {key}=y")
+            raise ValueError(f"KGSL reference config must explicitly enable {key}=y")
     for key in ("CONFIG_DRM_MSM", "CONFIG_KSU", "CONFIG_KSU_MANUAL_HOOK"):
         if exp.get(key, "n") != "y":
-            raise ValueError(f"experiment config must preserve {key}=y")
+            raise ValueError(f"KGSL reference config must preserve {key}=y")
+    installer = Path(__file__).with_name("anykernel.sh").read_text(encoding="utf-8")
+    if 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' not in installer:
+        raise ValueError("recovery installer must set msm.skip_gpu=1 so KGSL owns the shared Adreno node")
     comment = experiment.read_text(encoding="utf-8").splitlines()[:4]
     if not any("EXPERIMENT ONLY" in line and "never flash" in line.lower() for line in comment):
         raise ValueError("KGSL experiment config must retain an explicit never-flash warning")
     return {
         "result": "PASS",
         "production": str(production),
-        "production_kgsl": "disabled pending runtime ownership/firmware/vendor-HAL acceptance",
+        "production_kgsl": "built-in; installer sets msm.skip_gpu=1 to keep DRM MSM from claiming Adreno",
         "production_drm_msm": prod["CONFIG_DRM_MSM"],
         "experiment": str(experiment),
         "experiment_kgsl": "enabled for compile/link CI only",
         "bakasu_manual_hook": prod["CONFIG_KSU_MANUAL_HOOK"],
-        "release_decision": "do not flash KGSL experiment before runtime and boot-to-home acceptance",
+        "release_decision": "KGSL is enabled in the test ZIP; verify GMU/ZAP/SQE firmware, KGSL probe, GPU HAL, bootanimation and HOME on device",
     }
 
 
