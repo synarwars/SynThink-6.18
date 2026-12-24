@@ -11,6 +11,9 @@ on:
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*"
       - "drivers/input/touchscreen/novatek-nvt-ts.c"
       - "drivers/gpu/drm/msm/**"
+      - "drivers/clk/qcom/gcc-sdm845.c"
+      - "drivers/iommu/arm/arm-smmu/**"
+      - "tools/collect_stock_boot_chain_evidence.sh"
       - "fs/open.c"
       - "fs/exec.c"
       - "fs/stat.c"
@@ -47,6 +50,10 @@ jobs:
           test -s .github/workflows/beryllium-runtime-boot-to-home.yml
           test -s scripts/synthink/verify_runtime_acceptance.py
           python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
+          python3 scripts/synthink/check_beryllium_panel_port.py
+          python3 scripts/synthink/check_beryllium_board_revisions.py
+          sh -n scripts/synthink/select_beryllium_dtb.sh
+          sh -n tools/collect_stock_boot_chain_evidence.sh
 
       - name: Validate production/experiment configuration boundary
         shell: bash
