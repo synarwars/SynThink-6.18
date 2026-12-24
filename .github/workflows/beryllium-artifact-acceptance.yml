@@ -2,7 +2,7 @@ name: Beryllium NVT/FTS five-DTB recovery ZIP acceptance audit
 
 on:
   workflow_run:
-    workflows: ["Build SynThink 6.18 Beryllium single five-DTB bundle"]
+    workflows: ["Build SynThink 6.18 Beryllium NVT and FTS dual five-DTB bundles"]
     types: [completed]
     branches: [main]
 
