@@ -1009,3 +1009,8 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [ ] Recovery-flashable ZIP build #233 / run `51542886894` was queued against the prior packaging revision. A newer rerun is triggered by subsequent root-layout, backup-hardening and source-gate changes; wait for that exact run to pass before downloading.
 - [ ] Physical test is the next stage after the ZIP artifact is uploaded: flash from TWRP/OrangeFox with the verified stock boot backup retained, then collect splash, bootanimation completion, HOME, display/touch and root evidence.
 - [ ] This package is a test installer, not a claim that the kernel has already booted. Do not flash a failed/incomplete artifact; use only the latest successful run's ZIP.
+
+
+- [x] Added persistent rollback helper `scripts/synthink/restore_stock_boot.sh`; installer copies it beside the timestamped stock boot backup. It validates the exact 64 MiB image and SHA-256 before restoring the boot partition.
+- [x] Installer and rollback helper are both syntax-checked in the source gate and packaged at the AnyKernel3 ZIP root/tools path.
+- [ ] Latest package build must include the rollback-helper commit and pass ZIP-root layout checks before a flashable artifact is shared.
