@@ -59,6 +59,18 @@ class BerylliumDtbSelectorTests(unittest.TestCase):
                     self.kernel + (self.payload / "dtbs" / name).read_bytes(),
                 )
 
+    def test_known_legacy_recovery_identity_selects_mp_v21_from_model(self):
+        self.dt.mkdir(parents=True, exist_ok=True)
+        (self.dt / "qcom,board-id").write_bytes(struct.pack(">II", 0x45000000, 0))
+        (self.dt / "qcom,msm-id").write_bytes(struct.pack(">II", 0x41000000, 0x01000000))
+        (self.dt / "model").write_bytes(b"Xiaomi Technologies, Inc. Beryllium MP v2.1\\0")
+        output = self.root / "legacy-mp.Image.gz-dtb"
+        result = self.run_selector(output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        name = "beryllium-mp-v2.1-tianma.dtb"
+        self.assertIn(f"SELECTED_DTB={name}", result.stdout)
+        self.assertEqual(output.read_bytes(), self.kernel + (self.payload / "dtbs" / name).read_bytes())
+
     def test_unknown_identity_fails_closed_without_output(self):
         self.set_identity(99, 131073)
         output = self.root / "unknown.Image.gz-dtb"
