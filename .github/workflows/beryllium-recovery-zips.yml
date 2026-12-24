@@ -20,6 +20,7 @@ on:
       - "drivers/iommu/arm/arm-smmu/**"
       - "drivers/clk/qcom/gcc-sdm845.c"
       - "scripts/synthink/**"
+      - "scripts/synthink/anykernel.sh"
       - "KernelSU/**"
       - "fs/open.c"
       - "Makefile"
@@ -94,6 +95,7 @@ jobs:
           python3 scripts/synthink/check_beryllium_board_revisions.py
           sh -n scripts/synthink/collect_usb_runtime.sh
           sh -n scripts/synthink/select_beryllium_dtb.sh
+          sh -n scripts/synthink/anykernel.sh
           ccache --max-size=5G
           ccache --zero-stats
 
@@ -135,7 +137,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p out/synthink-bundle/dtbs out/synthink-bundle/tools
+          mkdir -p out/anykernel/dtbs out/anykernel/tools
           declare -A board=( [p0-v2]=60 [p0-v2.1]=60 [p1-v2.1]=61 [p2-v2.1]=62 [mp-v2.1]=69 )
           declare -A msm=( [p0-v2]=131072 [p0-v2.1]=131073 [p1-v2.1]=131073 [p2-v2.1]=131073 [mp-v2.1]=131073 )
           for v in p0-v2 p0-v2.1 p1-v2.1 p2-v2.1 mp-v2.1; do
@@ -221,40 +223,60 @@ jobs:
                   raise SystemExit(f"{dtb}: missing NT36xxx firmware selector {fw}")
           print(f"PASS: {dtb}: board identity, panel rails/reset, NT36xxx hardware 0x62 / firmware 0x01 / IRQ/reset/supplies")
           PY
-            cp "$f" "out/synthink-bundle/dtbs/beryllium-$v-tianma.dtb"
+            cp "$f" "out/anykernel/dtbs/beryllium-$v-tianma.dtb"
           done
 
-          cp out/arch/arm64/boot/Image.gz out/synthink-bundle/Image.gz
-          cp scripts/synthink/select_beryllium_dtb.sh out/synthink-bundle/tools/
-          chmod 0755 out/synthink-bundle/tools/select_beryllium_dtb.sh
+          cp out/arch/arm64/boot/Image.gz out/anykernel/Image.gz
+          cp scripts/synthink/select_beryllium_dtb.sh out/anykernel/tools/
+          cp scripts/synthink/anykernel.sh out/anykernel/anykernel.sh
+          chmod 0755 out/anykernel/anykernel.sh out/anykernel/tools/select_beryllium_dtb.sh
+          git clone --filter=blob:none https://github.com/osm0sis/AnyKernel3.git out/anykernel-upstream
+          git -C out/anykernel-upstream checkout 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
+          cp -a out/anykernel-upstream/META-INF out/anykernel/tools out/anykernel-upstream/LICENSE out/anykernel-upstream/banner out/anykernel/
+          # Re-apply project payload after copying the pinned AnyKernel3 framework.
+          cp out/arch/arm64/boot/Image.gz out/anykernel/Image.gz
+          cp scripts/synthink/select_beryllium_dtb.sh out/anykernel/tools/
+          cp scripts/synthink/anykernel.sh out/anykernel/anykernel.sh
+          chmod 0755 out/anykernel/anykernel.sh out/anykernel/tools/select_beryllium_dtb.sh
+          sh -n out/anykernel/anykernel.sh
+          sh -n out/anykernel/tools/select_beryllium_dtb.sh
           {
             echo "device=POCO F1 / beryllium / SDM845"
             echo "kernel=6.18.70-SynThink"
             echo "board_dtbs=5"
-            echo "dtb_payload=one ZIP contains Image.gz and exactly five raw DTBs"
-            echo "dtb_selection=recovery qcom,board-id + qcom,msm-id selects exactly one matching raw FDT"
-            echo "panel=Tianma FHD video"
-            echo "touchscreen=Novatek NT36672A at I2C 0x62"
-            echo "flashable=false"
-            echo "device_boot=not tested"
+            echo "installer=AnyKernel3 pinned at 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
+            echo "flashable=true"
+            echo "install_method=unpack current boot, replace kernel component, repack and write boot"
+            echo "ramdisk=preserved from the currently installed ROM boot image"
+            echo "dtb_selection=recovery qcom,board-id + qcom,msm-id selects exactly one of five Tianma FDTs"
+            echo "backup=full current boot partition saved to /sdcard/SynThink-backups before write"
+            echo "avb=vbmeta flags unchanged; no vbmeta partition write"
+            echo "device_boot=not tested; user must retain recovery access and verify backup"
             echo "bootanimation_verified=false"
             echo "home_verified=false"
-            echo "note=not flashable. Selector is dry-run only and does not write boot partition"
-          } > out/synthink-bundle/BUILD-REPORT.txt
-          (cd out/synthink-bundle && sha256sum Image.gz dtbs/*.dtb tools/select_beryllium_dtb.sh > SHA256SUMS)
-          (cd out && zip -qr SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip synthink-bundle)
-          archive="out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip"
-          test "$(unzip -Z1 "$archive" | grep -Ec 'synthink-bundle/dtbs/[^/]+[.]dtb$')" -eq 5
-          test "$(unzip -Z1 "$archive" | grep -Ec 'synthink-bundle/Image[.]gz$')" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -Ec 'synthink-bundle/tools/select_beryllium_dtb[.]sh$')" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -Ec 'synthink-bundle/BUILD-REPORT[.]txt$')" -eq 1
+          } > out/anykernel/BUILD-REPORT.txt
+          (cd out/anykernel && sha256sum Image.gz dtbs/*.dtb anykernel.sh tools/select_beryllium_dtb.sh > SHA256SUMS)
+          (cd out && zip -qr SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip anykernel)
+          archive="out/SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip"
+          test "$(unzip -Z1 "$archive" | grep -Ec 'anykernel/dtbs/[^/]+[.]dtb
+)" -eq 5
+          test "$(unzip -Z1 "$archive" | grep -Ec 'anykernel/Image[.]gz
+)" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -Ec 'anykernel/anykernel[.]sh
+)" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -Ec 'anykernel/tools/select_beryllium_dtb[.]sh
+)" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -Ec 'anykernel/META-INF/com/google/android/update-binary
+)" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -Ec 'anykernel/tools/magiskboot
+)" -eq 1
           unzip -t "$archive"
           unzip -l "$archive"
 
-      - name: Upload the single non-flashable five-DTB bundle
+      - name: Upload recovery-flashable AnyKernel3 test ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE
-          path: out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
+          name: SynThink-6.18.70-Beryllium-AnyKernel3-TEST
+          path: out/SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip
           if-no-files-found: error
           retention-days: 14
