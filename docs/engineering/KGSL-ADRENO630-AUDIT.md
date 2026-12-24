@@ -347,3 +347,34 @@ CI `51254717774` passed the corrected const UBWC field transformation and device
 - CI #51257060386 compiled Qualcomm KGSL objects but final vmlinux linking failed because KGSL and DRM MSM each define the same global Adreno symbols: `adreno_zap_shader_load`, `a6xx_fenced_write`, `a6xx_gmu_gx_is_on`, `a6xx_gmu_sptprac_is_on`, `a6xx_gmu_wait_for_idle`, `a6xx_gmu_remove`, `a6xx_hfi_init`, `a6xx_hfi_start`, and `a6xx_hfi_stop`. LLD diagnostics explicitly point to both `drivers/gpu/drm/msm/adreno` and `drivers/gpu/kgsl` definitions.
 - The experiment CI has been narrowed to compile/archive KGSL objects independently, without linking them into vmlinux. This is compile validation only, not an integration or boot pass. `scripts/synthink/verify_kgsl_archive.py` checks archive completeness.
 - Required architecture decision remains open: maintain DRM MSM DPU/DSI while selecting a non-conflicting Adreno GPU implementation, or prove a safe KGSL module route and its Android loading/packaging. Do not merge KGSL or disable DRM_MSM until this is solved.
+
+
+## Re-audit against NGK and Akedore references — 2026-12-24
+
+Reference pins reviewed:
+- NGK: `Pierre2324/NGK_android_kernel_xiaomi_sdm845`, branch `s-caf`, commit `38e0073609646a2163a0b332d56f5b7c4f95ea37`.
+- Akedore: `umrsrn1318/akedore-neo`, branch `akedore-neo`, commit `7cfa731cf96c72ccd5310c4cf476ab4147db987b`.
+- Qualcomm KGSL candidate: `qualcomm-linux/kgsl`, commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`.
+
+### Reference findings
+
+- [x] NGK board DTS files define the five board IDs used by this port: P0 v2 = 60, P0 v2.1 = 60, P1 v2.1 = 61, P2 v2.1 = 62, MP v2.1 = 69. The current five 6.18 DTBs preserve these IDs and carry the corresponding MSM revision.
+- [x] NGK and Akedore 5.4 both use the legacy downstream `qcom,kgsl-3d0` GPU node with SDM845 GPU registers, IRQ 300, GMU, clocks, power domains, IOMMU and bus votes. These are useful hardware references, but are not copied as a second GPU node into the 6.18 tree.
+- [x] The 6.18 Qualcomm KGSL candidate supports the standard upstream SDM845 binding: `qcom,adreno` GPU node plus `qcom,adreno-gmu` component. The current upstream `sdm845.dtsi` already provides the A630.2 GPU, GMU, SMMU, OPP and interconnect descriptions; Beryllium common DTS enables `&gpu` and supplies the `zap-shader` memory-region.
+- [x] The 6.18 design keeps `CONFIG_DRM_MSM=y` for DPU/DSI display, while the AnyKernel installer writes `msm.skip_gpu=1` so DRM MSM does not register its Adreno GPU driver. Qualcomm KGSL then owns the Adreno node. The DRM MSM source confirms its MDP/DPU/DSI registration remains separate from the skipped GPU components.
+- [x] Akedore documents its standard build as stock GPU 710 MHz and 803 MHz as an experimental overclock. The 6.18 DTS retains the upstream 710 MHz ceiling; no speculative 803/844 MHz OPP or voltage table is copied.
+- [x] The 6.18 DTS uses the standard GMU/SMMU/OPP bindings instead of adding a duplicate legacy `qcom,kgsl-3d0` node. This avoids competing GPU platform devices at the same register range.
+
+### Current implementation and CI correction
+
+- [x] Added a source regression test for the standard A630.2 GPU/GMU binding, KGSL match table, `msm.skip_gpu=1`, and retained DRM display path.
+- [x] Build #259 reached the end of kernel link and generated `Image.gz`/ `vmlinux`; it failed only because `verify_kgsl_archive.py` incorrectly required an archive member literally named `msm_kgsl.o`. The archive contains the KGSL core/A6xx object members individually.
+- [x] Corrected the archive validator to check the required KGSL core, A6xx, GMU, HFI, ringbuffer and sysfs object members, then count KGSL symbols.
+- [ ] New Build #261 and KGSL link-check #16 must pass the corrected archive and final-vmlinux symbol checks.
+- [ ] Five final DTBs must pass the inline board/panel/touch/GPU/GMU/IOMMU/OPP/ZAP validation, then the Chimera-style AnyKernel3 ZIP must pass archive-layout and checksum tests.
+- [ ] Physical probe, GMU/SQE/ZAP firmware startup, vendor KGSL ioctl/sysfs/HAL compatibility, bootanimation and launcher remain unverified.
+
+Reference source URLs:
+- https://github.com/Pierre2324/NGK_android_kernel_xiaomi_sdm845/tree/38e0073609646a2163a0b332d56f5b7c4f95ea37
+- https://github.com/umrsrn1318/akedore-neo/tree/7cfa731cf96c72ccd5310c4cf476ab4147db987b
+- https://github.com/qualcomm-linux/kgsl/tree/9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473
