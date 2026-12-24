@@ -153,6 +153,7 @@ struct nvt_ts_data {
 	size_t config_array_size;
 #if WAKEUP_GESTURE
 	int gesture_enabled;
+	bool gesture_regulators_enabled;
 #endif
 	int current_index;
 };
