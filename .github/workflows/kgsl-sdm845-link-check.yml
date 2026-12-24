@@ -16,6 +16,9 @@ on:
       - "scripts/synthink/test_gpu_display_split.py"
       - "scripts/synthink/check_beryllium_config_safety.py"
       - "scripts/synthink/test_beryllium_config_safety.py"
+      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dts"
+      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dtsi"
+      - "arch/arm64/boot/dts/qcom/Makefile"
       - "arch/arm64/configs/synthink_beryllium_kgsl_experiment.config"
       - ".github/workflows/kgsl-sdm845-link-check.yml"
 
