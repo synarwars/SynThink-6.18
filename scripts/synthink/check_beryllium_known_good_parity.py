@@ -147,7 +147,24 @@ def main() -> None:
     require("qcom,no-asid-retention;" in board,
         "P0 v2 SMMU retention workaround missing from its board DTS")
 
-    print("PASS: Linux 6.18 Tianma command tables, shutdown sequence, mode timings, touch GPIOs and P0 v2 SMMU quirk match the SynThinkV1 5.4 reference.")
+    # Both boot-confirmed 5.4 trees use NVT at 0x62. The 6.18 driver
+    # forwards i2c_client->addr, so a different DT reg would probe the wrong bus address.
+    require("novatek@62 {" in ref_p0 and "reg = <0x62>;" in ref_p0,
+            "SynThinkV1 5.4 NVT address 0x62 reference missing")
+    require("focaltech@38 {" in ref_p0 and "reg = <0x38>;" in ref_p0,
+            "SynThinkV1 5.4 FTS address 0x38 reference missing")
+    for variant in ("p0-v2", "p0-v2.1", "p1-v2.1", "p2-v2.1", "mp-v2.1"):
+        candidate = read(args.kernel_root / f"arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-{variant}-tianma.dts")
+        node = re.search(r"touchscreen@62\\s*\\{([^}]+)\\}", candidate, re.S)
+        require(node is not None, f"{variant}: NVT node must be touchscreen@62")
+        require(re.search(r"reg\\s*=\\s*<0x62>", node.group(1)) is not None,
+                f"{variant}: NVT I2C address must be 0x62")
+        require('compatible = "novatek,nt36672a-ts";' in node.group(1),
+                f"{variant}: NVT compatible missing")
+        require("reg = <0x01>;" not in candidate,
+                f"{variant}: stale NVT I2C address 0x01 remains")
+
+    print("PASS: Linux 6.18 Tianma command tables, shutdown sequence, mode timings, NVT I2C address 0x62 and touch GPIOs and P0 v2 SMMU quirk match the SynThinkV1 5.4 reference.")
     print("LIMIT: this is a source-parity check; it does not prove panel illumination, IRQ activity, or boot-to-HOME.")
 
 
