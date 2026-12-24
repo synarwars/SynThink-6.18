@@ -720,3 +720,16 @@ The installer model must select one matching FDT at recovery time. The archive h
 - [x] The build workflow checks that exact submodule commit; kernel config requires `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`.
 - [x] Manager APK remains separate from the kernel ZIP; no Manager APK is embedded in the kernel image or current non-flashable bundle.
 - [ ] BakaSU runtime root grant and Manager pairing still require on-device acceptance after a bootable candidate exists.
+
+
+## 2026-12-24 — Dual proven SynThink 5.4 lineages added as first-class references
+
+- [x] Added CI workflow `.github/workflows/beryllium-proven-54-reference-audit.yml`. It is triggered by relevant 6.18 DTS/panel/NVT changes and can be run manually.
+- [x] Reference A: `synarwars/SynThinkV1-5.4`, pinned to commit `e55932f48699ce2d5a264a1084482bc0841d58eb`. It checks out the exact Beryllium Tianma panel DTS, P0 board DTS, common DSI clock overlay and touchscreen pinctrl source.
+- [x] Reference B: `synarwars/SynThink-5.4`, release `source-5.4.302`. CI downloads the source archive and verifies SHA-256 `38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9`.
+- [x] The same CI also verifies the reference `boot-working.img` SHA-256 `b706c230efba7702c24122888465b1300c7c9f4daa6c8ca6842e3862c49ec2a9` and Arrow 4.9 ROM boot image SHA-256 `7ee552be8c2351a096c908ea99bf55dcf75a2b75fbf5509343a980aff5b68f5e`. These images are inspected as references only; CI never flashes them.
+- [x] Added `scripts/synthink/audit_proven_54_references.py` to compare both 5.4 lineages' panel dimensions/porches/init markers, NVT/FTS I2C nodes, GPIO31/32 contract, active/sleep/release pinctrl and four DSI clock resources against 6.18.
+- [ ] The new dual-reference audit result is pending. Its report is deliberately non-blocking for the kernel build; any 6.18 gaps are recorded explicitly and must be resolved or justified before flashable packaging.
+- [ ] Initial source-level review already found a high-priority difference: SynThinkV1 5.4 uses NVT node `novatek@62` / I2C `0x62`, plus FTS `focaltech@38` / I2C `0x38`; current 6.18 MP DTS uses `touchscreen@1` / I2C `0x01` and does not declare the FTS node. Do not blindly change the address until the 6.18 NVT driver's expected address and the actual Arrow ROM node are verified.
+- [ ] 6.18 panel clock currently declares `161331 kHz`; device's reported running ROM mode was `147160`. The 5.4 references provide the vendor porch and DSI command contract. Reconcile the clock discrepancy against the exact ROM golden mode before considering the panel port complete.
+- [ ] Physical acceptance remains separate: a successful CI report cannot prove that the POCO F1 reaches completed Android bootanimation and HOME.
