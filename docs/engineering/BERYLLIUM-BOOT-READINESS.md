@@ -947,3 +947,18 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [ ] Latest dual-5.4 cross-reference run #62 / `51534647152` is in progress. Earlier runs were cancelled by newer main commits; run #52 failed on the now-corrected assumption that both references shared the same NVT compatible.
 - [ ] Latest integrated kernel/five-DTB build #213 / `51534674838` is pending; no successful kernel/DTB build or accepted bundle is claimed yet.
 - [ ] Physical boot-to-home remains unverified. The bundle is still non-flashable until the stock boot/DTBO/vbmeta chain is captured and reconciled; Android bootanimation and HOME must then be proven on the POCO F1 itself.
+
+
+## 2026-12-24 — Both 5.4 compatible aliases reconciled; latest CI queued
+
+- [x] Verified the two proven 5.4 source trees do not use the same OF compatible spelling: SynThinkV1-5.4 uses `novatek,NVT-ts_mi845`; SynThink-5.4's pinned source-5.4.302 tree uses `novatek,NVT-ts`. Both describe the same Beryllium NT36xxx controller at hardware I2C address `0x62`; the separate firmware/bootloader address remains `0x01`.
+- [x] The Linux 6.18 NT36xxx OF match table now advertises both compatible strings, while the five selected Tianma board DTS roots retain the device-specific `novatek,NVT-ts_mi845` binding.
+- [x] The reference checker now compares the correct compatible for each pinned source rather than incorrectly requiring the Hydra 5.4 tree to use the SynThinkV1 spelling.
+- [x] The NVT gesture suspend path now balances regulator references across suspend/resume/remove; the IRQ lifecycle no longer reads internal `irq_desc` state and fails closed if GPIO-to-IRQ mapping is invalid.
+- [x] Preboot source gate #167 / run `51534161715` passed its complete source regression suite, production/experiment config boundary, BakaSU hook checks, NVT sequence checks and evidence collector checks. Later PM/compatible refinements are being rechecked by the latest preboot run.
+- [ ] Latest dual-reference audit #68 / run `51534845534` is queued; prior #48/#52 attempts exposed and corrected the Hydra compatible mismatch, but no final dual-tree parity PASS has been recorded yet.
+- [ ] Latest kernel+five-DTB build #222 / run `51534872311` is queued. Earlier build attempts were cancelled while the NVT port was still receiving fixes; no final compiled bundle is accepted yet.
+- [ ] Latest preboot gate #188 / run `51534872183` is queued for the current source revision.
+- [ ] Stock Arrow firmware presence for `novatek_nt36672_e10_hw01.fw` and `novatek_nt36672_e10_hw02.fw` still needs device evidence.
+- [ ] Pixel-clock mismatch (DRM mode 161331 vs ROM diagnostic 147160), real panel illumination, NVT IRQ reports, Android bootanimation completion and launcher HOME remain runtime acceptance items.
+- [ ] No flashable ZIP or physical boot-to-HOME claim until the current build, both reference checks, stock boot-chain audit and on-device runtime evidence pass.
