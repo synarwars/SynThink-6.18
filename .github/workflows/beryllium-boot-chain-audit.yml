@@ -40,6 +40,8 @@ on:
       - "scripts/synthink/inspect_android_bootimg.py"
       - "scripts/synthink/inspect_avb_vbmeta.py"
       - "scripts/synthink/verify_boot_chain.py"
+      - "scripts/synthink/verify_runtime_acceptance.py"
+      - "scripts/synthink/verify_gpu_display_runtime.py"
       - "scripts/synthink/test_*.py"
       - "tools/inspect_android_dtbo.py"
       - "tools/test_inspect_android_dtbo.py"
