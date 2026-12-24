@@ -559,7 +559,7 @@ static const struct nt36672a_panel_cmd tianma_fhd_video_on_cmds_2[] = {
 static const struct nt36672a_panel_cmd tianma_fhd_video_off_cmds[] = {
 	{ .data = {0xFF, 0x24} },
 	{ .data = {0xFB, 0x01} },
-	{ .data = {0xC3, 0x01} },
+	{ .data = {0xC3, 0x00} },
 	{ .data = {0xFF, 0x10} },
 };
 
