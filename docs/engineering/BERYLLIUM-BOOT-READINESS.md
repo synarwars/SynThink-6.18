@@ -733,3 +733,13 @@ The installer model must select one matching FDT at recovery time. The archive h
 - [ ] Initial source-level review already found a high-priority difference: SynThinkV1 5.4 uses NVT node `novatek@62` / I2C `0x62`, plus FTS `focaltech@38` / I2C `0x38`; current 6.18 MP DTS uses `touchscreen@1` / I2C `0x01` and does not declare the FTS node. Do not blindly change the address until the 6.18 NVT driver's expected address and the actual Arrow ROM node are verified.
 - [ ] 6.18 panel clock currently declares `161331 kHz`; device's reported running ROM mode was `147160`. The 5.4 references provide the vendor porch and DSI command contract. Reconcile the clock discrepancy against the exact ROM golden mode before considering the panel port complete.
 - [ ] Physical acceptance remains separate: a successful CI report cannot prove that the POCO F1 reaches completed Android bootanimation and HOME.
+
+
+## 2026-12-24 — Corrected NVT I2C address using both 5.4 references
+
+- [x] Compared the exact SynThinkV1-5.4 Beryllium P0 DTS at pinned commit `e55932f48699ce2d5a264a1084482bc0841d58eb`: Novatek node is `novatek@62`, `reg = <0x62>`; FocalTech is a separate `focaltech@38`, `reg = <0x38>`.
+- [x] The 6.18 NVT driver uses `client->addr` for I2C transfers; it does not override the address in its driver. Therefore the previous 6.18 `reg = <0x01>` did not match the proven 5.4 board contract.
+- [x] Updated all five 6.18 Tianma DTBs from `touchscreen@1 / reg 0x01` to `touchscreen@62 / reg 0x62`.
+- [x] Updated `check_beryllium_panel_port.py` to reject the old address and require the 0x62 node in each of the five board DTS files.
+- [ ] Rebuild and compiled-DTB audit after this correction are pending. This is a source-level correction based on the proven reference; runtime touch probe still needs device evidence.
+- [ ] FTS remains a distinct optional controller path at 0x38. It is not enabled as a second controller in the current Tianma/NVT 6.18 baseline because the 6.18 FocalTech vendor driver/firmware path has not yet been ported and validated.
