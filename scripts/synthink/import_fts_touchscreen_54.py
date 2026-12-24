@@ -175,11 +175,9 @@ def patch_driver(driver: Path) -> None:
     remove_start = core.index("static void fts_ts_remove(struct i2c_client *client)")
     remove_end = core.index("static const struct i2c_device_id", remove_start)
     remove_body = core[remove_start:remove_end]
-    old_return = "\treturn 0;\n}"
-    if old_return not in remove_body:
-        raise SystemExit("void I2C remove return: final return anchor not found")
-    last_return = remove_body.rfind(old_return)
-    remove_body = remove_body[:last_return] + "\treturn;\n}" + remove_body[last_return + len(old_return):]
+    if "\\treturn 0;" not in remove_body:
+        raise SystemExit("void I2C remove return: no int-return statements found")
+    remove_body = remove_body.replace("\\treturn 0;", "\\treturn;")
     core = core[:remove_start] + remove_body + core[remove_end:]
 
     core = convert_proc_ops_text(core, "focaltech_core.c")
