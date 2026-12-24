@@ -47,6 +47,11 @@ def validate_dtb(path: Path, panel: str, board_id: int, msm_rev: int) -> None:
     msm = fdt_prop(path, "/", "qcom,msm-id")
     if int(ids[0]) != board_id or int(msm[1]) != msm_rev:
         raise SystemExit(f"{path}: wrong board/MSM ID: board={ids}, msm={msm}")
+    # The built-in Qualcomm KGSL driver cannot safely rely on SoC-info fallback
+    # for this board. Match the chip ID carried by the known-good Beryllium DTB.
+    gpu_chipid = fdt_prop(path, "/soc@0/gpu@5000000", "qcom,chipid", "x")
+    if len(gpu_chipid) != 1 or int(gpu_chipid[0], 16) != 0x06030001:
+        raise SystemExit(f"{path}: missing/wrong Adreno 630 KGSL chip ID: {gpu_chipid}")
     dts = subprocess.check_output(["dtc", "-I", "dtb", "-O", "dts", str(path)], text=True)
     required = ("tianma,fhd-video", "novatek,NVT-ts") if panel == "nvt" else ("ebbg,ft8719", "focaltech,ft8719")
     for token in required:
