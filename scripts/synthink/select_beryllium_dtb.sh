@@ -43,8 +43,23 @@ case "$board_id:$msm_rev" in
   62:131073) selected_dtb="beryllium-p2-v2.1-tianma.dtb" ;;
   69:131073) selected_dtb="beryllium-mp-v2.1-tianma.dtb" ;;
   *)
-    echo "ERROR: unsupported Beryllium identity board=$board_id msm_rev=$msm_rev; refusing to guess." >&2
-    exit 1
+    # Existing POCO F1 vendor recovery DTBs expose the legacy Qualcomm IDs
+    # (board 0x45000000, MSM 0x41000000 / revision 0x01000000), not the
+    # upstream Linux variant IDs above. Only select when the model string
+    # identifies the exact MP v2.1 board; otherwise fail closed.
+    board_first_hex="$(read_be32_hex "$board_file" 0)"
+    msm_first_hex="$(read_be32_hex "$msm_file" 0)"
+    msm_rev_hex="$(read_be32_hex "$msm_file" 4)"
+    model_file="$dt_root/model"
+    model=""
+    [ -r "$model_file" ] && model="$(tr -d '\000' < "$model_file")"
+    if [ "$board_first_hex:$msm_first_hex:$msm_rev_hex" = "45000000:41000000:01000000" ] &&
+       echo "$model" | grep -qi 'beryllium.*mp.*v2[.]1'; then
+      selected_dtb="beryllium-mp-v2.1-tianma.dtb"
+    else
+      echo "ERROR: unsupported Beryllium identity board=$board_id msm_rev=$msm_rev model=$model; refusing to guess." >&2
+      exit 1
+    fi
     ;;
 esac
 
