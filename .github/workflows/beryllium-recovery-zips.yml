@@ -114,7 +114,7 @@ jobs:
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz
           test -s out/arch/arm64/boot/Image.gz
           for dtb in sdm845-xiaomi-beryllium-p0-v2-tianma sdm845-xiaomi-beryllium-p0-v2.1-tianma sdm845-xiaomi-beryllium-p1-v2.1-tianma sdm845-xiaomi-beryllium-p2-v2.1-tianma sdm845-xiaomi-beryllium-mp-v2.1-tianma; do
-            make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" "$dtb.dtb"
+            make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" "qcom/$dtb.dtb"
             test -s "out/arch/arm64/boot/dts/qcom/$dtb.dtb"
           done
           KERNELRELEASE="$(make -s O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" kernelrelease)"
