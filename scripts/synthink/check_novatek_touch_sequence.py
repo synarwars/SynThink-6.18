@@ -1,5 +1,4 @@
-        "ts->gesture_regulators_enabled = false;",
-#!/usr/bin/env python3
+        #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0
 """Guard the Beryllium NT36xxx probe, dual-address protocol, IRQ and PM lifecycle."""
 from pathlib import Path
