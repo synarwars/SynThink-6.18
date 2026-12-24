@@ -34,9 +34,16 @@ def main() -> int:
         "{ .data = {0x29, 0x0A} }",
         "{ .data = {0xFF, 0x10} }",
     ))
-    require("drivers/input/touchscreen/novatek-nvt-ts.c", (
-        '.compatible = "novatek,nt36672a-ts"',
-        "nvt_nt36672a_ts_data",
+    require("drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx.c", (
+        '.compatible = "novatek,NVT-ts_mi845"',
+        "nvt_ts_probe",
+        "nvt_ts_suspend",
+        "nvt_ts_resume",
+    ))
+    require("drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx.h", (
+        "I2C_HW_Address 0x62",
+        "I2C_FW_Address 0x01",
+        "BOOT_UPDATE_FIRMWARE 1",
     ))
     require("arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi", (
         "vddio-supply = <&vreg_l14a_1p8>;",
@@ -67,17 +74,19 @@ def main() -> int:
     ):
         require(f"arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-{variant}.dts", (
             '"tianma,fhd-video", "novatek,nt36672a"',
-            "touchscreen@62 {",
-            'compatible = "novatek,nt36672a-ts";',
+            "novatek@62 {",
+            'compatible = "novatek,NVT-ts_mi845";',
             "reg = <0x62>;",
-            "interrupts-extended = <&tlmm 31 IRQ_TYPE_EDGE_RISING>;",
-            "reset-gpios = <&tlmm 32 GPIO_ACTIVE_LOW>;",
-            "iovcc-supply = <&vreg_l14a_1p8>;",
-            "vcc-supply = <&lab>;",
-            "touchscreen-size-x = <1080>;",
-            "touchscreen-size-y = <2246>;",
+            "novatek,reset-gpio = <&tlmm 32 0x00>;",
+            "novatek,irq-gpio = <&tlmm 31 0x2001>;",
+            "vddio-supply = <&vreg_l14a_1p8>;",
+            "lab-supply = <&lab>;",
+            "ibb-supply = <&ibb>;",
+            'pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";',
+            'novatek,fw-name = "novatek_nt36672_e10_hw01.fw";',
+            'novatek,fw-name = "novatek_nt36672_e10_hw02.fw";',
         ))
-    print("PASS: Tianma panel mode/rails/reset and NT36672A touch GPIO/supply port source checks")
+    print("PASS: Tianma panel mode/rails/reset and vendor NT36xxx NVT hardware/protocol source checks")
     print("LIMIT: source checks do not prove DSI panel light-up, touch IRQ operation, or physical boot.")
     return 0
 
