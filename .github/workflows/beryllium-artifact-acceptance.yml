@@ -72,7 +72,7 @@ jobs:
               dec = zlib.decompressobj(16 + zlib.MAX_WBITS)
               kernel = dec.decompress(payload)
               dtb = dec.unused_data
-              if not dec.eof or len(kernel) < 64 or kernel[0x38:0x3c] != b"ARM\\x64":
+              if not dec.eof or len(kernel) < 64 or kernel[0x38:0x3c] != b"ARM\x64":
                   raise SystemExit(f"{variant}: invalid/truncated arm64 gzip kernel")
               if len(dtb) < 40 or struct.unpack(">I", dtb[:4])[0] != 0xD00DFEED:
                   raise SystemExit(f"{variant}: missing appended FDT")
@@ -99,7 +99,7 @@ jobs:
                   "physical_boot_verified": False,
               }
               print(f"PASS: {variant} Image.gz + FDT + SHA256 + metadata")
-          Path("artifact-audit.json").write_text(json.dumps(report, indent=2) + "\\n")
+          Path("artifact-audit.json").write_text(json.dumps(report, indent=2) + "\n")
           print(json.dumps(report, indent=2))
           PY
 
