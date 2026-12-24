@@ -1,8 +1,8 @@
-name: Beryllium five-board dual-panel artifact acceptance audit
+name: Beryllium single five-DTB bundle acceptance audit
 
 on:
   workflow_run:
-    workflows: ["Build five-board NVT and FTS Beryllium kernel/DTB matrix"]
+    workflows: ["Build SynThink 6.18 Beryllium single five-DTB bundle"]
     types: [completed]
     branches: [main]
 
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: beryllium-artifact-audit
+  group: beryllium-five-dtb-audit
   cancel-in-progress: false
 
 jobs:
@@ -20,94 +20,106 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Download all ten non-flashable panel artifacts
+      - name: Download the one five-DTB bundle
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
-          pattern: SynThink-6.18.70-Beryllium-*-NONFLASHABLE
-          merge-multiple: false
+          name: SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE
           path: incoming
 
-      - name: Verify all ten kernel payloads, hashes and boot-safety labels
+      - name: Verify bundle inventory, checksums, kernel and five board DTBs
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends device-tree-compiler unzip
+          archive="incoming/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip"
+          test -s "$archive"
+          mkdir extracted
+          unzip -q "$archive" -d extracted
+          root="extracted/synthink-bundle"
+          test -s "$root/Image.gz"
+          test -s "$root/BUILD-REPORT.txt"
+          test -s "$root/SHA256SUMS"
+          test "$(find "$root/dtbs" -maxdepth 1 -type f -name '*.dtb' | wc -l)" -eq 5
+          test "$(find "$root" -type f | wc -l)" -eq 8
+          (cd "$root" && sha256sum -c SHA256SUMS)
+          python3 - "$root" <<'PY'
           from pathlib import Path
-          import gzip, hashlib, json, struct, zlib
-
-          root = Path("incoming")
-          variants = [
-              "NVT-P0-V2", "NVT-P0-V21", "NVT-P1-V21", "NVT-P2-V21", "NVT-MP-V21",
-              "FTS-P0-V2", "FTS-P0-V21", "FTS-P1-V21", "FTS-P2-V21", "FTS-MP-V21",
-          ]
+          import gzip, hashlib, json, struct, subprocess, sys
+          root = Path(sys.argv[1])
+          image = (root / "Image.gz").read_bytes()
+          kernel = gzip.decompress(image)
+          if len(kernel) < 64 or kernel[0x38:0x3c] != b"ARM\\x64":
+              raise SystemExit("Image.gz does not contain a valid ARM64 Image header")
           expected = {
-              "NVT-P0-V2": (60, 131072, "Tianma", "Novatek NT36672A"),
-              "NVT-P0-V21": (60, 131073, "Tianma", "Novatek NT36672A"),
-              "NVT-P1-V21": (61, 131073, "Tianma", "Novatek NT36672A"),
-              "NVT-P2-V21": (62, 131073, "Tianma", "Novatek NT36672A"),
-              "NVT-MP-V21": (69, 131073, "Tianma", "Novatek NT36672A"),
-              "FTS-P0-V2": (60, 131072, "EBBG", "FocalTech FT8719"),
-              "FTS-P0-V21": (60, 131073, "EBBG", "FocalTech FT8719"),
-              "FTS-P1-V21": (61, 131073, "EBBG", "FocalTech FT8719"),
-              "FTS-P2-V21": (62, 131073, "EBBG", "FocalTech FT8719"),
-              "FTS-MP-V21": (69, 131073, "EBBG", "FocalTech FT8719"),
+              "beryllium-p0-v2-tianma.dtb": (60, 131072),
+              "beryllium-p0-v2.1-tianma.dtb": (60, 131073),
+              "beryllium-p1-v2.1-tianma.dtb": (61, 131073),
+              "beryllium-p2-v2.1-tianma.dtb": (62, 131073),
+              "beryllium-mp-v2.1-tianma.dtb": (69, 131073),
           }
-          files = [p for p in root.rglob("*") if p.is_file()]
-          report = {"result": "PASS", "source_run": "${{ github.event.workflow_run.id }}",
-                    "target": "POCO F1 / beryllium / SDM845", "variants": {}}
-          for variant in variants:
-              image = [p for p in files if p.name == f"{variant}-Image.gz-dtb"]
-              checksum = [p for p in files if p.name == f"{variant}-SHA256.txt"]
-              metadata = [p for p in files if p.name == f"{variant}-REPORT.txt"]
-              if not (len(image) == len(checksum) == len(metadata) == 1):
-                  raise SystemExit(f"{variant}: missing/duplicate artifact files")
-              payload = image[0].read_bytes()
-              digest = hashlib.sha256(payload).hexdigest()
-              recorded = checksum[0].read_text().split()[0]
-              if digest != recorded:
-                  raise SystemExit(f"{variant}: SHA256 mismatch")
-              dec = zlib.decompressobj(16 + zlib.MAX_WBITS)
-              kernel = dec.decompress(payload)
-              dtb = dec.unused_data
-              if not dec.eof or len(kernel) < 64 or kernel[0x38:0x3c] != b"ARM\x64":
-                  raise SystemExit(f"{variant}: invalid/truncated arm64 gzip kernel")
-              if len(dtb) < 40 or struct.unpack(">I", dtb[:4])[0] != 0xD00DFEED:
-                  raise SystemExit(f"{variant}: missing appended FDT")
-              fdt_size = struct.unpack(">I", dtb[4:8])[0]
-              if fdt_size != len(dtb):
-                  raise SystemExit(f"{variant}: FDT size mismatch ({fdt_size} != {len(dtb)})")
-              board, msm, panel, touch = expected[variant]
-              meta = metadata[0].read_text()
-              required = [
-                  "device=POCO F1 / beryllium / SDM845",
-                  f"board_id={board}", f"msm_revision={msm}",
-                  f"panel={panel}", f"touchscreen={touch}",
-                  "flashable=false", "device_boot=not tested",
-                  "bootanimation_verified=false", "home_verified=false",
-              ]
-              for item in required:
-                  if item not in meta:
-                      raise SystemExit(f"{variant}: report missing/mismatched {item!r}")
-              report["variants"][variant] = {
-                  "board_id": board, "msm_revision": msm, "panel": panel,
-                  "touchscreen": touch, "payload_bytes": len(payload),
-                  "kernel_bytes": len(kernel), "dtb_bytes": len(dtb),
-                  "sha256": digest, "flashable": False,
-                  "physical_boot_verified": False,
+          reports = {}
+          files = sorted((root / "dtbs").glob("*.dtb"))
+          if {p.name for p in files} != set(expected):
+              raise SystemExit("DTB filenames do not match the exact five supported board revisions")
+          def prop(dtb, node, name, typ="s"):
+              return subprocess.check_output(["fdtget", "-t", typ, str(dtb), node, name], text=True).strip()
+          for dtb in files:
+              board, revision = expected[dtb.name]
+              if prop(dtb, "/", "qcom,board-id", "u").split()[0] != str(board):
+                  raise SystemExit(f"{dtb.name}: board-id mismatch")
+              if prop(dtb, "/", "qcom,msm-id", "u").split()[1] != str(revision):
+                  raise SystemExit(f"{dtb.name}: msm revision mismatch")
+              root_compat = prop(dtb, "/", "compatible")
+              if "xiaomi,beryllium-tianma" not in root_compat:
+                  raise SystemExit(f"{dtb.name}: wrong board/panel compatible")
+              compatibles = set()
+              def walk(node="/"):
+                  try:
+                      children = subprocess.check_output(["fdtget", "-l", str(dtb), node], text=True).splitlines()
+                  except subprocess.CalledProcessError:
+                      return
+                  for child in children:
+                      path = (node.rstrip("/") + "/" + child) or "/"
+                      try:
+                          compatibles.update(prop(dtb, path, "compatible").split())
+                      except subprocess.CalledProcessError:
+                          pass
+                      walk(path)
+              walk()
+              required = {"tianma,fhd-video", "novatek,nt36672a-ts"}
+              if not required.issubset(compatibles):
+                  raise SystemExit(f"{dtb.name}: missing panel/touch binding {sorted(required-compatibles)}")
+              reports[dtb.name] = {
+                  "board_id": board, "msm_revision": revision,
+                  "panel": "Tianma FHD video", "touchscreen": "Novatek NT36672A",
+                  "bytes": dtb.stat().st_size, "sha256": hashlib.sha256(dtb.read_bytes()).hexdigest()
               }
-              print(f"PASS: {variant} Image.gz + FDT + SHA256 + metadata")
-          Path("artifact-audit.json").write_text(json.dumps(report, indent=2) + "\n")
+          meta = (root / "BUILD-REPORT.txt").read_text()
+          for item in ("board_dtbs=5", "flashable=false", "device_boot=not tested",
+                       "bootanimation_verified=false", "home_verified=false",
+                       "not a Qualcomm multi-DT table or Android boot.img"):
+              if item not in meta:
+                  raise SystemExit(f"BUILD-REPORT missing required safety marker: {item}")
+          report = {
+              "result": "PASS", "source_run": "${{ github.event.workflow_run.id }}",
+              "device": "POCO F1 / beryllium / SDM845",
+              "kernel_gzip_bytes": len(image), "kernel_image_bytes": len(kernel),
+              "dtb_count": len(files), "dtbs": reports,
+              "flashable": False, "physical_boot_verified": False
+          }
+          Path("five-dtb-audit.json").write_text(json.dumps(report, indent=2) + "\\n")
           print(json.dumps(report, indent=2))
           PY
 
-      - name: Publish independent ten-variant artifact audit
+      - name: Publish independent bundle audit
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-beryllium-ten-variant-artifact-audit-${{ github.event.workflow_run.id }}
-          path: artifact-audit.json
+          name: SynThink-beryllium-five-dtb-audit-${{ github.event.workflow_run.id }}
+          path: five-dtb-audit.json
           if-no-files-found: warn
           retention-days: 14
