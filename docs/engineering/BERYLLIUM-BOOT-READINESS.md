@@ -906,3 +906,17 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [ ] The 5.4 DRM blank notifier was not copied into Linux 6.18. The imported driver uses system suspend/resume PM callbacks; screen-off gesture/wake behavior needs runtime validation.
 - [ ] No current CI job can prove physical bootanimation or HOME. Final acceptance still requires on-device evidence of `sys.boot_completed=1`, completed bootanimation and the resumed launcher HOME activity.
 - [ ] No flashable recovery ZIP is authorized until the stock boot/DTBO/vbmeta chain and the actual boot image packaging have been reconciled.
+
+
+## 2026-12-24 — Ported the actual SynThink 5.4 NT36xxx touchscreen contract
+
+- [x] The two 5.4 reference trees use the vendor NT36xxx protocol, not the generic NT11205-style binding: hardware I2C address `0x62`, firmware/bootloader address `0x01`, OF compatible `novatek,NVT-ts_mi845`.
+- [x] Linux 6.18 now builds the dedicated `drivers/input/touchscreen/nt36xxx_beryllium/` driver (`CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y`); the generic `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS` is explicitly disabled to avoid binding the wrong protocol.
+- [x] All five Tianma board DTS files now use `novatek@62`, VDDIO/LAB/IBB supply names, GPIO32 reset, GPIO31 IRQ, the driver's `pmx_ts_active/pmx_ts_suspend` pinctrl state names, and the two hardware-revision firmware selectors from the 5.4 references.
+- [x] Fixed the literal escaped-newline corruption in the imported NT36xxx C source and removed duplicate semicolons from all five DTS nodes.
+- [x] Added `check_beryllium_nt36xxx_port.py`; the main build and preboot gates now check the real vendor driver, address split, DT properties and firmware config instead of the unrelated generic NVT driver.
+- [x] Updated the main build's compiled-DTB check and the independent ZIP acceptance audit to require `novatek,NVT-ts_mi845`, hardware address `0x62`, GPIO/regulator/pinctrl bindings and both firmware selectors.
+- [x] Corrected the single ZIP payload contract: it contains one `Image.gz`, exactly five separate raw DTBs, checksums/report and a selector which appends exactly one matching DTB. It no longer concatenates five raw DTBs into one unverified `Image.gz-dtb` blob.
+- [ ] Build #175 / run `51533118383`, preboot gate #142 / run `51533118296`, and dual 5.4 cross-reference #39 / run `51533118412` are queued. Their results are pending.
+- [ ] Firmware availability in the actual Arrow vendor filesystem, NVT chip identification, touch IRQ/input events, and Android runtime remain unverified until device evidence is collected.
+- [ ] Panel pixel clock still requires reconciliation with the ROM live diagnostic (reported `147160`) before display acceptance. No physical boot-to-animation/HOME claim is made.
