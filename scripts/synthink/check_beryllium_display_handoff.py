@@ -86,7 +86,7 @@ def main() -> int:
     require("clk_core_prepare(core)" in critical_block and "clk_core_enable_lock(core)" in critical_block,
             "critical MDP RCG must acquire prepare/enable references, which also pin its selected parent")
     enabled_start = clk_core.find("static bool clk_core_is_enabled(")
-    enabled_end = clk_core.find("\\n}", enabled_start)
+    enabled_end = clk_core.find("\n}", enabled_start)
     enabled_fn = clk_core[enabled_start:enabled_end]
     require("if (!core->ops->is_enabled)" in enabled_fn and "return core->enable_count;" in enabled_fn,
             "no-is_enabled RCG must fall back to its critical software enable reference")
