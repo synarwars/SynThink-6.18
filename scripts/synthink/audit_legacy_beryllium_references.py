@@ -19,7 +19,7 @@ def read(path):
     return path.read_text(encoding="utf-8", errors="replace")
 
 def node_body(source: str, node: str) -> str:
-    match = re.search(r"(?m)^\\s*" + re.escape(node) + r"\\s*\\{", source)
+    match = re.search(r"(?m)^\s*" + re.escape(node) + r"\s*[{]", source)
     if not match:
         return ""
     start = match.end()
