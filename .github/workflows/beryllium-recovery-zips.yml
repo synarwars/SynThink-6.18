@@ -126,7 +126,7 @@ jobs:
           KERNELRELEASE="$(make -s O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" kernelrelease)"
           case "$KERNELRELEASE" in 6.18.70|6.18.70-*) ;; *) echo "Unexpected kernel version: $KERNELRELEASE"; exit 1 ;; esac
 
-      - name: Validate board IDs, panel/touch bindings and assemble one five-DTB ZIP
+      - name: Validate board IDs and hardware ports; assemble one five-DTB ZIP
         shell: bash
         run: |
           set -euo pipefail
@@ -142,34 +142,37 @@ jobs:
             test "$(fdtget -t u "$f" / qcom,msm-id | awk '{print $2}')" = "${msm[$v]}"
             python3 - "$f" <<'PY'
           import subprocess, sys
+          from pathlib import Path
           dtb = sys.argv[1]
           found = set()
           nodes = {}
           def prop(node, name, kind="u"):
               return subprocess.check_output(["fdtget", "-t", kind, dtb, node, name], text=True).split()
           def hasprop(node, name):
-              try: return name in subprocess.check_output(["fdtget", "-p", dtb, node], text=True).split()
-              except subprocess.CalledProcessError: return False
+              try:
+                  return name in subprocess.check_output(["fdtget", "-p", dtb, node], text=True).split()
+              except subprocess.CalledProcessError:
+                  return False
           def walk(node="/"):
-              try: children = subprocess.check_output(["fdtget", "-l", dtb, node], text=True).splitlines()
-              except subprocess.CalledProcessError: return
+              try:
+                  children = subprocess.check_output(["fdtget", "-l", dtb, node], text=True).splitlines()
+              except subprocess.CalledProcessError:
+                  return
               for child in children:
                   path = (node.rstrip("/") + "/" + child) or "/"
                   try:
                       compatible = set(prop(path, "compatible", "s"))
                       found.update(compatible)
                       nodes[path] = compatible
-                  except subprocess.CalledProcessError: pass
+                  except subprocess.CalledProcessError:
+                      pass
                   walk(path)
           walk()
-          from pathlib import Path
           name = Path(dtb).name
           expected_gcc = "qcom,gcc-sdm845-v2" if name.endswith("-p0-v2-tianma.dtb") else "qcom,gcc-sdm845-v2.1"
           gcc_nodes = [p for p, c in nodes.items() if expected_gcc in c]
-          if len(gcc_nodes) != 1:
-              raise SystemExit(f"{dtb}: expected exactly one {expected_gcc} GCC node, found {gcc_nodes}")
-          if "qcom,gcc-sdm845" not in nodes[gcc_nodes[0]]:
-              raise SystemExit(f"{dtb}: GCC variant node lacks generic fallback compatible")
+          if len(gcc_nodes) != 1 or "qcom,gcc-sdm845" not in nodes[gcc_nodes[0]]:
+              raise SystemExit(f"{dtb}: missing or invalid {expected_gcc} GCC binding")
           smmu = "/soc@0/iommu@15000000"
           if name.endswith("-p0-v2-tianma.dtb"):
               if not hasprop(smmu, "qcom,no-asid-retention"):
@@ -177,66 +180,63 @@ jobs:
           elif hasprop(smmu, "qcom,no-asid-retention"):
               raise SystemExit(f"{dtb}: P0 v2-only no-asid-retention leaked into another board revision")
           required = {"tianma,fhd-video", "novatek,nt36672a-ts"}
-          if not required.issubset(found): raise SystemExit(f"{dtb}: missing {sorted(required-found)}")
+          if not required.issubset(found):
+              raise SystemExit(f"{dtb}: missing {sorted(required-found)}")
           panels = [p for p, c in nodes.items() if "tianma,fhd-video" in c]
           touches = [p for p, c in nodes.items() if "novatek,nt36672a-ts" in c]
           if len(panels) != 1 or len(touches) != 1:
               raise SystemExit(f"{dtb}: expected exactly one Tianma panel and one NVT touch node")
           panel, touch = panels[0], touches[0]
-          for name in ("vddio-supply", "vddpos-supply", "vddneg-supply", "backlight", "reset-gpios"):
-              prop(panel, name)
+          for key in ("vddio-supply", "vddpos-supply", "vddneg-supply", "backlight", "reset-gpios"):
+              prop(panel, key)
           if prop(panel, "status", "s")[0] != "okay":
               raise SystemExit(f"{dtb}: panel is not enabled")
           if prop(panel, "reset-gpios")[-2:] != ["6", "1"]:
               raise SystemExit(f"{dtb}: panel reset must be GPIO6 active-low")
-          for name in ("iovcc-supply", "vcc-supply", "interrupts-extended", "reset-gpios",
-                       "pinctrl-names", "pinctrl-0", "pinctrl-1", "touchscreen-size-x",
-                       "touchscreen-size-y", "panel"):
-              prop(touch, name, "s" if name == "pinctrl-names" else "u")
-          if prop(touch, "reg")[0] != "1":
-              raise SystemExit(f"{dtb}: NVT touchscreen must be I2C address 0x01")
+          for key in ("iovcc-supply", "vcc-supply", "interrupts-extended", "reset-gpios",
+                      "pinctrl-names", "pinctrl-0", "pinctrl-1", "touchscreen-size-x",
+                      "touchscreen-size-y", "panel", "reg"):
+              prop(touch, key, "s" if key == "pinctrl-names" else "u")
+          nvt_address = int(prop(touch, "reg", "x")[0], 16)
+          if nvt_address != 0x62:
+              raise SystemExit(f"{dtb}: NVT I2C address is 0x{nvt_address:x}, expected 0x62 from boot-proven 5.4")
           if prop(touch, "interrupts-extended")[-2:] != ["31", "1"]:
               raise SystemExit(f"{dtb}: NVT interrupt must be GPIO31 rising-edge")
           if prop(touch, "reset-gpios")[-2:] != ["32", "1"]:
               raise SystemExit(f"{dtb}: NVT reset must be GPIO32 active-low")
           if prop(touch, "touchscreen-size-x")[0] != "1080" or prop(touch, "touchscreen-size-y")[0] != "2246":
               raise SystemExit(f"{dtb}: NVT dimensions mismatch")
-          print(f"PASS: {dtb}: board identity, panel rails/reset, NVT I2C/IRQ/reset/supplies")
+          print(f"PASS: {dtb}: board identity, panel rails/reset, NVT 0x62/IRQ/reset/supplies")
           PY
             cp "$f" "out/synthink-bundle/dtbs/beryllium-$v-tianma.dtb"
           done
+
           cp out/arch/arm64/boot/Image.gz out/synthink-bundle/Image.gz
-          # Match the proven SynThink-5.4 Beryllium boot payload layout:
-          # one compressed kernel followed by all five raw FDTs in deterministic order.
-          cat out/synthink-bundle/Image.gz \
-            out/synthink-bundle/dtbs/beryllium-p0-v2-tianma.dtb \
-            out/synthink-bundle/dtbs/beryllium-p0-v2.1-tianma.dtb \
-            out/synthink-bundle/dtbs/beryllium-p1-v2.1-tianma.dtb \
-            out/synthink-bundle/dtbs/beryllium-p2-v2.1-tianma.dtb \
-            out/synthink-bundle/dtbs/beryllium-mp-v2.1-tianma.dtb \
-            > out/synthink-bundle/Image.gz-dtb
-          test -s out/synthink-bundle/Image.gz-dtb
+          cp scripts/synthink/select_beryllium_dtb.sh out/synthink-bundle/tools/
+          chmod 0755 out/synthink-bundle/tools/select_beryllium_dtb.sh
           {
             echo "device=POCO F1 / beryllium / SDM845"
             echo "kernel=6.18.70-SynThink"
             echo "board_dtbs=5"
-            echo "dtb_selection=Qualcomm bootloader is expected to match board/MSM identity against the appended FDT set; physical selection still unverified"
-            echo "kernel_payload=Image.gz-dtb = Image.gz + all five raw FDTs in deterministic order (SynThink-5.4 reference layout)"
+            echo "dtb_payload=one ZIP contains Image.gz and exactly five raw DTBs"
+            echo "dtb_selection=selector reads qcom,board-id and qcom,msm-id and appends exactly one matching DTB to Image.gz"
             echo "panel=Tianma FHD video"
-            echo "touchscreen=Novatek NT36672A"
+            echo "touchscreen=Novatek NT36672A at I2C 0x62"
             echo "flashable=false"
             echo "device_boot=not tested"
             echo "bootanimation_verified=false"
             echo "home_verified=false"
-            echo "note=Build bundle only; not flashable. Selector is dry-run only and does not write boot partition."
+            echo "note=Non-flashable validation bundle; no partition writes."
           } > out/synthink-bundle/BUILD-REPORT.txt
-          cp scripts/synthink/select_beryllium_dtb.sh out/synthink-bundle/tools/
-          (cd out/synthink-bundle && sha256sum Image.gz Image.gz-dtb dtbs/*.dtb tools/select_beryllium_dtb.sh > SHA256SUMS)
+          (cd out/synthink-bundle && sha256sum Image.gz dtbs/*.dtb tools/select_beryllium_dtb.sh > SHA256SUMS)
           (cd out && zip -qr SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip synthink-bundle)
-          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'dtbs/.*[.]dtb$')" -eq 5
-          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'synthink-bundle/Image[.]gz-dtb$')" -eq 1
-          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'tools/select_beryllium_dtb[.]sh$')" -eq 1
-          unzip -l out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
+          archive="out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip"
+          test "$(unzip -Z1 "$archive" | grep -Ec 'synthink-bundle/dtbs/[^/]+[.]dtb$')" -eq 5
+          test "$(unzip -Z1 "$archive" | grep -Ec 'synthink-bundle/Image[.]gz$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -Ec 'synthink-bundle/tools/select_beryllium_dtb[.]sh$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -Ec 'synthink-bundle/BUILD-REPORT[.]txt$')" -eq 1
+          unzip -t "$archive"
+          unzip -l "$archive"
 
       - name: Upload the single non-flashable five-DTB bundle
         uses: actions/upload-artifact@v4
