@@ -154,8 +154,14 @@ def main() -> None:
         ("SynThink-5.4", hydra_p0, hydra_header, hydra_driver, "novatek,NVT-ts_mi845"),
     ):
         nvt = node_body(source, "novatek@62")
-        require("reg = <0x62>;" in nvt and compatible in nvt,
-                f"{label}: NVT compatible/hardware address 0x62 reference mismatch")
+        if not ("reg = <0x62>;" in nvt and compatible in nvt):
+            address_lines = [line.strip() for line in source.splitlines()
+                             if "novatek@" in line or "novatek," in line or
+                             ("reg =" in line and "0x" in line)]
+            protocol_lines = [line.strip() for line in header.splitlines()
+                              if "I2C_HW_Address" in line or "I2C_FW_Address" in line]
+            fail(f"{label}: NVT reference mismatch; parsed node={nvt!r}; "
+                 f"source bindings={address_lines[:40]!r}; protocol={protocol_lines!r}")
         require("I2C_HW_Address 0x62" in header and "I2C_FW_Address 0x01" in header,
                 f"{label}: NVT hardware/firmware I2C address distinction missing")
         require(compatible in driver,
