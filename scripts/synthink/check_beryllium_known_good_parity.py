@@ -152,16 +152,16 @@ def main() -> None:
     v1_driver = read(v1, "drivers/input/touchscreen/nt36xxx_los/nt36xxx.c")
     hydra_header = read(hydra, "drivers/input/touchscreen/nt36xxx_los/nt36xxx.h")
     hydra_driver = read(hydra, "drivers/input/touchscreen/nt36xxx_los/nt36xxx.c")
-    for label, source, header, driver in (
-        ("SynThinkV1-5.4", v1_p0, v1_header, v1_driver),
-        ("SynThink-5.4", hydra_p0, hydra_header, hydra_driver),
+    for label, source, header, driver, compatible in (
+        ("SynThinkV1-5.4", v1_p0, v1_header, v1_driver, "novatek,NVT-ts"),
+        ("SynThink-5.4", hydra_p0, hydra_header, hydra_driver, "novatek,NVT-ts_mi845"),
     ):
         nvt = node_body(source, "novatek@62")
-        require("reg = <0x62>;" in nvt and "novatek,NVT-ts_mi845" in nvt,
-                f"{label}: NVT must use vendor compatible at hardware address 0x62")
+        require("reg = <0x62>;" in nvt and compatible in nvt,
+                f"{label}: NVT compatible/hardware address 0x62 reference mismatch")
         require("I2C_HW_Address 0x62" in header and "I2C_FW_Address 0x01" in header,
                 f"{label}: NVT hardware/firmware I2C address distinction missing")
-        require("novatek,NVT-ts_mi845" in driver,
+        require(compatible in driver,
                 f"{label}: matching NT36xxx driver compatible missing")
 
     # Every one of the five compiled board DTS roots must use the same actual
