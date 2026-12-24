@@ -38,3 +38,12 @@
 - Seven obsolete tests still invoked the removed one-DTB recovery selector. The selector was intentionally removed because the requested design appends all five DTBs to the single Image.gz-dtb payload.
 - Removed the obsolete selector test module and removed stale selector shell/test invocations from the preboot source gate.
 - Re-run is required; no kernel compile or package artifact was produced by failed Build #281.
+
+## CI failure diagnosis and correction — 2026-12-24
+
+- Build #281 (run `51656980130`) failed in source regression tests before kernel compilation. The seven failures all came from obsolete tests invoking the deleted one-DTB selector `scripts/synthink/select_beryllium_dtb.sh`; this was a stale test contract, not a compiler or DTB failure.
+- Removed the obsolete selector test file and removed the stale `sh -n` check from the preboot workflow. The old runtime selector is not part of the new multi-DTB boot flow.
+- Preboot source gate #230 (run `51657585078`) passes regression tests, config-boundary checks, BakaSU hook checks, touchscreen sequence checks, and shell syntax checks.
+- Build #282 (run `51657496021`) passed source tests and kernel configuration; kernel and ten-DTB compilation is still running. ZIP assembly and upload are not yet confirmed.
+- Source review confirms EBBG FT8719 DRM panel support and FocalTech FT8719 touchscreen OF binding exist; the earlier note saying the panel driver was absent was incorrect.
+- No physical-device boot, bootanimation, HOME, or flash approval is claimed.
