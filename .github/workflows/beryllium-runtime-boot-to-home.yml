@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           sh -n scripts/synthink/collect_runtime_evidence.sh
-          python3 -m unittest scripts.synthink.test_verify_runtime_acceptance scripts.synthink.test_runtime_collector -v
+          python3 -m unittest scripts.synthink.test_verify_runtime_acceptance scripts.synthink.test_runtime_collector scripts.synthink.test_verify_gpu_display_runtime -v
 
       - name: Require real device evidence and verify bootanimation plus HOME
         shell: bash
@@ -49,7 +49,7 @@ jobs:
               "reason": "No captured POCO F1 runtime evidence directory is present.",
               "required": [
                   "getprop.txt", "uname.txt", "activity.txt", "home-resolver.txt",
-                  "surfaceflinger.txt", "logcat.txt", "dmesg.txt",
+                  "surfaceflinger.txt", "display-stack.txt", "logcat.txt", "dmesg.txt",
                   "input-devices.txt"
               ],
               "flash_approval": False
@@ -62,12 +62,15 @@ jobs:
           python3 scripts/synthink/verify_runtime_acceptance.py \
             device-evidence/runtime \
             --output out/runtime-acceptance/report.json
+          python3 scripts/synthink/verify_gpu_display_runtime.py \
+            device-evidence/runtime \
+            --output out/runtime-acceptance/gpu-display-report.json
 
       - name: Publish physical boot acceptance report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: SynThink-beryllium-runtime-acceptance-${{ github.sha }}
-          path: out/runtime-acceptance/report.json
+          path: out/runtime-acceptance/*.json
           if-no-files-found: warn
           retention-days: 30
