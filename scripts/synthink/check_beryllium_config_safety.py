@@ -67,6 +67,21 @@ def verify(production: Path, experiment: Path) -> dict:
         raise ValueError("FocalTech MI Makefile import point is missing")
     if '"focaltech,ft8719"' in edt_source:
         raise ValueError("generic EDT driver must not steal the FTS FT8719 node from SynThink 5.4 FocalTech")
+    common_dts = Path("arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi").read_text(encoding="utf-8")
+    for label, fragments in {
+        "fts_int_active:": ('pins = "gpio31";', "bias-pull-up;", "input-enable;"),
+        "fts_reset_active:": ('pins = "gpio32";', "bias-pull-up;", "output-high;"),
+        "fts_int_suspend:": ('pins = "gpio31";', "bias-pull-down;", "input-enable;"),
+        "fts_reset_suspend:": ('pins = "gpio32";', "bias-pull-down;", "output-low;"),
+    }.items():
+        start = common_dts.find(label)
+        end = common_dts.find("\\n\\t};", start)
+        if start < 0 or end < 0:
+            raise ValueError(f"missing FTS pinctrl state: {label}")
+        state = common_dts[start:end]
+        missing = [fragment for fragment in fragments if fragment not in state]
+        if missing:
+            raise ValueError(f"{label}: incorrect FTS pinctrl electrical state: {missing}")
     for path in Path("arch/arm64/boot/dts/qcom").glob("sdm845-xiaomi-beryllium-*-ebbg.dts"):
         source = path.read_text(encoding="utf-8")
         if 'compatible = "focaltech,focal";' not in source:
