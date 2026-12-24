@@ -29,13 +29,13 @@ def find_file(root: Path, relative: str) -> Path:
 
 
 def node_body(source: str, node: str) -> str:
-    match = re.search(r"(?ms)^\\s*" + re.escape(node) + r"\\s*\\{(.*?)^\\s*\\};", source)
+    match = re.search(r"(?ms)^\s*" + re.escape(node) + r"\s*\{(.*?)^\s*\};", source)
     return match.group(1) if match else ""
 
 
 def command_pairs_from_driver(source: str, array_name: str) -> list[tuple[int, int]]:
     match = re.search(
-        rf"static const struct nt36672a_panel_cmd {re.escape(array_name)}\\[\\] = \\{{(.*?)\\n\\}};",
+        rf"static const struct nt36672a_panel_cmd {re.escape(array_name)}\[\] = \{{(.*?)\n\}};",
         source, re.S,
     )
     if not match:
@@ -43,7 +43,7 @@ def command_pairs_from_driver(source: str, array_name: str) -> list[tuple[int, i
     return [
         (int(a, 16), int(b, 16))
         for a, b in re.findall(
-            r"\\.data\\s*=\\s*\\{\\s*0x([0-9a-fA-F]{1,2})\\s*,\\s*0x([0-9a-fA-F]{1,2})\\s*\\}",
+            r"\.data\s*=\s*\{\s*0x([0-9a-fA-F]{1,2})\s*,\s*0x([0-9a-fA-F]{1,2})\s*\}",
             match.group(1),
         )
     ]
@@ -57,7 +57,7 @@ def command_pairs_from_dtsi(source: str, property_name: str) -> list[tuple[int, 
     closing = source.find("];", opening)
     if opening < 0 or closing < 0:
         fail(f"malformed reference DTS command property {property_name}")
-    block = re.sub(r"/\\*.*?\\*/|//[^\\n]*", "", source[opening + 1:closing], flags=re.S)
+    block = re.sub(r"/\*.*?\*/|//[^\n]*", "", source[opening + 1:closing], flags=re.S)
     pairs = []
     for line in block.splitlines():
         values = re.findall(r"(?<![0-9A-Fa-f])(?:0x)?([0-9A-Fa-f]{2})(?![0-9A-Fa-f])", line)
@@ -69,7 +69,7 @@ def command_pairs_from_dtsi(source: str, property_name: str) -> list[tuple[int, 
 
 
 def timing(source: str, property_name: str) -> int:
-    match = re.search(rf"{re.escape(property_name)}\\s*=\\s*<\\s*(\\d+)\\s*>", source)
+    match = re.search(rf"{re.escape(property_name)}\s*=\s*<\s*(\d+)\s*>", source)
     if not match:
         fail(f"reference panel timing {property_name} missing")
     return int(match.group(1))
@@ -114,7 +114,7 @@ def main() -> None:
         "vdisplay": "2246", "vsync_start": "2246 + 15",
         "vsync_end": "2246 + 15 + 2", "vtotal": "2246 + 15 + 2 + 8",
     }.items():
-        require(re.search(rf"\\.{field}\\s*=\\s*{re.escape(expression)}\\s*,", panel) is not None,
+        require(re.search(rf"\.{field}\s*=\s*{re.escape(expression)}\s*,", panel) is not None,
                 f"Linux 6.18 panel mode {field} differs from both 5.4 references")
 
     ref_on_v1 = command_pairs_from_dtsi(v1_panel, "qcom,mdss-dsi-on-command")
@@ -198,7 +198,7 @@ def main() -> None:
     # Pixel clock remains a separate reconciliation item: 5.4 vendor DTS
     # encodes 60Hz geometry/porches, while the current ROM diagnostic reported
     # 147160 and the DRM mode has its own clock. Do not silently equate them.
-    clock_match = re.search(r"\\.clock\\s*=\\s*(\\d+)", panel)
+    clock_match = re.search(r"\.clock\s*=\s*(\d+)", panel)
     print("PASS: 6.18 Beryllium NVT, Tianma panel command tables, mode geometry, GPIO/regulator wiring and P0 v2 SMMU source parity match both 5.4 references.")
     print("REVIEW: reconcile DRM pixel clock with stock live mode (ROM diagnostic 147160; current DRM mode " +
           (clock_match.group(1) if clock_match else "not found") + ") before physical display acceptance.")
