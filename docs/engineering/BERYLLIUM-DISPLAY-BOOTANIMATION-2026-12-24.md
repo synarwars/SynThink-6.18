@@ -33,13 +33,13 @@ A black screen can arise in the DPU/DSI/panel path or later in Android graphics/
 - `scripts/synthink/check_beryllium_display_handoff.py` now checks the ordering and DPU v4-specific line-counter method. Both the recovery build and preboot source workflows run this check.
 - This is a source-level correction, not yet a compiled or hardware-validated display fix.
 
-## Still unresolved: MDP clock parent lifetime
+## MDP clock handoff implementation and remaining risk
 
-- `drivers/clk/qcom/dispcc-sdm845.c` still assigns `clk_rcg2_shared_ops` to `disp_cc_mdss_mdp_clk_src`.
-- Its registration-time init parks the shared RCG onto the safe XO source. That is a credible cause of a lost MDP scanout during bootloader-to-kernel handoff.
-- Simply changing to `clk_rcg2_shared_no_init_park_ops` is not accepted as a complete fix: the bootloader-selected parent must remain prepared through the clock framework's late `clk_disable_unused()` and unprepare passes until the DPU driver owns the clock.
-- Do not add a global `clk_ignore_unused` boot argument as a production fix. It suppresses gating for every unused clock and can hide unrelated power/clock defects.
-- Required next work: trace the exact SDM845 dispcc parent tree, CCF prepare/enable counts, late-init disable/unprepare behavior and DPU probe ordering; implement a scoped parent-lifetime handoff and add a source regression check. Do not cherry-pick the external patch blindly.
+- `drivers/clk/qcom/dispcc-sdm845.c` now uses `clk_rcg2_shared_no_init_park_ops` for `disp_cc_mdss_mdp_clk_src`, preventing registration-time parking onto the safe XO source.
+- The MDP source is marked `CLK_IS_CRITICAL` so CCF retains the live RCG and its selected parent across `clk_disable_unused()`. This is scoped to the MDP root, not a global `clk_ignore_unused` boot argument.
+- This intentionally favors preserving the active bootloader display handoff. It may keep the MDP source/parent powered longer than normal; actual PLL/GDSC and power behavior must be checked on hardware. Do not assume this is a final power-optimized solution.
+- `scripts/synthink/check_beryllium_display_handoff.py` checks the no-init-park ops, critical flag, and relevant clock-core semantics. Hardware behavior remains unverified.
+- Do not add a global `clk_ignore_unused` boot argument as a production fix.
 
 ## Panel and Android graphics checks
 
@@ -74,3 +74,12 @@ A black screen can arise in the DPU/DSI/panel path or later in Android graphics/
 ## Release decision
 
 Do not flash the current experimental packages. The DPU quiescence source change is not yet compiled; the MDP root-clock handoff remains unresolved; runtime KGSL/GPU HAL and Android display presentation remain unverified. A green CI run cannot prove bootanimation or HOME.
+
+
+## Latest source/CI status — 2026-12-24
+
+- The DPU v4 quiescence was hardened further: an interface is only disabled if `get_status()` first identifies an enabled timing engine and raw line count advances over a 1 ms interval. After disabling, five stable raw line-counter samples are required, then `get_status()` must report disabled. If progress/stop cannot be proven, DPU initialization fails before display IOMMU attach.
+- `get_status()` is used only for active/disabled state checks; it is not polled as a frame-completion signal on SDM845 core v4.
+- Source regression checker now verifies active-line proof, disable ordering, stable drain, v4 semantics, and MDP clock parent retention.
+- Preboot #285 at commit `b053846330` failed because it ran an older version of the new checker that expected two line-counter reads; the implementation was subsequently strengthened to require the active-progress read before disable and the drain read after disable. The next preboot run #287 and build #342 at commit `cd741af0a4` are pending; no fresh artifact is yet accepted.
+- Physical status remains failed: POCO logo then black screen. Neither bootanimation nor HOME is verified.
