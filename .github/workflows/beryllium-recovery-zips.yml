@@ -132,6 +132,7 @@ jobs:
           grep -qx 'CONFIG_CORESIGHT=y' out/.config
           grep -qx 'CONFIG_QCOM_KGSL_CORESIGHT=y' out/.config
           grep -qx 'CONFIG_DRM_PANEL_NOVATEK_NT36672A=y' out/.config
+          grep -qx 'CONFIG_DRM_PANEL_EBBG_FT8719=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y' out/.config
           ! grep -q '^CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y' out/.config
           grep -qx 'CONFIG_SCSI_UFS_QCOM=y' out/.config
