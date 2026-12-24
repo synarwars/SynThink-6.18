@@ -24,7 +24,7 @@ BOARD_FILES = (
 CRITICAL_PATTERNS = {
     "board_identity": r"qcom,(?:board-id|msm-id)\s*=\s*<[^>]+>",
     "panel_selection": r"(?:qcom,dsi-default-panel|display_panel|dsi_tianma_fhd_nt36672a_video)[^;]*",
-    "panel_compatible": r"(?:tianma,fhd-video|novatek,nt36672a|novatek,nt36672a-ts|novatek,NVT-ts_mi845)",
+    "panel_compatible": r"(?:tianma,fhd-video|novatek,nt36672a|novatek,nt36672a-ts|novatek,NVT-ts_mi845|novatek,NVT-ts)",
     "touch_i2c_contract": r"(?:novatek@62|reg\s*=\s*<0x62>|I2C_HW_Address 0x62|I2C_FW_Address 0x01)",
     "panel_dimensions": r"(?:panel-width|width|touchscreen-size-x)[^;]*|(?:panel-height|height|touchscreen-size-y)[^;]*",
     "panel_timing": r"(?:h-front-porch|h-back-porch|h-pulse-width|v-front-porch|v-back-porch|v-pulse-width|pixel-clock|clock)[^;]*",
