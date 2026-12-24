@@ -31,13 +31,24 @@ FILES = {
 }
 
 def prop(path: Path, node: str, key: str, kind: str = "u") -> list[str]:
-    return subprocess.check_output(["fdtget", "-t", kind, str(path), node, key], text=True).split()
+    # Missing optional properties are normal while walking a DT; capture stderr
+    # so fdtget does not flood Actions with thousands of FDT_ERR_NOTFOUND lines.
+    result = subprocess.run(
+        ["fdtget", "-t", kind, str(path), node, key],
+        text=True, capture_output=True, check=False,
+    )
+    if result.returncode:
+        raise subprocess.CalledProcessError(
+            result.returncode, result.args, output=result.stdout, stderr=result.stderr
+        )
+    return result.stdout.split()
 
 def children(path: Path, node: str) -> list[str]:
-    try:
-        return subprocess.check_output(["fdtget", "-l", str(path), node], text=True).splitlines()
-    except subprocess.CalledProcessError:
-        return []
+    result = subprocess.run(
+        ["fdtget", "-l", str(path), node],
+        text=True, capture_output=True, check=False,
+    )
+    return result.stdout.splitlines() if result.returncode == 0 else []
 
 def node_properties(path: Path, node: str) -> set[str]:
     result = subprocess.run(
