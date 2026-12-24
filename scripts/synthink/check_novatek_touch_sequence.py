@@ -41,7 +41,7 @@ def main() -> int:
     probe = function_body(source, "static int nvt_ts_probe(")
     suspend = function_body(source, "static int32_t nvt_ts_suspend(")
     resume = function_body(source, "static int32_t nvt_ts_resume(")
-    gpio = function_body(source, "static int32_t nvt_gpio_config(")
+    gpio = function_body(source, "static int nvt_gpio_config(")
 
     ordered(probe, [
         "nvt_parse_dt(&client->dev);",
