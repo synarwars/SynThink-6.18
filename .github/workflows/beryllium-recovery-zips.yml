@@ -108,6 +108,7 @@ jobs:
           python3 scripts/synthink/check_beryllium_board_revisions.py
           sh -n scripts/synthink/collect_usb_runtime.sh
           sh -n scripts/synthink/anykernel.sh
+          sh -n scripts/synthink/restore_previous_boot.sh
           ccache --max-size=5G
           ccache --zero-stats
 
