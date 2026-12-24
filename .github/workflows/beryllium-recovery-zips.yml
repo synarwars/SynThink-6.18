@@ -216,7 +216,7 @@ jobs:
               echo "avb=vbmeta flags unchanged; no vbmeta partition write"
               echo "rollback=run sh /sdcard/SynThink-backups/restore-previous-boot.sh from recovery terminal"
               echo "failure_logs=run sh /sdcard/SynThink-backups/collect_recovery_failure_evidence.sh from recovery terminal" 
-              echo "runtime_logs=run su -c sh /sdcard/SynThink-backups/collect_runtime_evidence.sh from Android"
+              echo "runtime_logs=run su -c 'sh /sdcard/SynThink-backups/collect_runtime_evidence.sh' from Android"
               echo "device_boot=not tested; retain recovery access and verify backup"
               echo "bootanimation_verified=false"
               echo "home_verified=false"
