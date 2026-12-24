@@ -75,6 +75,54 @@ dumpsys SurfaceFlinger 2>/dev/null \
   | grep -E -A 12 -B 2 'Display [0-9]|Display \{' \
   | head -n 160 > "$OUT/surfaceflinger.txt" || true
 
+# Record Android display HAL/allocator interfaces and available firmware.
+# Only selected paths, hashes and ioctl/device-node strings are collected.
+{
+  echo "### Selected graphics properties"
+  getprop 2>/dev/null | grep -iE 'graphics|composer|gralloc|display|egl|vulkan|surfaceflinger' || true
+  echo
+  echo "### Composer/allocator services"
+  if command -v service >/dev/null 2>&1; then
+    service list 2>/dev/null | grep -iE 'composer|display|allocator|mapper' || true
+  else
+    echo "service command unavailable"
+  fi
+  echo
+  echo "### Display/GPU device nodes"
+  for node in "${DEV_ROOT:-/dev}/dri" "${DEV_ROOT:-/dev}/graphics" "${DEV_ROOT:-/dev}/kgsl-3d0"; do
+    ls -ld "$node" 2>&1 || true
+    [ -d "$node" ] && ls -l "$node" 2>&1 || true
+  done
+  echo
+  echo "### DRM connectors"
+  ls -l "${SYS_ROOT:-/sys}/class/drm" 2>&1 || true
+  echo
+  echo "### Vendor graphics HAL identity and kernel interface markers"
+  for file in \
+    "${VENDOR_ROOT:-/vendor}/lib64/hw/hwcomposer.sdm845.so" \
+    "${VENDOR_ROOT:-/vendor}/lib64/hw/gralloc.sdm845.so" \
+    "${VENDOR_ROOT:-/vendor}/lib64/hw/vulkan.adreno.so" \
+    "${VENDOR_ROOT:-/vendor}/lib64/egl/libEGL_adreno.so" \
+    "${VENDOR_ROOT:-/vendor}/lib64/libgsl.so" \
+    "${VENDOR_ROOT:-/vendor}/lib/hw/hwcomposer.sdm845.so" \
+    "${VENDOR_ROOT:-/vendor}/lib/hw/gralloc.sdm845.so"; do
+    [ -f "$file" ] || continue
+    echo "--- $file"
+    ls -l "$file" 2>&1 || true
+    sha256sum "$file" 2>&1 || true
+    grep -a -o -E '/dev/(dri/card[0-9]*|graphics/fb[0-9]*|kgsl-3d0)|MSMFB_[A-Z0-9_]+|DRM_IOCTL_[A-Z0-9_]+' "$file" 2>/dev/null | sort -u | head -n 100 || true
+  done
+  echo
+  echo "### Adreno 630 firmware files"
+  for base in "${VENDOR_ROOT:-/vendor}/firmware" \
+    "${VENDOR_ROOT:-/vendor}/firmware_mnt/image" \
+    "${VENDOR_ROOT:-/vendor}/etc/firmware"; do
+    [ -d "$base" ] || continue
+    find "$base" -maxdepth 4 -type f 2>/dev/null \
+      | grep -iE 'a630|adreno|gmu|sqe|zap' | sort || true
+  done
+} > "$OUT/display-stack.txt"
+
 # Only BootAnimation-related lines are retained; this avoids exporting
 # unrelated app notifications, messages, or other user logcat content.
 logcat -b all -d -v brief -t 50000 2>/dev/null \
@@ -97,7 +145,7 @@ logcat -b all -d -v brief -t 50000 2>/dev/null \
 
 echo "Evidence directory: $OUT"
 for file in getprop.txt uname.txt activity.txt home-resolver.txt \
-  surfaceflinger.txt logcat.txt dmesg.txt input-devices.txt \
+  surfaceflinger.txt display-stack.txt logcat.txt dmesg.txt input-devices.txt \
   kernel-cmdline.txt gpu.txt; do
   if [ ! -s "$OUT/$file" ]; then
     echo "WARNING: $file is empty; runtime acceptance will reject this capture."
