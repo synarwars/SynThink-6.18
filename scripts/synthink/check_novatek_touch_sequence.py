@@ -48,6 +48,7 @@ def main() -> int:
         "nvt_gpio_config(ts);",
         "i2c_check_functionality(client->adapter, I2C_FUNC_I2C)",
         "nvt_ts_check_chip_ver_trim();",
+        "nvt_enable_reg(ts, false);",
         "nvt_bootloader_reset();",
         "nvt_get_fw_info();",
         "input_register_device(ts->input_dev);",
@@ -59,6 +60,7 @@ def main() -> int:
     ], "nvt_ts_probe")
 
     ordered(suspend, [
+        "nvt_enable_reg(ts, true);",
         "buf[1] = 0x13;",
         "CTP_I2C_WRITE(ts->client, I2C_FW_Address, buf, 2);",
         "enable_irq_wake(ts->client->irq);",
@@ -88,7 +90,7 @@ def main() -> int:
         raise AssertionError("unverified NVT firmware flashing must remain disabled")
 
     print("PASS: vendor NVT probe configures pinctrl/GPIO, identifies chip, registers input, then enables IRQ")
-    print("PASS: suspend/resume uses the vendor gesture command and balances IRQ wake")
+    print("PASS: suspend/resume keeps NT36xxx rails alive for gesture wake and balances IRQ wake")
     print("PASS: hardware address 0x62 and firmware/bootloader address 0x01 remain distinct")
     print("PASS: firmware flashing is disabled until a matching, verified Beryllium firmware blob is supplied")
     print("LIMIT: runtime probe, controller firmware state and actual IRQ/input reports still require device logs")
