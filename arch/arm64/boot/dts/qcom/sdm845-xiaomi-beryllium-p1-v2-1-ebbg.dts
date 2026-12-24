@@ -5,7 +5,7 @@
 
 / {
 	model = "Xiaomi Pocophone F1 Beryllium P1-V2.1 (EBBG FocalTech)";
-	compatible = "xiaomi,beryllium-ebbg", "xiaomi,beryllium", "qcom,sdm845";
+	compatible = "xiaomi,beryllium-ebbg", "xiaomi,beryllium", "qcom,sdm845-mtp", "qcom,sdm845", "qcom,mtp";
 	/delete-property/ qcom,board-id;
 	qcom,board-id = <61 0>;
 	/delete-property/ qcom,msm-id;
