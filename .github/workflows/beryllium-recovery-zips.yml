@@ -6,6 +6,16 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/beryllium-recovery-zips.yml"
+      - ".gitmodules"
+      - "drivers/gpu/Kconfig"
+      - "drivers/gpu/Makefile"
+      - "drivers/gpu/kgsl"
+      - "scripts/synthink/prepare_kgsl_in_tree.py"
+      - "scripts/synthink/verify_kgsl_archive.py"
+      - "scripts/synthink/verify_kgsl_link.py"
+      - "scripts/synthink/verify_builtin_gpu_param.py"
+      - "scripts/synthink/check_beryllium_config_safety.py"
+      - "scripts/synthink/test_beryllium_config_safety.py"
       - ".github/workflows/beryllium-dtb-identity-audit.yml"
       - "arch/arm64/configs/synthink_beryllium.config"
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dts"
@@ -88,6 +98,8 @@ jobs:
           set -euo pipefail
           test "$(clang --version | sed -n '1p' | grep -o 'clang version [0-9.]*' | awk '{print $3}')" = "$LLVM_VERSION"
           test "$(git -C KernelSU rev-parse HEAD)" = "5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac"
+          test "$(git -C drivers/gpu/kgsl rev-parse HEAD)" = "9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473"
+          python3 scripts/synthink/check_beryllium_config_safety.py
           python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
           python3 scripts/synthink/check_bakasu_faccessat_hooks.py
           python3 scripts/synthink/check_beryllium_nt36xxx_port.py
@@ -104,6 +116,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
+          python3 scripts/synthink/prepare_kgsl_in_tree.py
           scripts/kconfig/merge_config.sh -m -O out arch/arm64/configs/defconfig arch/arm64/configs/synthink_beryllium.config
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" olddefconfig
           python3 scripts/synthink/check_beryllium_boot_config.py out/.config --panel-variant nvt
@@ -111,6 +124,11 @@ jobs:
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
           grep -qx 'CONFIG_SECURITY_SELINUX=y' out/.config
           grep -qx 'CONFIG_DRM_MSM=y' out/.config
+          grep -qx 'CONFIG_NVMEM_QCOM_QFPROM=y' out/.config
+          grep -qx 'CONFIG_QCOM_KGSL=y' out/.config
+          grep -qx 'CONFIG_QCOM_KGSL_UPSTREAM=y' out/.config
+          grep -qx 'CONFIG_CORESIGHT=y' out/.config
+          grep -qx 'CONFIG_QCOM_KGSL_CORESIGHT=y' out/.config
           grep -qx 'CONFIG_DRM_PANEL_NOVATEK_NT36672A=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y' out/.config
           ! grep -q '^CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y' out/.config
@@ -126,6 +144,9 @@ jobs:
           out/security/selinux/genheaders out/security/selinux/flask.h out/security/selinux/av_permissions.h
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz
           test -s out/arch/arm64/boot/Image.gz
+          python3 scripts/synthink/verify_kgsl_archive.py "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm"
+          python3 scripts/synthink/verify_kgsl_link.py "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm"
+          python3 scripts/synthink/verify_builtin_gpu_param.py out/vmlinux "$LLVM_HOME/bin/llvm-nm"
           for dtb in sdm845-xiaomi-beryllium-p0-v2-tianma sdm845-xiaomi-beryllium-p0-v2.1-tianma sdm845-xiaomi-beryllium-p1-v2.1-tianma sdm845-xiaomi-beryllium-p2-v2.1-tianma sdm845-xiaomi-beryllium-mp-v2.1-tianma; do
             make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" "qcom/$dtb.dtb"
             test -s "out/arch/arm64/boot/dts/qcom/$dtb.dtb"
@@ -227,6 +248,8 @@ jobs:
           done
 
           cp out/arch/arm64/boot/Image.gz out/anykernel/Image.gz
+          cat out/anykernel/Image.gz out/anykernel/dtbs/beryllium-mp-v2.1-tianma.dtb > out/anykernel/Image.gz-dtb
+          cp scripts/synthink/banner out/anykernel/banner
           cp scripts/synthink/select_beryllium_dtb.sh out/anykernel/tools/
           cp scripts/synthink/restore_stock_boot.sh out/anykernel/tools/
           cp scripts/synthink/anykernel.sh out/anykernel/anykernel.sh
@@ -256,17 +279,20 @@ jobs:
             echo "install_method=unpack current boot, replace kernel component, repack and write boot"
             echo "ramdisk=preserved from the currently installed ROM boot image"
             echo "dtb_selection=recovery qcom,board-id + qcom,msm-id selects exactly one of five Tianma FDTs"
+            echo "gpu=Qualcomm KGSL built-in; installer sets msm.skip_gpu=1 so DRM MSM retains display but skips Adreno"
             echo "backup=full current boot partition saved to /sdcard/SynThink-backups before write"
             echo "avb=vbmeta flags unchanged; no vbmeta partition write"
             echo "device_boot=not tested; user must retain recovery access and verify backup"
             echo "bootanimation_verified=false"
             echo "home_verified=false"
           } > out/anykernel/BUILD-REPORT.txt
-          (cd out/anykernel && sha256sum Image.gz dtbs/*.dtb anykernel.sh tools/select_beryllium_dtb.sh tools/restore_stock_boot.sh > SHA256SUMS)
+          (cd out/anykernel && sha256sum Image.gz Image.gz-dtb banner dtbs/*.dtb anykernel.sh tools/select_beryllium_dtb.sh tools/restore_stock_boot.sh > SHA256SUMS)
           (cd out/anykernel && zip -qr ../SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip .)
           archive="out/SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip"
           test "$(unzip -Z1 "$archive" | grep -c "dtbs/.*[.]dtb")" -eq 5
           test "$(unzip -Z1 "$archive" | grep -c "Image[.]gz")" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c "Image[.]gz-dtb")" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c "banner")" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c "anykernel[.]sh")" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c "tools/select_beryllium_dtb[.]sh")" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c "tools/restore_stock_boot[.]sh")" -eq 1
