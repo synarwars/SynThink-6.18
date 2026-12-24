@@ -29,8 +29,21 @@ def find_file(root: Path, relative: str) -> Path:
 
 
 def node_body(source: str, node: str) -> str:
-    match = re.search(r"(?ms)^\s*" + re.escape(node) + r"\s*\{(.*?)^\s*\};", source)
-    return match.group(1) if match else ""
+    start = source.find(node)
+    if start < 0:
+        return ""
+    opening = source.find("{", start)
+    if opening < 0:
+        return ""
+    depth = 0
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[opening + 1:index]
+    return ""
 
 
 def command_pairs_from_driver(source: str, array_name: str) -> list[tuple[int, int]]:
@@ -137,8 +150,8 @@ def main() -> None:
     hydra_p0 = hydra_p0_path.read_text(encoding="utf-8", errors="replace")
     v1_header = read(v1, "drivers/input/touchscreen/nt36xxx_los/nt36xxx.h")
     v1_driver = read(v1, "drivers/input/touchscreen/nt36xxx_los/nt36xxx.c")
-    hydra_header = find_file(hydra, "nt36xxx.h").read_text(encoding="utf-8", errors="replace")
-    hydra_driver = find_file(hydra, "nt36xxx.c").read_text(encoding="utf-8", errors="replace")
+    hydra_header = read(hydra, "drivers/input/touchscreen/nt36xxx_los/nt36xxx.h")
+    hydra_driver = read(hydra, "drivers/input/touchscreen/nt36xxx_los/nt36xxx.c")
     for label, source, header, driver in (
         ("SynThinkV1-5.4", v1_p0, v1_header, v1_driver),
         ("SynThink-5.4", hydra_p0, hydra_header, hydra_driver),
