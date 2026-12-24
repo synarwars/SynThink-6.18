@@ -606,3 +606,11 @@ Pinned reference roots:
 - [ ] The five-board DTBs still require full compiled-FDT property validation and comparison against stock bootloader selection behavior. Source-level checks are not electrical or runtime proof.
 - [ ] The downstream v2/v2.1 overlays contain additional camera, fingerprint, audio, charger and peripheral data. The current mainline common DTS ports the boot-critical UFS, PMIC, DSI, NVT touch, USB, UART/BT, audio and reserved-memory paths; non-boot-critical peripheral parity still needs a node-by-node audit before calling the entire vendor overlay port complete.
 - [ ] No flashable package and no physical boot claim. Splash, bootanimation and HOME remain unverified.
+
+
+## 2026-12-24 — Panel bias rails and compiled-DTB checks
+
+- [x] Narrowed Beryllium LAB and IBB regulator constraints to 5.5 V, matching the pinned vendor Tianma NT36672A supply table; existing 300 kΩ IBB discharge resistor and panel GPIO6 reset mapping remain.
+- [x] Added compiled-DTB assertions for exactly one enabled Tianma panel and one NT36672A touchscreen per board DTB; checks require panel vddio/vddpos/vddneg/backlight/reset properties and NVT I2C address 0x01, GPIO31 rising-edge IRQ, GPIO32 active-low reset, both supply handles, pinctrl states and 1080x2246 dimensions.
+- [x] Kept the separate LLVM smoke workflow manual-only. The single five-DTB build already installs the pinned LLVM toolchain and performs the kernel build; the previous push trigger duplicated expensive toolchain work.
+- [ ] Latest five-DTB run #70 / `51523276983` is queued; its result is pending. Earlier overlapping runs were cancelled by newer commits and are not build evidence.
