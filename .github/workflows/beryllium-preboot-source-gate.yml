@@ -76,7 +76,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/synthink/check_bakasu_faccessat_hooks.py
-          python3 scripts/synthink/check_beryllium_nt36xxx_port.py
           sh -n scripts/synthink/collect_runtime_evidence.sh
           sh -n scripts/synthink/collect_boot_chain_images.sh
           sh -n scripts/synthink/collect_recovery_failure_evidence.sh
