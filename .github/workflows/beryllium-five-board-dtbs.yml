@@ -21,6 +21,28 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 1
 
+      - name: Cache pinned SynThink 5.4 Action 203 source archive
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/SynThink-5.4-source.zip
+          key: synthink-5.4-source-38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9
+          save-always: true
+
+      - name: Import and port SynThink 5.4 Action 203 FTS driver
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_ZIP="$RUNNER_TEMP/SynThink-5.4-source.zip"
+          SOURCE_URL="https://github.com/synarwars/SynThink-5.4/releases/download/source-5.4.302/SynThink-5.4-source.zip"
+          SOURCE_SHA256="38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9"
+          if [ ! -s "$SOURCE_ZIP" ]; then
+            curl --fail --location --retry 5 --retry-all-errors "$SOURCE_URL" -o "$SOURCE_ZIP"
+          fi
+          echo "$SOURCE_SHA256  $SOURCE_ZIP" | sha256sum -c -
+          python3 -m py_compile scripts/synthink/import_fts_touchscreen_54.py
+          python3 scripts/synthink/import_fts_touchscreen_54.py --source-zip "$SOURCE_ZIP" --kernel-root .
+          python3 scripts/synthink/check_beryllium_fts_port.py
+
       - name: Install DTB build dependencies
         run: |
           set -euo pipefail
@@ -49,7 +71,7 @@ jobs:
               display='tianma,fhd-video'
             else
               suffixes=(p0-v2-ebbg p0-v2-1-ebbg p1-v2-1-ebbg p2-v2-1-ebbg mp-v2-1-ebbg)
-              touch='focaltech,ft8719'
+              touch='focaltech,focal'
               display='ebbg,ft8719'
             fi
             targets=()
