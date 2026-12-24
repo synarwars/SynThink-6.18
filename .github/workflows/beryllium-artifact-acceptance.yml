@@ -1,8 +1,8 @@
-name: Beryllium kernel artifact acceptance audit
+name: Beryllium five-board dual-panel artifact acceptance audit
 
 on:
   workflow_run:
-    workflows: ["Prepare optimized LLVM toolchain for Linux 6.18"]
+    workflows: ["Build five-board NVT and FTS Beryllium kernel/DTB matrix"]
     types: [completed]
     branches: [main]
 
@@ -20,123 +20,94 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Checkout exact source commit
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          submodules: recursive
-          fetch-depth: 1
-
-      - name: Download kernel artifacts from successful build
-        if: github.event_name == 'workflow_run'
+      - name: Download all ten non-flashable panel artifacts
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
-          pattern: SynThink-6.18-beryllium-*
-          merge-multiple: true
+          pattern: SynThink-6.18.70-Beryllium-*-NONFLASHABLE
+          merge-multiple: false
           path: incoming
 
-      - name: Verify build manifest, compressed kernel, panel DTBs and combined payloads
+      - name: Verify all ten kernel payloads, hashes and boot-safety labels
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import gzip, hashlib, json, struct
+          import gzip, hashlib, json, struct, zlib
 
           root = Path("incoming")
-          required = [
-              "Image.gz",
-              "ebbg/Image.gz-dtb",
-              "tianma/Image.gz-dtb",
-              "sdm845-xiaomi-beryllium-ebbg.dtb",
-              "sdm845-xiaomi-beryllium-tianma.dtb",
-              ".config",
-              "System.map",
-              "BUILD-MANIFEST.txt",
-              "PACKAGE-MANIFEST.txt",
+          variants = [
+              "NVT-P0-V2", "NVT-P0-V21", "NVT-P1-V21", "NVT-P2-V21", "NVT-MP-V21",
+              "FTS-P0-V2", "FTS-P0-V21", "FTS-P1-V21", "FTS-P2-V21", "FTS-MP-V21",
           ]
-          files = [p for p in root.rglob("*") if p.is_file()]
-          if not files:
-              raise SystemExit("No kernel artifact files were downloaded.")
-          def find(name):
-              matches = [p for p in files if p.name == name]
-              if len(matches) != 1:
-                  raise SystemExit(f"Expected exactly one {name}, found {len(matches)}")
-              return matches[0]
-          image = find("Image.gz")
-          config = find(".config")
-          system_map = find("System.map")
-          build_manifest = find("BUILD-MANIFEST.txt")
-          package_manifest = find("PACKAGE-MANIFEST.txt")
-          ebbg = find("sdm845-xiaomi-beryllium-ebbg.dtb")
-          tianma = find("sdm845-xiaomi-beryllium-tianma.dtb")
-          ebbg_combo = next((p for p in files if p.as_posix().endswith("ebbg/Image.gz-dtb")), None)
-          tianma_combo = next((p for p in files if p.as_posix().endswith("tianma/Image.gz-dtb")), None)
-          if not ebbg_combo or not tianma_combo:
-              raise SystemExit("Missing panel-specific Image.gz-dtb payload.")
-          kernel_bytes = image.read_bytes()
-          raw_kernel = gzip.decompress(kernel_bytes)
-          if len(raw_kernel) < 64 or raw_kernel[0x38:0x3c] != b"ARM\x64":
-              raise SystemExit("Decompressed payload does not have the arm64 Image magic.")
-          def check_dtb(path):
-              data = path.read_bytes()
-              if len(data) < 40 or struct.unpack(">I", data[:4])[0] != 0xD00DFEED:
-                  raise SystemExit(f"Invalid FDT magic/header: {path}")
-              total = struct.unpack(">I", data[4:8])[0]
-              if total > len(data) or total < 40:
-                  raise SystemExit(f"Invalid FDT total size: {path}")
-              return data[:total]
-          for panel, dtb, combo in (("ebbg", ebbg, ebbg_combo), ("tianma", tianma, tianma_combo)):
-              dtb_data = check_dtb(dtb)
-              payload = combo.read_bytes()
-              if payload[:len(kernel_bytes)] != kernel_bytes:
-                  raise SystemExit(f"{panel}: combined payload kernel bytes differ from Image.gz")
-              if payload[len(kernel_bytes):] != dtb_data:
-                  raise SystemExit(f"{panel}: combined payload DTB bytes differ from validated DTB")
-              print(f"PASS: {panel} Image.gz-dtb exact concatenation; {len(payload)} bytes")
-          cfg = config.read_text(errors="replace")
-          for setting in ("CONFIG_KSU=y", "CONFIG_KSU_MANUAL_HOOK=y", "CONFIG_DRM_MSM=y",
-                          "CONFIG_DRM_PANEL_EBBG_FT8719=y", "CONFIG_DRM_PANEL_NOVATEK_NT36672A=y",
-                          "CONFIG_TOUCHSCREEN_EDT_FT5X06=y", "CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y"):
-              if setting not in cfg:
-                  raise SystemExit(f"Required config missing: {setting}")
-              print(f"PASS: {setting}")
-          hashes = {}
-          for path in (image, ebbg, tianma, ebbg_combo, tianma_combo, config, system_map):
-              hashes[str(path.relative_to(root))] = {
-                  "size": path.stat().st_size,
-                  "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-              }
-          report = {
-              "target": "POCO F1 / beryllium / SDM845",
-              "source_commit": "${{ github.event.workflow_run.head_sha || github.sha }}",
-              "result": "PASS",
-              "kernel_format": "arm64 Image.gz",
-              "panel_payloads": ["EBBG Image.gz-dtb", "Tianma Image.gz-dtb"],
-              "bakasu": "built-in + Manual Hook enabled in .config",
-              "gpu_runtime_ready": False,
-              "gpu_runtime_blockers": [
-                  "Production artifact config does not establish the downstream /dev/kgsl-3d0 ABI.",
-                  "GMU/SQE/ZAP firmware loading and vendor KGSL ioctl/sysfs compatibility are not verified.",
-                  "DRM MSM presence alone is not proof that the Arrow Android 13 vendor GPU HAL can use it.",
-              ],
-              "flashable_boot_img": False,
-              "physical_boot_verified": False,
-              "acceptance_limit": "PASS means kernel/DTB artifact consistency only. It is not GPU/HAL acceptance, bootloader acceptance, bootanimation completion or HOME.",
-              "files": hashes,
+          expected = {
+              "NVT-P0-V2": (60, 131072, "Tianma", "Novatek NT36672A"),
+              "NVT-P0-V21": (60, 131073, "Tianma", "Novatek NT36672A"),
+              "NVT-P1-V21": (61, 131073, "Tianma", "Novatek NT36672A"),
+              "NVT-P2-V21": (62, 131073, "Tianma", "Novatek NT36672A"),
+              "NVT-MP-V21": (69, 131073, "Tianma", "Novatek NT36672A"),
+              "FTS-P0-V2": (60, 131072, "EBBG", "FocalTech FT8719"),
+              "FTS-P0-V21": (60, 131073, "EBBG", "FocalTech FT8719"),
+              "FTS-P1-V21": (61, 131073, "EBBG", "FocalTech FT8719"),
+              "FTS-P2-V21": (62, 131073, "EBBG", "FocalTech FT8719"),
+              "FTS-MP-V21": (69, 131073, "EBBG", "FocalTech FT8719"),
           }
-          Path("audit-report.json").write_text(json.dumps(report, indent=2) + "\n")
+          files = [p for p in root.rglob("*") if p.is_file()]
+          report = {"result": "PASS", "source_run": "${{ github.event.workflow_run.id }}",
+                    "target": "POCO F1 / beryllium / SDM845", "variants": {}}
+          for variant in variants:
+              image = [p for p in files if p.name == f"{variant}-Image.gz-dtb"]
+              checksum = [p for p in files if p.name == f"{variant}-SHA256.txt"]
+              metadata = [p for p in files if p.name == f"{variant}-REPORT.txt"]
+              if not (len(image) == len(checksum) == len(metadata) == 1):
+                  raise SystemExit(f"{variant}: missing/duplicate artifact files")
+              payload = image[0].read_bytes()
+              digest = hashlib.sha256(payload).hexdigest()
+              recorded = checksum[0].read_text().split()[0]
+              if digest != recorded:
+                  raise SystemExit(f"{variant}: SHA256 mismatch")
+              dec = zlib.decompressobj(16 + zlib.MAX_WBITS)
+              kernel = dec.decompress(payload)
+              dtb = dec.unused_data
+              if not dec.eof or len(kernel) < 64 or kernel[0x38:0x3c] != b"ARM\\x64":
+                  raise SystemExit(f"{variant}: invalid/truncated arm64 gzip kernel")
+              if len(dtb) < 40 or struct.unpack(">I", dtb[:4])[0] != 0xD00DFEED:
+                  raise SystemExit(f"{variant}: missing appended FDT")
+              fdt_size = struct.unpack(">I", dtb[4:8])[0]
+              if fdt_size != len(dtb):
+                  raise SystemExit(f"{variant}: FDT size mismatch ({fdt_size} != {len(dtb)})")
+              board, msm, panel, touch = expected[variant]
+              meta = metadata[0].read_text()
+              required = [
+                  "device=POCO F1 / beryllium / SDM845",
+                  f"board_id={board}", f"msm_revision={msm}",
+                  f"panel={panel}", f"touchscreen={touch}",
+                  "flashable=false", "device_boot=not tested",
+                  "bootanimation_verified=false", "home_verified=false",
+              ]
+              for item in required:
+                  if item not in meta:
+                      raise SystemExit(f"{variant}: report missing/mismatched {item!r}")
+              report["variants"][variant] = {
+                  "board_id": board, "msm_revision": msm, "panel": panel,
+                  "touchscreen": touch, "payload_bytes": len(payload),
+                  "kernel_bytes": len(kernel), "dtb_bytes": len(dtb),
+                  "sha256": digest, "flashable": False,
+                  "physical_boot_verified": False,
+              }
+              print(f"PASS: {variant} Image.gz + FDT + SHA256 + metadata")
+          Path("artifact-audit.json").write_text(json.dumps(report, indent=2) + "\\n")
           print(json.dumps(report, indent=2))
           PY
 
-      - name: Publish independent artifact audit
+      - name: Publish independent ten-variant artifact audit
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-beryllium-artifact-audit-${{ github.run_id }}
-          path: audit-report.json
+          name: SynThink-beryllium-ten-variant-artifact-audit-${{ github.event.workflow_run.id }}
+          path: artifact-audit.json
           if-no-files-found: warn
           retention-days: 14
