@@ -70,7 +70,7 @@ jobs:
           python3 -m py_compile scripts/synthink/check_beryllium_known_good_parity.py
           python3 scripts/synthink/check_beryllium_known_good_parity.py \
             --v1-root reference/SynThinkV1-5.4 \
-            --s54-root "$S54_ROOT" \
+            --synthink54-root "$S54_ROOT" \
             --kernel-root .
 
       - name: Upload cross-reference report
