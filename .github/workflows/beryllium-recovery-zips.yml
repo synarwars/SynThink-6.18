@@ -123,6 +123,9 @@ jobs:
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
           grep -qx 'CONFIG_SECURITY_SELINUX=y' out/.config
           grep -qx 'CONFIG_DRM_MSM=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM_DPU=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI_10NM_PHY=y' out/.config
           grep -qx 'CONFIG_NVMEM_QCOM_QFPROM=y' out/.config
           grep -qx 'CONFIG_QCOM_KGSL=y' out/.config
           grep -qx 'CONFIG_QCOM_KGSL_UPSTREAM=y' out/.config
@@ -133,6 +136,9 @@ jobs:
           ! grep -q '^CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y' out/.config
           grep -qx 'CONFIG_SCSI_UFS_QCOM=y' out/.config
           grep -qx 'CONFIG_ANDROID_BINDER_IPC=y' out/.config
+          grep -qx 'CONFIG_PSTORE=y' out/.config
+          grep -qx 'CONFIG_PSTORE_RAM=y' out/.config
+          grep -qx 'CONFIG_PSTORE_CONSOLE=y' out/.config
 
       - name: Build kernel and all ten NVT/FTS board DTBs
         shell: bash
