@@ -2,6 +2,14 @@ name: Beryllium ten-DTB compile audit (NVT + FTS)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dts"
+      - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi"
+      - "scripts/synthink/import_fts_touchscreen_54.py"
+      - "scripts/synthink/validate_beryllium_ten_dtbs.py"
+      - ".github/workflows/beryllium-five-board-dtbs.yml"
 
 permissions:
   contents: read
