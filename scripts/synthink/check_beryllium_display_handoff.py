@@ -28,8 +28,17 @@ def main() -> int:
     require("stable_samples >= 5" in init and "elapsed < 100" in init and "msleep(1)" in init,
             "SDM845 DPU v4 line counter must remain stable for five samples within 100 ms")
     helper = init[stop:mmu]
-    require("get_status" not in helper,
-            "do not poll get_status() on SDM845 DPU v4; it reads back TIMING_ENGINE_EN")
+    first_status = helper.find("intf->ops.get_status")
+    disable = helper.find("intf->ops.enable_timing(intf, 0)")
+    poll_start = helper.find("for (elapsed = 0;")
+    poll_end = helper.find("status = (struct dpu_hw_intf_status)", poll_start)
+    last_status = helper.find("intf->ops.get_status", poll_end)
+    require(0 <= first_status < disable < poll_start < poll_end < last_status,
+            "status may identify active timing before disable and verify disabled after drain, never replace line-counter drain")
+    require("get_status" not in helper[poll_start:poll_end],
+            "do not poll get_status() as a frame-completion signal on SDM845 DPU v4")
+    require("current == previous" in helper[:disable],
+            "an enabled splash interface must prove its raw line counter is advancing before disable")
 
     intf = (ROOT / "drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c").read_text()
     status_start = intf.find("static void dpu_hw_intf_get_status(")
@@ -46,7 +55,24 @@ def main() -> int:
 
     print("PASS: DPU resource handles and bootloader INTF scanout are quiesced before display IOMMU attach.")
     print("PASS: SDM845 DPU v4 path uses raw line-counter stability, not the v5+ status bit.")
-    print("LIMIT: disp_cc_mdss_mdp_clk_src still needs a separately validated parent-lifetime fix.")
+    dispcc = (ROOT / "drivers/clk/qcom/dispcc-sdm845.c").read_text()
+    mdp_start = dispcc.find("static struct clk_rcg2 disp_cc_mdss_mdp_clk_src")
+    mdp_end = dispcc.find("/* Return the HW recalc rate", mdp_start)
+    require(mdp_start >= 0 and mdp_end > mdp_start, "cannot isolate MDP root clock")
+    mdp = dispcc[mdp_start:mdp_end]
+    require("CLK_IS_CRITICAL" in mdp and "clk_rcg2_shared_no_init_park_ops" in mdp,
+            "MDP root clock must retain bootloader rate and a live parent through clk_disable_unused()")
+    rcg = (ROOT / "drivers/clk/qcom/clk-rcg2.c").read_text()
+    require("clk_rcg2_shared_no_init_park_ops" in rcg and
+            ".enable = clk_rcg2_shared_enable" in rcg and
+            ".disable = clk_rcg2_shared_disable" in rcg,
+            "shared RCG no-init ops changed; re-audit clock parent lifetime")
+    clk_core = (ROOT / "drivers/clk/clk.c").read_text()
+    require("if (core->enable_count)" in clk_core and "if (core->flags & CLK_IS_CRITICAL)" in clk_core,
+            "clock core critical enable/disable-unused semantics changed; re-audit MDP clock hold")
+
+    print("PASS: MDP root RCG keeps its bootloader rate and parent referenced through clk_disable_unused().")
+    print("LIMIT: hardware clock/PLL/GDSC behavior still requires a physical Beryllium boot test.")
     return 0
 
 
