@@ -962,3 +962,15 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [ ] Stock Arrow firmware presence for `novatek_nt36672_e10_hw01.fw` and `novatek_nt36672_e10_hw02.fw` still needs device evidence.
 - [ ] Pixel-clock mismatch (DRM mode 161331 vs ROM diagnostic 147160), real panel illumination, NVT IRQ reports, Android bootanimation completion and launcher HOME remain runtime acceptance items.
 - [ ] No flashable ZIP or physical boot-to-HOME claim until the current build, both reference checks, stock boot-chain audit and on-device runtime evidence pass.
+
+
+## 2026-12-24 — Current gate state after dual-compatible and gesture-PM fixes
+
+- [x] Reconciled both boot-proven 5.4 OF strings: V1 `novatek,NVT-ts_mi845`, SynThink-5.4 `novatek,NVT-ts`. The 6.18 driver match table accepts both; all five board DTS nodes advertise both, retain hardware address 0x62 and firmware/bootloader address 0x01.
+- [x] Corrected the old generic NVT sequence checker to delegate to the Beryllium NT36xxx checker; the previous preboot failure was a Python indentation error in that stale checker, not a kernel build failure.
+- [x] Added strict lifecycle-order checks for gesture-mode regulator references: acquire before gesture mode, balance on resume, release on remove; firmware flashing remains disabled.
+- [x] Preboot source gate #190 / run `51535182283` passed after the checker-wrapper repair. It covers 108 unit tests, config boundaries, BakaSU hooks, NT36xxx binding/lifecycle and evidence collectors.
+- [ ] Latest preboot gate #192 / run `51535482087` is rechecking the gesture-regulator lifecycle assertions on the latest commit.
+- [ ] Dual 5.4 source parity #70 / run `51535481960` is comparing both complete source lineages and their respective NVT OF matches.
+- [ ] Integrated kernel + five-DTB build #226 / run `51535482039` is queued. The build must compile the NT36xxx driver and all five board DTBs before the one-ZIP artifact audit can run.
+- [ ] The stock boot/DTBO/vbmeta dump is still absent. No flashable package has been made; no physical POCO splash-to-bootanimation-to-HOME success is claimed.
