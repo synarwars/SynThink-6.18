@@ -703,3 +703,11 @@ The installer model must select one matching FDT at recovery time. The archive h
 - [x] Added fixture tests for valid multi-entry DTBO, bad table magic, bad FDT magic, overlapping entries and truncated headers.
 - [x] Boot/AVB audit #61 / run `51529367713` passed the source and DTBO inspector regression suite.
 - [ ] The run had no `device-evidence/boot-stock.img`, `vbmeta-stock.img`, or `dtbo-stock.img` files, so actual stock boot/vbmeta/DTBO bytes remain uninspected. The audit workflow is now triggered when those files are added under `device-evidence/`.
+
+
+## 2026-12-24 — Independent package audit now executes the real selector
+
+- [x] Extended the post-build artifact audit to run the selector shipped inside the ZIP against each of the five actual compiled DTBs using synthetic recovery identity cells.
+- [x] For every tuple, the audit requires the output bytes to equal exactly `Image.gz + that one matching DTB`; it also verifies an unknown tuple exits nonzero and creates no output.
+- [x] Independent artifact audit is now responsible for checking the shipped selector against the actual artifact, not only fake DTB fixtures in the source regression suite.
+- [ ] This stronger audit will execute on the next successful integrated bundle run. Current bundle build #92 is still running.
