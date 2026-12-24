@@ -53,7 +53,7 @@ def verify_gpu_display_runtime(directory: Path) -> dict:
     require(display, r"zap", "Adreno ZAP firmware filename not found")
 
     fatal = re.search(
-        r"Kernel panic - not syncing|BUG: unable to handle|Oops:\\s|"
+        r"Kernel panic - not syncing|BUG: unable to handle|Oops:\s|"
         r"watchdog bite|Unable to handle kernel",
         dmesg,
         re.I,
@@ -94,7 +94,7 @@ def main() -> int:
     rendered = json.dumps(report, indent=2, sort_keys=True)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(rendered + "\\n", encoding="utf-8")
+        args.output.write_text(rendered + "\n", encoding="utf-8")
     print(rendered)
     return code
 
