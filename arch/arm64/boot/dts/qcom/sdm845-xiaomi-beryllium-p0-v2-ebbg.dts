@@ -29,17 +29,24 @@
 	status = "okay";
 
 	touchscreen@38 {
-		compatible = "focaltech,ft8719";
+		compatible = "focaltech,focal";
 		reg = <0x38>;
-		interrupts-extended = <&tlmm 31 IRQ_TYPE_EDGE_RISING>;
-		reset-gpios = <&tlmm 32 GPIO_ACTIVE_LOW>;
-		panel = <&display_panel>;
-		iovcc-supply = <&vreg_l14a_1p8>;
-		vcc-supply = <&lab>;
+		status = "okay";
+		interrupt-parent = <&tlmm>;
+		interrupts = <31 0>;
+		vddio-supply = <&vreg_l14a_1p8>;
+		lab-supply = <&lab>;
+		ibb-supply = <&ibb>;
+		focaltech,reset-gpio = <&tlmm 32 0x01>;
+		focaltech,irq-gpio = <&tlmm 31 0x02>;
+		focaltech,max-touch-number = <10>;
+		focaltech,display-coords = <0 0 1080 2246>;
+		focaltech,project-name = "e10";
+		focaltech,lockdown-info-addr = <0x1FA0>;
+		focaltech,timeout-read-reg = <1000>;
+		focaltech,cutoff-power;
 		pinctrl-0 = <&ts_int_default &ts_reset_default>;
 		pinctrl-1 = <&ts_int_sleep &ts_reset_sleep>;
-		pinctrl-names = "default", "sleep";
-		touchscreen-size-x = <1080>;
-		touchscreen-size-y = <2246>;
+		pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";
 	};
 };
