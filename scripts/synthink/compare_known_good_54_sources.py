@@ -165,8 +165,8 @@ def panel_command_audit(root: Path) -> dict:
             "payload_bytes": sum(map(len, mainline)),
             "packets": [[f"0x{byte:02x}" for byte in packet] for packet in mainline],
         },
-        "exact_payload_match": bool(downstream) and downstream == mainline,
-        "note": "An empty parser result means the format/path needs manual review; it is not treated as a match.",
+        "within_tree_payload_match": bool(downstream) and bool(mainline) and downstream == mainline,
+        "note": "Downstream DTS packets and mainline C arrays are reported separately; compare them cross-tree below.",
     }
 
 def main() -> int:
