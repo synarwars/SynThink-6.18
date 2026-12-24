@@ -10,6 +10,7 @@
 #define pr_fmt(fmt)	"[drm:%s:%d] " fmt, __func__, __LINE__
 
 #include <linux/debugfs.h>
+#include <linux/delay.h>
 #include <linux/dma-buf.h>
 #include <linux/of_irq.h>
 #include <linux/pm_opp.h>
@@ -31,6 +32,7 @@
 #include "dpu_crtc.h"
 #include "dpu_encoder.h"
 #include "dpu_formats.h"
+#include "dpu_hw_intf.h"
 #include "dpu_hw_vbif.h"
 #include "dpu_kms.h"
 #include "dpu_plane.h"
@@ -1179,16 +1181,6 @@ static int dpu_kms_hw_init(struct msm_kms *kms)
 		goto err_pm_put;
 	}
 
-	/*
-	 * Now we need to read the HW catalog and initialize resources such as
-	 * clocks, regulators, GDSC/MMAGIC, ioremap the register ranges etc
-	 */
-	rc = _dpu_kms_mmu_init(dpu_kms);
-	if (rc) {
-		DPU_ERROR("dpu_kms_mmu_init failed: %d\n", rc);
-		goto err_pm_put;
-	}
-
 	dpu_kms->mdss = qcom_ubwc_config_get_data();
 	if (IS_ERR(dpu_kms->mdss)) {
 		rc = PTR_ERR(dpu_kms->mdss);
@@ -1205,6 +1197,57 @@ static int dpu_kms_hw_init(struct msm_kms *kms)
 	rc = dpu_rm_init(dev, &dpu_kms->rm, dpu_kms->catalog, dpu_kms->mdss, dpu_kms->mmio);
 	if (rc) {
 		DPU_ERROR("rm init failed: %d\n", rc);
+		goto err_pm_put;
+	}
+
+	/*
+	 * Beryllium bootloaders can leave DPU INTF_1 scanning out the splash
+	 * framebuffer. Quiesce every interface before _dpu_kms_mmu_init()
+	 * attaches the driver's fresh display IOMMU domain. On SDM845 DPU v4,
+	 * INTF_STATUS is not a frame-completion indication: get_status() reads
+	 * back TIMING_ENGINE_EN. Use the raw line counter and wait until it has
+	 * stopped changing instead.
+	 */
+	for (i = 0; i < ARRAY_SIZE(dpu_kms->rm.hw_intf); i++) {
+		struct dpu_hw_intf *intf = dpu_kms->rm.hw_intf[i];
+		u32 previous, current;
+		int stable_samples = 0, elapsed;
+
+		if (!intf || !intf->ops.enable_timing || !intf->ops.get_line_count)
+			continue;
+
+		intf->ops.enable_timing(intf, 0);
+		previous = intf->ops.get_line_count(intf);
+
+		for (elapsed = 0; elapsed < 100; elapsed++) {
+			msleep(1);
+			current = intf->ops.get_line_count(intf);
+			if (current == previous)
+				stable_samples++;
+			else
+				stable_samples = 0;
+			previous = current;
+
+			if (stable_samples >= 5)
+				break;
+		}
+
+		if (stable_samples < 5) {
+			DPU_ERROR("INTF%d line counter did not quiesce before MMU attach\\n",
+				  intf->idx - INTF_0);
+			rc = -ETIMEDOUT;
+			goto err_pm_put;
+		}
+
+		dev_info(&dpu_kms->pdev->dev,
+			 "INTF%d bootloader scanout quiesced before display MMU attach\\n",
+			 intf->idx - INTF_0);
+	}
+
+	/* No bootloader scanout may survive into the newly attached IOMMU domain. */
+	rc = _dpu_kms_mmu_init(dpu_kms);
+	if (rc) {
+		DPU_ERROR("dpu_kms_mmu_init failed: %d\\n", rc);
 		goto err_pm_put;
 	}
 
