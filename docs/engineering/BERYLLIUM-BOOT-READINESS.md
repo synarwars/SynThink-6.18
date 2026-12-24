@@ -743,3 +743,25 @@ The installer model must select one matching FDT at recovery time. The archive h
 - [x] Updated `check_beryllium_panel_port.py` to reject the old address and require the 0x62 node in each of the five board DTS files.
 - [ ] Rebuild and compiled-DTB audit after this correction are pending. This is a source-level correction based on the proven reference; runtime touch probe still needs device evidence.
 - [ ] FTS remains a distinct optional controller path at 0x38. It is not enabled as a second controller in the current Tianma/NVT 6.18 baseline because the 6.18 FocalTech vendor driver/firmware path has not yet been ported and validated.
+
+
+## 2026-12-24 — Added both boot-proven 5.4 baselines; build #92 failure fixed
+
+### Baselines pinned for porting
+- [x] SynThinkV1-5.4: pinned to successful Beryllium build source commit `e285e4b589401c5d6ca399184e12fa0a0d83b6d0` (Actions build #92 / run `50889024901`). Reference files include the Tianma NT36672A panel DTS and Beryllium P0 touch/power DTS.
+- [x] SynThink-5.4: pinned to release `source-5.4.302`; source archive SHA256 `38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9`. Companion working boot image SHA256 `b706c230efba7702c24122888465b1300c7c9f4daa6c8ca6842e3862c49ec2a9`. Reference workflow build #250 / run `49882401803` completed successfully.
+- [x] Added `.github/workflows/beryllium-known-good-baseline-port-audit.yml`. It downloads both pinned baselines, verifies the 5.4 archive and working-boot hashes, and compares panel timing/init, touch GPIO, IOVDD/LAB/IBB, WLED and Linux 6.18 DRM/NVT equivalents. This is a source-port audit, not a physical boot assertion.
+- [x] Added `scripts/synthink/audit_known_good_baselines.py` and added GCC/SMMU source paths to the integrated build trigger.
+
+### Concrete failure discovered in integrated build #92
+- [x] Build #92 / run `51528401400` failed in kernel compilation: `ARM_SMMU_CB_S1_TLBIALL` was referenced by the P0 SMMU workaround but missing from the Linux 6.18 register header.
+- [x] Added the context-bank TLBIALL register offset `0x618` to `drivers/iommu/arm/arm-smmu/arm-smmu.h`, matching the Qualcomm downstream 5.4 register definition.
+- [ ] Re-run integrated kernel + five-DTB build after this correction. Do not mark it fixed until compiler and artifact audits pass.
+
+### Baseline-derived hardware contract
+- Tianma mode: 1080x2246, HFP/HBP/HSW 40/44/20, VFP/VBP/VSW 15/8/2, 60 Hz; Linux 6.18 panel driver uses 161331 kHz and matching porches.
+- Panel power: 1.8 V I/O, LAB positive bias, IBB negative bias, WLED backlight, GPIO6 panel reset.
+- NVT touch: IOVDD, LAB/IBB supplies, GPIO32 reset, GPIO31 interrupt; touch size 1080x2246.
+- Legacy 5.4 DSI command properties are represented in the 6.18 DRM panel driver rather than copied as downstream DT properties.
+- [ ] Resolve active mode clock discrepancy against the actual Arrow 13.1 stock DTB: runtime reports 147160 while source mode is 161331 kHz. Do not silently rewrite the timing based only on the runtime string.
+- [ ] No captured Linux 6.18 device session yet proves POCO splash -> completed Android bootanimation -> launcher HOME. CI success is not physical boot success.
