@@ -73,7 +73,7 @@ def main() -> int:
     ):
         require(f"arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-{variant}.dts", (
             '"tianma,fhd-video", "novatek,nt36672a"',
-            "novatek@62 {", 'compatible = "novatek,NVT-ts_mi845";',
+            "novatek@62 {", 'compatible = "novatek,NVT-ts_mi845", "novatek,NVT-ts";',
             "reg = <0x62>;", "vddio-supply = <&vreg_l14a_1p8>;",
             "lab-supply = <&lab>;", "ibb-supply = <&ibb>;",
             "novatek,irq-gpio = <&tlmm 31 0x2001>;",
