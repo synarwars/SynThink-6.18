@@ -109,3 +109,15 @@
 - Added rollback semantics to `check_beryllium_config_safety.py`; ZIP workflow runs shell syntax checks on installer and restore helper.
 - Fresh CI is required for all commits after `dd9e26adc5`. DPU compile, package integrity and runtime boot are not yet revalidated.
 - Release remains blocked: MDP clock parent lifetime unresolved; no physical evidence of completed bootanimation, active display/touch, or HOME.
+
+
+## Latest display/installer implementation audit — 2026-12-24
+
+- Corrected the earlier follow-up note: the MDP root clock parent-lifetime change is now implemented in `drivers/clk/qcom/dispcc-sdm845.c`. The MDP RCG uses `clk_rcg2_shared_no_init_park_ops` and `CLK_IS_CRITICAL`, preserving the bootloader-selected RCG configuration and keeping the RCG/selected parent referenced across CCF late unused-clock disable. The source gate checks the relevant clock-core semantics; hardware PLL/GDSC behavior remains unverified until a physical boot.
+- Hardened DPU v4 handoff in `dpu_kms_hw_init()`: it identifies an enabled timing engine, requires its raw line counter to advance before disabling it, then waits for five stable 1 ms samples and confirms the engine disabled before display IOMMU attach. The SDM845 v4 path does not use `get_status()` as a completion poll. If an enabled interface cannot demonstrate progress or stop, initialization fails closed before MMU attach.
+- Added/updated `scripts/synthink/check_beryllium_display_handoff.py` to guard ordering, v4 line-counter semantics, active scanout detection, and MDP clock parent lifetime. It is called by both preboot and recovery-build workflows.
+- Fixed installer rollback preflight: the installer now requires the 64 MiB boot partition, `blockdev`, writable internal storage and `sha256sum`; it creates a timestamped pre-install boot snapshot and SHA-256 before calling `dump_boot`/ `write_boot`. Shell syntax is part of CI.
+- The ZIP rollback tool is `tools/restore_previous_boot.sh`, copied to `/sdcard/SynThink-backups/restore-previous-boot.sh`. It restores the exact pre-install boot image, validates partition size and SHA-256, and verifies readback. It is not a factory-stock image restore unless the previously installed image was factory stock.
+- The earlier installer had a literal escaped newline and an undefined partition-size variable; both are corrected in current `main`. The preboot workflow now checks the renamed restore helper.
+- Latest CI after these changes must complete. The previous successful Build #325 / Preboot #268 and two archive audits validated the earlier commit `dd9e26adc5`, not these display/rollback changes. No new ZIP is authorized until the new build and both audits pass.
+- Physical black-screen status remains **FAILED**. The DPU/clock source corrections are targeted engineering changes, not proof that bootanimation or HOME now appears. Do not mark boot success until the user retests and confirms it.
