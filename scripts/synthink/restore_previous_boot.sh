@@ -11,6 +11,7 @@ BACKUP="${1:-}"
 [ -e "$BLOCK" ] || { echo "Boot partition not found: $BLOCK" >&2; exit 1; }
 command -v blockdev >/dev/null 2>&1 || { echo "blockdev is required; refusing to write." >&2; exit 1; }
 command -v sha256sum >/dev/null 2>&1 || { echo "sha256sum is required; refusing to write." >&2; exit 1; }
+command -v cmp >/dev/null 2>&1 || { echo "cmp is required for read-back verification; refusing to write." >&2; exit 1; }
 
 if [ -z "$BACKUP" ]; then
   BACKUP="$(ls -1t "$BACKUP_DIR"/boot-before-SynThink-6.18.70-*.img 2>/dev/null | head -n 1)"
