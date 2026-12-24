@@ -685,3 +685,13 @@ The installer model must select one matching FDT at recovery time. The archive h
 - [x] Added the collector to the preboot source gate for shell syntax validation; the gate also checks panel/touch source and SDM845 board-revision invariants.
 - [ ] The captured stock `boot.img`/DTBO bytes are still needed before any real repack comparison. Repository metadata alone is insufficient to preserve the exact Arrow ramdisk, boot header, cmdline and AVB relationship.
 - [ ] After a successful device boot test, use `scripts/synthink/collect_runtime_evidence.sh` and commit only the filtered evidence files under `device-evidence/runtime/` (do not upload unrelated user logs). The runtime acceptance workflow requires sys.boot_completed=1, SurfaceFlinger running, bootanimation stopped with completion log, resolved HOME equal to the resumed activity, active display and a touchscreen input node.
+
+
+## 2026-12-24 — Evidence/CI status update
+
+- [x] Preboot source gate #69 / run `51528872984` passed after adding the GCC v2/v2.1 and Arm-SMMU no-ASID-retention source checks.
+- [x] Preboot source gate #70 / run `51529046654` passed after adding the read-only boot/DTBO/vbmeta collector syntax check.
+- [x] Boot/AVB audit #59 / run `51529266914` passed its source and inspector regression suite. It explicitly reported stock images absent; this is not an AVB or boot-image repack pass.
+- [ ] DTBO inspector and page-alignment regression tests are in boot audit runs #60/#61; results pending.
+- [ ] Integrated kernel + five-DTB build #92 / run `51528401400` is still compiling. Its source tests and final kernel configuration steps have passed; the kernel+DTB build step has not yet completed.
+- [ ] After #92 succeeds, its dependent single-ZIP integrity audit and five-board stock identity audit must both pass before the bundle is considered CI-accepted.
