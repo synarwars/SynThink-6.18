@@ -53,6 +53,11 @@ def verify(production: Path, experiment: Path) -> dict:
     installer = Path(__file__).with_name("anykernel.sh").read_text(encoding="utf-8")
     if 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' not in installer:
         raise ValueError("recovery installer must set msm.skip_gpu=1 so KGSL owns the shared Adreno node")
+    selector_pos = installer.find('sh tools/select_beryllium_dtb.sh')
+    source_move_pos = installer.find('mv "$AKHOME/Image.gz" "$AKHOME/tools/Image.gz.kernel-source"')
+    write_pos = installer.find("write_boot;")
+    if min(selector_pos, source_move_pos, write_pos) < 0 or not selector_pos < source_move_pos < write_pos:
+        raise ValueError("installer must move Image.gz out of AnyKernel search path after DTB selection and before write_boot")
     comment = experiment.read_text(encoding="utf-8").splitlines()[:4]
     if not any("EXPERIMENT ONLY" in line and "never flash" in line.lower() for line in comment):
         raise ValueError("KGSL experiment config must retain an explicit never-flash warning")
