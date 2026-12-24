@@ -868,3 +868,15 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [ ] Legacy cross-generation audit #15 / run `51532090438`: in progress; tool installation, archive cache and SynThinkV1 reference-file fetch passed; SynThink-5.4 archive extraction is in progress.
 - [ ] Main five-DTB build #142 / run `51532090377`: pending queue. The earlier superseded build attempts were cancelled by newer main commits; none of those cancellations count as a build pass or fail.
 - [ ] No completed 6.18 artifact acceptance or physical boot-to-HOME result is available from this latest cycle yet.
+
+
+## 2026-12-24 — 5.4 parity gate expanded; P0 v2 SMMU register definition repaired
+
+- [x] Reworked `scripts/synthink/check_beryllium_known_good_parity.py` to require both SynThinkV1-5.4 and the verified SynThink-5.4 source archive, not only SynThinkV1 or SynThink-5.10.
+- [x] The parity gate now compares the five board identities, the P0 v2/v2.1 silicon includes, Tianma 1080x2246 porch geometry, full init and shutdown command payload sequences, panel 1.8 V / 5.5 V supplies, WLED/reset GPIO6, NVT hardware address 0x62, FTS address 0x38, touch IRQ/reset GPIO31/32, and P0 v2 SMMU retention handling.
+- [x] Cross-checked SynThinkV1-5.4 Tianma command data against the current Linux 6.18 panel arrays: the vendor init payloads match after separating the standard sleep-out/display-on DCS writes; the shutdown payloads also match. This is source parity only.
+- [x] Fixed a concrete compile blocker in `drivers/iommu/arm/arm-smmu/arm-smmu.h`: `arm-smmu.c` used `ARM_SMMU_CB_S1_TLBIALL` for the P0 v2 retention workaround, but the register constant was absent from the header. Added the downstream-verified context-bank register offset `0x618`.
+- [x] Fixed escaped regular expressions in the legacy cross-generation source checker; its previous BLOCKED results for board identity and node extraction were false negatives from literal backslash matching. Its run #15 had 8/22 checks pass and 14 blocked; it did not establish real DTS mismatches.
+- [ ] Canonical combined 5.4 reference workflow `Beryllium known-good SynThink 5.4 cross-reference` run #25 / `51532328842` is pending. It downloads the 248 MiB SynThink-5.4 archive, verifies the SHA-256, compares both references and runs the strict parity gate.
+- [ ] Preboot source gate #118 / `51532320120` is still running. The integrated kernel/five-DTB build #150 / `51532320084` is queued; no compile or bundle acceptance is claimed yet.
+- [ ] Earlier recovery build runs #129–#131 were triggered while the workflow YAML tail was malformed and produced no jobs; the main-branch workflow was subsequently repaired. Treat those as workflow-definition failures, not kernel compile results.
