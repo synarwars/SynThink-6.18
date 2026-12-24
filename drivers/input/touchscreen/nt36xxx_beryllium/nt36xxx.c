@@ -142,15 +142,10 @@ static void nvt_irq_enable(bool enable)
 			enable_irq(ts->client->irq);
 			ts->irq_enabled = true;
 		}
-	} else {
-		if (ts->irq_enabled) {
-			disable_irq(ts->client->irq);
-			ts->irq_enabled = false;
-		}
+	} else if (ts->irq_enabled) {
+		disable_irq(ts->client->irq);
+		ts->irq_enabled = false;
 	}
-
-	desc = irq_to_desc(ts->client->irq);
-	NVT_LOG("enable=%d, desc->depth=%d\n", enable, desc->depth);
 }
 
 /*******************************************************
@@ -1845,19 +1840,21 @@ static int nvt_ts_probe(struct i2c_client *client)
 
 	//---set int-pin & request irq---
 	client->irq = gpio_to_irq(ts->irq_gpio);
-	if (client->irq) {
-		NVT_LOG("int_trigger_type=%d\n", ts->int_trigger_type);
-		ts->irq_enabled = true;
-		ret = request_threaded_irq(client->irq, NULL, nvt_ts_work_func,
-				ts->int_trigger_type | IRQF_ONESHOT, NVT_I2C_NAME, ts);
-		if (ret != 0) {
-			NVT_ERR("request irq failed. ret=%d\n", ret);
-			goto err_int_request_failed;
-		} else {
-			nvt_irq_enable(false);
-			NVT_LOG("request irq %d succeed\n", client->irq);
-		}
+	if (client->irq <= 0) {
+		ret = client->irq ? client->irq : -EINVAL;
+		NVT_ERR("gpio_to_irq failed. irq=%d\n", client->irq);
+		goto err_int_request_failed;
 	}
+	NVT_LOG("int_trigger_type=%d\n", ts->int_trigger_type);
+	ret = request_threaded_irq(client->irq, NULL, nvt_ts_work_func,
+			ts->int_trigger_type | IRQF_ONESHOT, NVT_I2C_NAME, ts);
+	if (ret != 0) {
+		NVT_ERR("request irq failed. ret=%d\n", ret);
+		goto err_int_request_failed;
+	}
+	ts->irq_enabled = true;
+	nvt_irq_enable(false);
+	NVT_LOG("request irq %d succeed\n", client->irq);
 
 	ret = nvt_get_lockdown_info(ts->lockdown_info);
 	if (ret < 0)
