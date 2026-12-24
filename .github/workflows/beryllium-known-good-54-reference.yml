@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: synarwars/SynThinkV1-5.4
-          ref: 6730a4b90cacd2f48ca1a10ec56b0d754b4f6404
+          ref: e285e4b589401c5d6ca399184e12fa0a0d83b6d0
           path: reference/SynThinkV1-5.4
           fetch-depth: 1
 
