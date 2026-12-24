@@ -47,8 +47,9 @@ def main() -> int:
     require("I2C_HW_Address 0x62" in header, "NT36672A hardware I2C address must be 0x62")
     require("I2C_FW_Address 0x01" in header and "I2C_BLDR_Address 0x01" in header,
             "NT36xxx firmware/bootloader address 0x01 must remain distinct from hardware address 0x62")
-    require('.compatible = "novatek,NVT-ts_mi845"' in driver,
-            "vendor-compatible Beryllium OF match missing")
+    require('.compatible = "novatek,NVT-ts_mi845"' in driver and
+            '.compatible = "novatek,NVT-ts"' in driver,
+            "both boot-proven SynThinkV1 and SynThink 5.4 vendor OF compatibles must bind")
     require("config TOUCHSCREEN_NT36XXX_BERYLLIUM" in kconfig,
             "Beryllium NT36xxx Kconfig symbol missing")
     require("obj-$(CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM)" in parent_makefile and
