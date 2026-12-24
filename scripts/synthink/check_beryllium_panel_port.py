@@ -38,6 +38,8 @@ def main() -> int:
         "vddio-supply = <&vreg_l14a_1p8>;",
         "vddpos-supply = <&lab>;",
         "vddneg-supply = <&ibb>;",
+        "regulator-min-microvolt = <5500000>;",
+        "regulator-max-microvolt = <5500000>",
         "backlight = <&pmi8998_wled>;",
         "reset-gpios = <&tlmm 6 GPIO_ACTIVE_LOW>;",
         "ts_int_default: ts-int-default-state",
