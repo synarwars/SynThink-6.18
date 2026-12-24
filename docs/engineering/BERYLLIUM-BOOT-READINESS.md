@@ -996,3 +996,16 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [x] Follow-up preboot source readiness #193 / run `51541618838` passed after the NT36xxx GPIO API patch. All source regression tests, production-vs-experiment KGSL boundary checks, BakaSU hook checks, touch-sequence checks and evidence-collector syntax checks passed.
 - [ ] Integrated kernel/five-DTB rebuild #227 / run `51541618756` is still running at this update; do not claim compile, DTB or bundle acceptance until it completes.
 - [ ] Dual known-good SynThink 5.4 parity #71 / run `51541618734` is still running; compare both 5.4 lineages, not only 5.10 or one 5.4 tree.
+
+
+## 2026-12-24 — Recovery-flashable test package is now the build target
+
+- [x] Corrected the earlier workflow direction: device testing requires a flashable installer, so packaging is no longer blocked on prior device-boot evidence.
+- [x] Added `scripts/synthink/anykernel.sh` using pinned AnyKernel3 commit `41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`. It targets the Beryllium boot partition, unpacks the existing boot image, replaces the kernel component, and repacks using the existing ROM ramdisk.
+- [x] Installer creates a timestamped full 64 MiB boot-partition backup under `/sdcard/SynThink-backups/` and refuses to write if storage is unavailable, backup fails, or backup size is not exactly 67108864 bytes.
+- [x] Installer does not write vbmeta and sets AnyKernel3 `PATCH_VBMETA_FLAG=0` to retain the existing boot-image AVB flags.
+- [x] Package includes Image.gz, exactly five Tianma DTBs, the recovery-time selector, AnyKernel3 update-binary and ARM magiskboot. Archive layout places `META-INF` at ZIP root as required by recovery.
+- [x] Selector supports the five upstream Linux DTB tuples and the user's recorded legacy vendor recovery tuple only when the FDT model explicitly identifies Beryllium MP v2.1; all other unknown identities fail closed.
+- [ ] Recovery-flashable ZIP build #233 / run `51542886894` was queued against the prior packaging revision. A newer rerun is triggered by subsequent root-layout, backup-hardening and source-gate changes; wait for that exact run to pass before downloading.
+- [ ] Physical test is the next stage after the ZIP artifact is uploaded: flash from TWRP/OrangeFox with the verified stock boot backup retained, then collect splash, bootanimation completion, HOME, display/touch and root evidence.
+- [ ] This package is a test installer, not a claim that the kernel has already booted. Do not flash a failed/incomplete artifact; use only the latest successful run's ZIP.
