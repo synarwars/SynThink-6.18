@@ -33,6 +33,28 @@ def node_body(source: str, node: str) -> str:
                 return source[start:index]
     return ""
 
+
+def function_body(source: str, signature: str) -> str:
+    start = source.find(signature)
+    require(start >= 0, f"missing function {signature}")
+    opening = source.find("{", start)
+    require(opening >= 0, f"missing body for {signature}")
+    depth = 0
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[opening + 1:index]
+    require(False, f"unterminated function {signature}")
+    return ""
+
+def ordered(body: str, tokens: tuple[str, ...], name: str) -> None:
+    positions = [body.find(token) for token in tokens]
+    require(all(position >= 0 for position in positions), f"{name}: missing required operation")
+    require(positions == sorted(positions), f"{name}: unsafe operation ordering")
+
 def main() -> int:
     driver_path = "drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx.c"
     header_path = "drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx.h"
@@ -45,6 +67,10 @@ def main() -> int:
 
     require("#include <linux/pm.h>" in driver, "Linux 6.18 PM API include missing")
     require("I2C_HW_Address 0x62" in header, "NT36672A hardware I2C address must be 0x62")
+    require("I2C_FW_Address 0x01" in header and "I2C_BLDR_Address 0x01" in header,
+            "firmware/bootloader I2C address must remain 0x01")
+    require("#define BOOT_UPDATE_FIRMWARE 0" in header,
+            "unverified firmware flashing must remain disabled")
     require("I2C_FW_Address 0x01" in header and "I2C_BLDR_Address 0x01" in header,
             "NT36xxx firmware/bootloader address 0x01 must remain distinct from hardware address 0x62")
     require('.compatible = "novatek,NVT-ts_mi845"' in driver and
@@ -75,6 +101,30 @@ def main() -> int:
     require("request_firmware(&fw_entry" in firmware,
             "firmware loader path is missing")
     require("pm_sleep_ptr(&nvt_ts_pm_ops)" in driver,
+    require("bool gesture_regulators_enabled;" in header,
+            "gesture regulator reference ownership state missing")
+    suspend = function_body(driver, "static int32_t nvt_ts_suspend(")
+    resume = function_body(driver, "static int32_t nvt_ts_resume(")
+    remove = function_body(driver, "static void nvt_ts_remove(")
+    ordered(suspend, (
+        "nvt_enable_reg(ts, true);",
+        "ts->gesture_regulators_enabled = true;",
+        "buf[1] = 0x13;",
+        "CTP_I2C_WRITE(ts->client, I2C_FW_Address, buf, 2);",
+        "enable_irq_wake(ts->client->irq);",
+    ), "gesture suspend")
+    ordered(resume, (
+        "disable_irq_wake(ts->client->irq);",
+        "nvt_enable_reg(ts, false);",
+        "ts->gesture_regulators_enabled = false;",
+        "nvt_bootloader_reset();",
+    ), "gesture resume")
+    ordered(remove, (
+        "if (ts->gesture_regulators_enabled)",
+        "nvt_enable_reg(ts, false);",
+        "ts->gesture_regulators_enabled = false;",
+        "nvt_get_reg(ts, false);",
+    ), "remove regulator cleanup")
             "Linux 6.18 runtime/system sleep PM ops are not wired")
     require("static const struct proc_ops nvt_flash_fops" in driver and
             ".proc_read = nvt_flash_read" in driver and "struct file_operations nvt_flash_fops" not in driver,
