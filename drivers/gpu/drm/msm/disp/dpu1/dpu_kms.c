@@ -1233,21 +1233,21 @@ static int dpu_kms_hw_init(struct msm_kms *kms)
 		}
 
 		if (stable_samples < 5) {
-			DPU_ERROR("INTF%d line counter did not quiesce before MMU attach\\n",
+			DPU_ERROR("INTF%d line counter did not quiesce before MMU attach\n",
 				  intf->idx - INTF_0);
 			rc = -ETIMEDOUT;
 			goto err_pm_put;
 		}
 
 		dev_info(&dpu_kms->pdev->dev,
-			 "INTF%d bootloader scanout quiesced before display MMU attach\\n",
+			 "INTF%d bootloader scanout quiesced before display MMU attach\n",
 			 intf->idx - INTF_0);
 	}
 
 	/* No bootloader scanout may survive into the newly attached IOMMU domain. */
 	rc = _dpu_kms_mmu_init(dpu_kms);
 	if (rc) {
-		DPU_ERROR("dpu_kms_mmu_init failed: %d\\n", rc);
+		DPU_ERROR("dpu_kms_mmu_init failed: %d\n", rc);
 		goto err_pm_put;
 	}
 
