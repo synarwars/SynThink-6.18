@@ -97,7 +97,7 @@ def main() -> int:
         node = node_body(source, "novatek@62")
         require(bool(node), f"{variant}: novatek@62 node missing")
         for token in (
-            'compatible = "novatek,NVT-ts_mi845";',
+            'compatible = "novatek,NVT-ts_mi845", "novatek,NVT-ts";',
             "reg = <0x62>;",
             'vddio-supply = <&vreg_l14a_1p8>;',
             "lab-supply = <&lab>;",
