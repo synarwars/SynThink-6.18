@@ -39,14 +39,25 @@ def children(path: Path, node: str) -> list[str]:
     except subprocess.CalledProcessError:
         return []
 
+def node_properties(path: Path, node: str) -> set[str]:
+    result = subprocess.run(
+        ["fdtget", "-p", str(path), node],
+        text=True, capture_output=True, check=False,
+    )
+    if result.returncode:
+        raise SystemExit(
+            f"{path.name}: cannot enumerate properties at {node}: "
+            f"{result.stderr.strip()}"
+        )
+    return set(result.stdout.split())
+
+
 def walk(path: Path, node: str = "/") -> dict[str, set[str]]:
-    result = {}
+    result: dict[str, set[str]] = {}
     for child in children(path, node):
         child_path = (node.rstrip("/") + "/" + child) or "/"
-        try:
-            compat = set(prop(path, child_path, "compatible", "s"))
-        except subprocess.CalledProcessError:
-            compat = set()
+        props = node_properties(path, child_path)
+        compat = set(prop(path, child_path, "compatible", "s")) if "compatible" in props else set()
         result[child_path] = compat
         result.update(walk(path, child_path))
     return result
