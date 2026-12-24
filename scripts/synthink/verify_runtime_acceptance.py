@@ -10,7 +10,7 @@ from pathlib import Path
 
 REQUIRED_FILES = (
     "getprop.txt", "uname.txt", "activity.txt", "home-resolver.txt",
-    "surfaceflinger.txt", "logcat.txt", "dmesg.txt", "input-devices.txt",
+    "surfaceflinger.txt", "display-stack.txt", "logcat.txt", "dmesg.txt", "input-devices.txt",
 )
 
 
@@ -105,6 +105,11 @@ def verify_runtime_evidence(evidence: dict[str, str]) -> dict:
         raise RuntimeEvidenceError("SurfaceFlinger dump has no recognizable display entry")
     if not re.search(r"state\s*=\s*ON|isConnected\s*=\s*1|connected\s*[:=]\s*true", evidence["surfaceflinger.txt"], re.I):
         raise RuntimeEvidenceError("SurfaceFlinger display is not proven active/connected")
+    display_stack = evidence["display-stack.txt"]
+    if not re.search(r"hwcomposer[.]sdm845[.]so|graphics[.]composer", display_stack, re.I):
+        raise RuntimeEvidenceError("display HAL/composer is not identified in display-stack.txt")
+    if not re.search(r"gralloc[.]sdm845[.]so|graphics[.]allocator", display_stack, re.I):
+        raise RuntimeEvidenceError("display allocator/gralloc is not identified in display-stack.txt")
     if not re.search(
         r"touch|NVT|FTS|Goodix|ABS_MT_POSITION_[XY]",
         evidence["input-devices.txt"],
@@ -131,7 +136,7 @@ def verify_runtime_evidence(evidence: dict[str, str]) -> dict:
             "bootanimation_observed_and_stopped": True,
             "resolved_home_component": expected_home,
             "resumed_home_component": resumed,
-            "display_dump_present": True,
+            "display_dump_present": True,\n            "vendor_display_hal_and_allocator_identified": True,
             "touchscreen_identified": True,
             "fatal_kernel_diagnostic_found": False,
         },
