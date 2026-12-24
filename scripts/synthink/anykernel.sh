@@ -46,6 +46,11 @@ BACKUP_MAGIC="$(dd if="$BACKUP" bs=1 count=8 2>/dev/null)";
 [ -s "$AKHOME/tools/restore_previous_boot.sh" ] || abort "Previous-boot restore tool is missing.";
 cp "$AKHOME/tools/restore_previous_boot.sh" "$BACKUP_DIR/restore-previous-boot.sh" || abort "Cannot install previous-boot restore tool.";
 chmod 0755 "$BACKUP_DIR/restore-previous-boot.sh";
+for tool in collect_recovery_failure_evidence.sh collect_runtime_evidence.sh; do
+  [ -s "$AKHOME/tools/$tool" ] || abort "Diagnostic tool is missing: $tool";
+  cp "$AKHOME/tools/$tool" "$BACKUP_DIR/$tool" || abort "Cannot install diagnostic tool: $tool";
+  chmod 0755 "$BACKUP_DIR/$tool";
+done;
 ui_print "Verified pre-install boot snapshot: $BACKUP";
 ui_print "Unpacking current boot; retaining ROM ramdisk and boot metadata...";
 dump_boot;
@@ -61,4 +66,6 @@ ui_print "Writing single Image.gz-dtb with AnyKernel3...";
 write_boot;
 ui_print "SynThink kernel written. Pre-install boot snapshot is on internal storage.";
 ui_print "Rollback from recovery terminal: sh /sdcard/SynThink-backups/restore-previous-boot.sh";
+ui_print "After failed boot, collect pstore: sh /sdcard/SynThink-backups/collect_recovery_failure_evidence.sh";
+ui_print "After Android starts, collect runtime: su -c sh /sdcard/SynThink-backups/collect_runtime_evidence.sh";
 ui_print "Snapshot restores the exact boot image present before installation; it is not guaranteed factory stock."
