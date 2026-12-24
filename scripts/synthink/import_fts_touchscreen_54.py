@@ -187,9 +187,9 @@ def patch_driver(driver: Path) -> None:
     if remove_end < 0:
         raise SystemExit("cannot find end of FocalTech I2C remove function")
     remove_body = core[remove_start:remove_end]
-    if "\\treturn 0;" not in remove_body:
+    if "\treturn 0;" not in remove_body:
         raise SystemExit("void I2C remove return: final int return not found")
-    remove_body = remove_body.replace("\\treturn 0;", "\\treturn;")
+    remove_body = remove_body.replace("\treturn 0;", "\treturn;")
     core = core[:remove_start] + remove_body + core[remove_end:]
 
     core = convert_proc_ops_text(core, "focaltech_core.c")
