@@ -50,8 +50,24 @@ def main() -> int:
     require("arch/arm64/configs/synthink_beryllium.config", (
         "CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y",
         "# CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS is not set",
+        "CONFIG_DRM_MSM_DPU=y",
+        "CONFIG_DRM_MSM_DSI=y",
+        "CONFIG_DRM_MSM_DSI_10NM_PHY=y",
+        "CONFIG_DRM_PANEL_NOVATEK_NT36672A=y",
     ))
     require("arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi", (
+        "&mdss {",
+        'status = "okay";',
+        "&mdss_dsi0 {",
+        "vdda-supply = <&vreg_l26a_1p2>;",
+        "display_panel: panel@0 {",
+        "remote-endpoint = <&mdss_dsi0_out>;",
+        "&mdss_dsi0_out {",
+        "remote-endpoint = <&panel_in_0>;",
+        "data-lanes = <0 1 2 3>;",
+        "&mdss_dsi0_phy {",
+        "vdds-supply = <&vreg_l1a_0p875>;",
+        "&pmi8998_wled {",
         "vddio-supply = <&vreg_l14a_1p8>;",
         "vddpos-supply = <&lab>;",
         "vddneg-supply = <&ibb>;",
@@ -73,6 +89,7 @@ def main() -> int:
     ):
         require(f"arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-{variant}.dts", (
             '"tianma,fhd-video", "novatek,nt36672a"',
+            'status = "okay";',
             "novatek@62 {", 'compatible = "novatek,NVT-ts_mi845", "novatek,NVT-ts";',
             "reg = <0x62>;", "vddio-supply = <&vreg_l14a_1p8>;",
             "lab-supply = <&lab>;", "ibb-supply = <&ibb>;",
