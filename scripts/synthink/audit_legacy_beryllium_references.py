@@ -39,7 +39,7 @@ def audit(current, v1, hydra, hydra_workflow, v1_workflow):
     hydra_dts = read(hydra / "arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi")
     current_dts = read(current / "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-mp-v2.1-tianma.dts")
     v1_node, hydra_node = node_body(v1_dts, "novatek@62"), node_body(hydra_dts, "novatek@62")
-    current_node = node_body(current_dts, "touchscreen@62")
+    current_node = node_body(current_dts, "novatek@62")
     v1_header = read(v1 / "drivers/input/touchscreen/nt36xxx_los/nt36xxx.h")
     v1_driver = read(v1 / "drivers/input/touchscreen/nt36xxx_los/nt36xxx.c")
     check(rows, "SynThinkV1 NVT hardware address", "reg = <0x62>" in v1_node and "I2C_HW_Address 0x62" in v1_header,
@@ -50,18 +50,21 @@ def audit(current, v1, hydra, hydra_workflow, v1_workflow):
           "vendor NT36xxx driver uses distinct hardware and firmware I2C addresses")
     config = read(current / "arch/arm64/configs/synthink_beryllium.config")
     check(rows, "Linux 6.18 NVT hardware binding",
-          "reg = <0x62>" in current_node and "novatek,nt36672a-ts" in current_node and
-          "CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y" in config,
-          "mainline NT36672A binding, 0x62 hardware address and enabled Linux 6.18 NVT driver")
+          "reg = <0x62>" in current_node and "novatek,NVT-ts_mi845" in current_node and
+          "CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y" in config,
+          "Beryllium NT36xxx binding, 0x62 hardware address and enabled vendor-protocol Linux 6.18 driver")
     check(rows, "Linux 6.18 NVT electrical setup",
-          all(x in current_node for x in ("iovcc-supply", "vcc-supply", "interrupts-extended", "reset-gpios", "pinctrl-names")),
-          "Linux 6.18 IOVCC/VCC mapping, GPIO31 IRQ, GPIO32 reset and active/sleep pinctrl; panel LAB/IBB remain on DRM panel rails")
+          all(x in current_node for x in ("vddio-supply", "lab-supply", "ibb-supply", "novatek,irq-gpio", "novatek,reset-gpio", "pinctrl-names")),
+          "preserve proven VDDIO/LAB/IBB, GPIO31 IRQ, GPIO32 reset and active/sleep pinctrl wiring")
     # SynThinkV1 NT36xxx selects the firmware event-buffer page (0x21C00 for NT36672A).
     # The in-tree generic driver reads register 0x00 directly; fail closed until protocol parity is proven.
-    current_nvt_driver = read(current / "drivers/input/touchscreen/novatek-nvt-ts.c")
+    current_nvt_driver = read(current / "drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx.c")
+    current_nvt_header = read(current / "drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx.h")
+    current_nvt_fw = read(current / "drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx_fw_update.c")
     check(rows, "Linux 6.18 NT36672A event-buffer protocol",
-          "nvt_set_page" in current_nvt_driver and "EVENT_BUF_ADDR" in current_nvt_driver,
-          "NT36xxx firmware-page/event-buffer protocol parity remains unverified")
+          "nvt_set_page" in current_nvt_driver and "EVENT_BUF_ADDR" in current_nvt_driver and
+          "I2C_HW_Address 0x62" in current_nvt_header and "request_firmware" in current_nvt_fw,
+          "ported NT36xxx event-buffer protocol, hardware/firmware address split and request_firmware path")
 
     panel_rel = "arch/arm64/boot/dts/xiaomi/beryllium/display/dsi-panel-tianma-fhd-nt36672a-video.dtsi"
     v1_panel, hydra_panel = read(v1 / panel_rel), read(hydra / panel_rel)
