@@ -16,6 +16,7 @@ on:
       - "scripts/synthink/analyze_boot_failure.py"
       - "scripts/synthink/test_analyze_boot_failure.py"
       - "scripts/synthink/test_recovery_collector.py"
+      - "device-evidence/boot-failure/**"
 
 permissions:
   contents: read
@@ -69,12 +70,12 @@ jobs:
           print(f"Evidence directory: {target}")
           PY
 
+          mkdir -p out/recovery-failure-analysis
           set +e
           python3 scripts/synthink/analyze_boot_failure.py "${EVIDENCE_DIR}" \
             --output out/recovery-failure-analysis/report.json
           rc=$?
           set -e
-          mkdir -p out/recovery-failure-analysis
           case "$rc" in
             0)
               echo "Analysis completed without a fatal signature; inspect whether result is INCONCLUSIVE."
