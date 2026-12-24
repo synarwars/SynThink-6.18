@@ -88,7 +88,7 @@ jobs:
           test "$(git -C KernelSU rev-parse HEAD)" = "5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac"
           python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
           python3 scripts/synthink/check_bakasu_faccessat_hooks.py
-          python3 scripts/synthink/check_novatek_touch_sequence.py
+          python3 scripts/synthink/check_beryllium_nt36xxx_port.py
           python3 scripts/synthink/check_beryllium_panel_port.py
           python3 scripts/synthink/check_beryllium_board_revisions.py
           sh -n scripts/synthink/collect_usb_runtime.sh
@@ -103,7 +103,7 @@ jobs:
           mkdir -p out
           scripts/kconfig/merge_config.sh -m -O out arch/arm64/configs/defconfig arch/arm64/configs/synthink_beryllium.config
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" olddefconfig
-          python3 scripts/synthink/check_beryllium_boot_config.py out/.config
+          python3 scripts/synthink/check_beryllium_boot_config.py out/.config --panel-variant nvt
           grep -qx 'CONFIG_KSU=y' out/.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
           grep -qx 'CONFIG_SECURITY_SELINUX=y' out/.config
@@ -183,11 +183,11 @@ jobs:
                   raise SystemExit(f"{dtb}: missing P0 v2 no-asid-retention property")
           elif hasprop(smmu, "qcom,no-asid-retention"):
               raise SystemExit(f"{dtb}: P0 v2-only no-asid-retention leaked into another board revision")
-          required = {"tianma,fhd-video", "novatek,nt36672a-ts"}
+          required = {"tianma,fhd-video", "novatek,NVT-ts_mi845"}
           if not required.issubset(found):
               raise SystemExit(f"{dtb}: missing {sorted(required-found)}")
           panels = [p for p, c in nodes.items() if "tianma,fhd-video" in c]
-          touches = [p for p, c in nodes.items() if "novatek,nt36672a-ts" in c]
+          touches = [p for p, c in nodes.items() if "novatek,NVT-ts_mi845" in c]
           if len(panels) != 1 or len(touches) != 1:
               raise SystemExit(f"{dtb}: expected exactly one Tianma panel and one NVT touch node")
           panel, touch = panels[0], touches[0]
@@ -197,20 +197,28 @@ jobs:
               raise SystemExit(f"{dtb}: panel is not enabled")
           if prop(panel, "reset-gpios")[-2:] != ["6", "1"]:
               raise SystemExit(f"{dtb}: panel reset must be GPIO6 active-low")
-          for key in ("iovcc-supply", "vcc-supply", "interrupts-extended", "reset-gpios",
-                      "pinctrl-names", "pinctrl-0", "pinctrl-1", "touchscreen-size-x",
-                      "touchscreen-size-y", "panel", "reg"):
-              prop(touch, key, "s" if key == "pinctrl-names" else "u")
+          for key in ("vddio-supply", "lab-supply", "ibb-supply",
+                      "novatek,vddio-reg-name", "novatek,lab-reg-name", "novatek,ibb-reg-name",
+                      "novatek,reset-gpio", "novatek,irq-gpio", "pinctrl-names",
+                      "pinctrl-0", "pinctrl-1", "novatek,config-array-size", "reg"):
+              prop(touch, key, "s" if key in ("pinctrl-names", "novatek,vddio-reg-name",
+                  "novatek,lab-reg-name", "novatek,ibb-reg-name") else "u")
           nvt_address = int(prop(touch, "reg", "x")[0], 16)
           if nvt_address != 0x62:
-              raise SystemExit(f"{dtb}: NVT I2C address is 0x{nvt_address:x}, expected 0x62 from boot-proven 5.4")
-          if prop(touch, "interrupts-extended")[-2:] != ["31", "1"]:
-              raise SystemExit(f"{dtb}: NVT interrupt must be GPIO31 rising-edge")
-          if prop(touch, "reset-gpios")[-2:] != ["32", "1"]:
-              raise SystemExit(f"{dtb}: NVT reset must be GPIO32 active-low")
-          if prop(touch, "touchscreen-size-x")[0] != "1080" or prop(touch, "touchscreen-size-y")[0] != "2246":
-              raise SystemExit(f"{dtb}: NVT dimensions mismatch")
-          print(f"PASS: {dtb}: board identity, panel rails/reset, NVT 0x62/IRQ/reset/supplies")
+              raise SystemExit(f"{dtb}: NT36xxx hardware I2C address is 0x{nvt_address:x}, expected 0x62")
+          if prop(touch, "novatek,reset-gpio")[-2:] != ["32", "0"]:
+              raise SystemExit(f"{dtb}: NT36xxx reset GPIO32 contract mismatch")
+          if prop(touch, "novatek,irq-gpio")[-2:] != ["31", "8193"]:
+              raise SystemExit(f"{dtb}: NT36xxx IRQ GPIO31 rising-edge flags mismatch")
+          if prop(touch, "pinctrl-names", "s") != ["pmx_ts_active", "pmx_ts_suspend"]:
+              raise SystemExit(f"{dtb}: NT36xxx active/suspend pinctrl names mismatch")
+          if prop(touch, "novatek,config-array-size")[0] != "2":
+              raise SystemExit(f"{dtb}: NT36xxx firmware config array must contain two hardware revisions")
+          for child, fw in (("novatek,cfg_0", "novatek_nt36672_e10_hw01.fw"),
+                            ("novatek,cfg_1", "novatek_nt36672_e10_hw02.fw")):
+              if prop(touch + "/" + child, "novatek,fw-name", "s") != [fw]:
+                  raise SystemExit(f"{dtb}: missing NT36xxx firmware selector {fw}")
+          print(f"PASS: {dtb}: board identity, panel rails/reset, NT36xxx hardware 0x62 / firmware 0x01 / IRQ/reset/supplies")
           PY
             cp "$f" "out/synthink-bundle/dtbs/beryllium-$v-tianma.dtb"
           done
