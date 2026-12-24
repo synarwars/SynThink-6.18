@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0
-"""Check the Beryllium Tianma panel and board-specific NT36xxx DTS contract."""
+"""Check the Beryllium Tianma panel and real NT36xxx hardware protocol port."""
 
 from pathlib import Path
 
@@ -8,14 +8,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def require(path: str, fragments: tuple[str, ...]) -> None:
-    text = (ROOT / path).read_text(encoding="utf-8")
-    missing = [fragment for fragment in fragments if fragment not in text]
+    source = (ROOT / path).read_text(encoding="utf-8")
+    missing = [fragment for fragment in fragments if fragment not in source]
     if missing:
         raise SystemExit(f"{path}: missing port requirements: {missing}")
 
 
 def main() -> int:
-    # Vendor 5.4 panel timing/command contract, adapted to the Linux 6.18 DRM API.
+    # Preserve the boot-confirmed SynThinkV1 5.4 Tianma mode and GCDB init data.
     require("drivers/gpu/drm/panel/panel-novatek-nt36672a.c", (
         ".clock\t\t= 161331",
         ".hdisplay\t= 1080",
@@ -32,6 +32,24 @@ def main() -> int:
         "{ .data = {0x11, 0x01} }",
         "{ .data = {0x29, 0x0A} }",
         "{ .data = {0xFF, 0x10} }",
+        "{ .data = {0xC3, 0x00} }",
+    ))
+    require("drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx.h", (
+        "#define I2C_HW_Address 0x62",
+        "#define I2C_FW_Address 0x01",
+        "#define I2C_BLDR_Address 0x01",
+        "#define BOOT_UPDATE_FIRMWARE 0",
+        "#define TOUCH_DEFAULT_MAX_WIDTH 1080",
+        "#define TOUCH_DEFAULT_MAX_HEIGHT 2246",
+    ))
+    require("drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx.c", (
+        "CTP_I2C_READ", "CTP_I2C_WRITE", "nvt_set_page",
+        "nvt_ts_check_chip_ver_trim", "EVENT_BUF_ADDR",
+        "novatek,NVT-ts_mi845", "DEFINE_SIMPLE_DEV_PM_OPS",
+    ))
+    require("arch/arm64/configs/synthink_beryllium.config", (
+        "CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y",
+        "# CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS is not set",
     ))
     require("arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi", (
         "vddio-supply = <&vreg_l14a_1p8>;",
@@ -41,40 +59,31 @@ def main() -> int:
         "regulator-max-microvolt = <5500000>",
         "backlight = <&pmi8998_wled>;",
         "reset-gpios = <&tlmm 6 GPIO_ACTIVE_LOW>;",
-        "ts_int_default: ts-int-default-state",
-        "ts_int_sleep: ts-int-sleep-state",
-        "ts_reset_default: ts-reset-default-state",
+        "ts_int_default: ts-int-default-state", 'pins = "gpio31";',
+        "ts_reset_default: ts-reset-default-state", 'pins = "gpio32";',
+        "ts_int_sleep: ts-int-sleep-state", "input-enable;",
         "ts_reset_sleep: ts-reset-sleep-state",
-        'pins = "gpio31";',
-        'pins = "gpio32";',
-        "input-enable;",
         "qcom,discharge-resistor-kohms = <300>;",
-        "regulator-over-current-protection;",
-        "regulator-pull-down;",
+        "regulator-over-current-protection;", "regulator-pull-down;",
         "regulator-soft-start;",
     ))
     for variant in (
-        "p0-v2-tianma",
-        "p0-v2.1-tianma",
-        "p1-v2.1-tianma",
-        "p2-v2.1-tianma",
-        "mp-v2.1-tianma",
+        "p0-v2-tianma", "p0-v2.1-tianma", "p1-v2.1-tianma",
+        "p2-v2.1-tianma", "mp-v2.1-tianma",
     ):
         require(f"arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-{variant}.dts", (
             '"tianma,fhd-video", "novatek,nt36672a"',
-            "novatek@62 {",
-            'compatible = "novatek,NVT-ts_mi845";',
-            "reg = <0x62>;",
-            "vddio-supply = <&vreg_l14a_1p8>;",
-            "lab-supply = <&lab>;",
-            "ibb-supply = <&ibb>;",
-            "novatek,reset-gpio = <&tlmm 32 0x00>;",
+            "novatek@62 {", 'compatible = "novatek,NVT-ts_mi845";',
+            "reg = <0x62>;", "vddio-supply = <&vreg_l14a_1p8>;",
+            "lab-supply = <&lab>;", "ibb-supply = <&ibb>;",
             "novatek,irq-gpio = <&tlmm 31 0x2001>;",
+            "novatek,reset-gpio = <&tlmm 32 0x00>;",
             'pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";',
+            "pinctrl-0 = <&ts_int_default &ts_reset_default>;",
+            "pinctrl-1 = <&ts_int_sleep &ts_reset_sleep>;",
         ))
-    print("PASS: Tianma panel geometry, command anchors, PMIC rails and panel reset")
-    print("PASS: all five board DTBs use the proven NT36xxx Beryllium node at hardware I2C 0x62")
-    print("LIMIT: source checks do not prove panel illumination, touch IRQ operation, or physical boot.")
+    print("PASS: Tianma panel timing/commands and Beryllium NT36xxx dual-address protocol, rails, GPIO and pinctrl source checks")
+    print("LIMIT: source checks do not prove DSI panel light-up, touch IRQ operation, or physical boot.")
     return 0
 
 
