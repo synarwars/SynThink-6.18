@@ -165,6 +165,8 @@ Description:
 return:
 	Executive outcomes. 0---succeed. negative---failed.
 *******************************************************/
+#endif /* BOOT_UPDATE_FIRMWARE: shared OEM/flash transport helper */
+
 int32_t Resume_PD(void)
 {
 	uint8_t buf[8] = {0};
@@ -205,6 +207,8 @@ int32_t Resume_PD(void)
 	NVT_LOG("Resume PD OK\n");
 	return 0;
 }
+
+#if BOOT_UPDATE_FIRMWARE
 
 /*******************************************************
 Description:
@@ -311,6 +315,8 @@ Description:
 return:
 	Executive outcomes. 0---succeed. negative---failed.
 *******************************************************/
+#endif /* BOOT_UPDATE_FIRMWARE: shared OEM/flash transport helper */
+
 int32_t Init_BootLoader(void)
 {
 	uint8_t buf[64] = {0};
@@ -356,6 +362,8 @@ int32_t Init_BootLoader(void)
 
 	return 0;
 }
+
+#if BOOT_UPDATE_FIRMWARE
 
 /*******************************************************
 Description:
