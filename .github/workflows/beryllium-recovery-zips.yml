@@ -139,18 +139,47 @@ jobs:
           import subprocess, sys
           dtb = sys.argv[1]
           found = set()
+          nodes = {}
+          def prop(node, name, kind="u"):
+              return subprocess.check_output(["fdtget", "-t", kind, dtb, node, name], text=True).split()
           def walk(node="/"):
               try: children = subprocess.check_output(["fdtget", "-l", dtb, node], text=True).splitlines()
               except subprocess.CalledProcessError: return
               for child in children:
                   path = (node.rstrip("/") + "/" + child) or "/"
-                  try: found.update(subprocess.check_output(["fdtget", "-t", "s", dtb, path, "compatible"], text=True).split())
+                  try:
+                      compatible = set(prop(path, "compatible", "s"))
+                      found.update(compatible)
+                      nodes[path] = compatible
                   except subprocess.CalledProcessError: pass
                   walk(path)
           walk()
           required = {"tianma,fhd-video", "novatek,nt36672a-ts"}
           if not required.issubset(found): raise SystemExit(f"{dtb}: missing {sorted(required-found)}")
-          print(f"PASS: {dtb}: Tianma panel and NT36672A touchscreen")
+          panels = [p for p, c in nodes.items() if "tianma,fhd-video" in c]
+          touches = [p for p, c in nodes.items() if "novatek,nt36672a-ts" in c]
+          if len(panels) != 1 or len(touches) != 1:
+              raise SystemExit(f"{dtb}: expected exactly one Tianma panel and one NVT touch node")
+          panel, touch = panels[0], touches[0]
+          for name in ("vddio-supply", "vddpos-supply", "vddneg-supply", "backlight", "reset-gpios"):
+              prop(panel, name)
+          if prop(panel, "status", "s")[0] != "okay":
+              raise SystemExit(f"{dtb}: panel is not enabled")
+          if prop(panel, "reset-gpios")[-2:] != ["6", "1"]:
+              raise SystemExit(f"{dtb}: panel reset must be GPIO6 active-low")
+          for name in ("iovcc-supply", "vcc-supply", "interrupts-extended", "reset-gpios",
+                       "pinctrl-names", "pinctrl-0", "pinctrl-1", "touchscreen-size-x",
+                       "touchscreen-size-y", "panel"):
+              prop(touch, name, "s" if name == "pinctrl-names" else "u")
+          if prop(touch, "reg")[0] != "1":
+              raise SystemExit(f"{dtb}: NVT touchscreen must be I2C address 0x01")
+          if prop(touch, "interrupts-extended")[-2:] != ["31", "1"]:
+              raise SystemExit(f"{dtb}: NVT interrupt must be GPIO31 rising-edge")
+          if prop(touch, "reset-gpios")[-2:] != ["32", "1"]:
+              raise SystemExit(f"{dtb}: NVT reset must be GPIO32 active-low")
+          if prop(touch, "touchscreen-size-x")[0] != "1080" or prop(touch, "touchscreen-size-y")[0] != "2246":
+              raise SystemExit(f"{dtb}: NVT dimensions mismatch")
+          print(f"PASS: {dtb}: board identity, panel rails/reset, NVT I2C/IRQ/reset/supplies")
           PY
             cp "$f" "out/synthink-bundle/dtbs/beryllium-$v-tianma.dtb"
           done
