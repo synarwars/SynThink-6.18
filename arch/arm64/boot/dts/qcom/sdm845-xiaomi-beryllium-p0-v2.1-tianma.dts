@@ -15,6 +15,10 @@
 	qcom,msm-id = <321 0x20001>;
 };
 
+&gcc {
+	compatible = "qcom,gcc-sdm845-v2.1", "qcom,gcc-sdm845";
+};
+
 &display_panel {
 	compatible = "tianma,fhd-video", "novatek,nt36672a";
 	status = "okay";
