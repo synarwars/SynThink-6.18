@@ -76,7 +76,7 @@ jobs:
                   path = (node.rstrip("/") + "/" + child) or "/"
                   prop = subprocess.run(["fdtget", "-t", "s", dtb, path, "compatible"],
                                         text=True, capture_output=True)
-                  if prop.returncode == 0 and "novatek,nt36672a-ts" in prop.stdout.split():
+                  if prop.returncode == 0 and "novatek,NVT-ts_mi845" in prop.stdout.split():
                       return path
                   found = walk(path)
                   if found:
@@ -85,12 +85,18 @@ jobs:
           node = walk()
           if not node:
               raise SystemExit("missing Novatek NT36672A touchscreen node")
-          for prop, expected_value in (("reg", "1"), ("touchscreen-size-x", "1080"),
-                                       ("touchscreen-size-y", "2246")):
-              value = subprocess.check_output(["fdtget", "-t", "u", dtb, node, prop],
+          for prop, expected_value in (("reg", "62"),):
+              value = subprocess.check_output(["fdtget", "-t", "x", dtb, node, prop],
                                                text=True).strip()
               if value != expected_value:
-                  raise SystemExit(f"{node}: {prop}={value}, expected {expected_value}")
+                  raise SystemExit(f"{node}: {prop}=0x{value}, expected 0x{expected_value}")
+          for prop in ("vddio-supply", "lab-supply", "ibb-supply",
+                       "novatek,vddio-reg-name", "novatek,lab-reg-name", "novatek,ibb-reg-name",
+                       "novatek,reset-gpio", "novatek,irq-gpio", "pinctrl-names",
+                       "pinctrl-0", "pinctrl-1", "novatek,config-array-size"):
+              result = subprocess.run(["fdtget", "-p", dtb, node], text=True, capture_output=True)
+              if result.returncode or prop not in result.stdout.split():
+                  raise SystemExit(f"{node}: missing NT36xxx property {prop}")
           print(f"PASS touchscreen node {node}")
           PY
             echo "PASS ${targets[$i]} board-id=$actual_board msm-id=$actual_msm"
