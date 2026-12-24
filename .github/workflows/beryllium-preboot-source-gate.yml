@@ -10,6 +10,9 @@ on:
       - "arch/arm64/configs/synthink_beryllium*.config"
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*"
       - "drivers/input/touchscreen/novatek-nvt-ts.c"
+      - "drivers/input/touchscreen/nt36xxx_beryllium/**"
+      - "drivers/input/touchscreen/Kconfig"
+      - "drivers/input/touchscreen/Makefile"
       - "drivers/gpu/drm/msm/**"
       - "drivers/clk/qcom/gcc-sdm845.c"
       - "drivers/iommu/arm/arm-smmu/**"
@@ -50,6 +53,7 @@ jobs:
           test -s .github/workflows/beryllium-runtime-boot-to-home.yml
           test -s scripts/synthink/verify_runtime_acceptance.py
           python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
+          python3 scripts/synthink/check_beryllium_nt36xxx_port.py
           python3 scripts/synthink/check_beryllium_panel_port.py
           python3 scripts/synthink/check_beryllium_board_revisions.py
           sh -n scripts/synthink/select_beryllium_dtb.sh
@@ -72,7 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/synthink/check_bakasu_faccessat_hooks.py
-          python3 scripts/synthink/check_novatek_touch_sequence.py
+          python3 scripts/synthink/check_beryllium_nt36xxx_port.py
           sh -n scripts/synthink/collect_runtime_evidence.sh
           sh -n scripts/synthink/collect_boot_chain_images.sh
           sh -n scripts/synthink/collect_recovery_failure_evidence.sh
