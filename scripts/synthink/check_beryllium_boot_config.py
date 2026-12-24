@@ -57,6 +57,9 @@ REQUIRED_BUILTIN = {
     "CONFIG_SECURITY_SELINUX": "Android SELinux",
     "CONFIG_DRM": "display framework",
     "CONFIG_DRM_MSM": "MSM DPU/DSI display",
+    "CONFIG_DRM_MSM_DPU": "SDM845 DPU display controller",
+    "CONFIG_DRM_MSM_DSI": "SDM845 MIPI-DSI host",
+    "CONFIG_DRM_MSM_DSI_10NM_PHY": "SDM845 10nm DSI PHY",
     "CONFIG_NVMEM_QCOM_QFPROM": "Adreno 630 speed-bin fuse access",
     "CONFIG_QCOM_KGSL": "built-in Qualcomm Adreno 630 KGSL driver",
     "CONFIG_QCOM_KGSL_UPSTREAM": "KGSL upstream-kernel compatibility layer",
@@ -64,6 +67,7 @@ REQUIRED_BUILTIN = {
     "CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM": "Beryllium NT36672A vendor-protocol touchscreen at hardware I2C 0x62",
     "CONFIG_FW_LOADER": "Novatek firmware loader",
     "CONFIG_DRM_PANEL_NOVATEK_NT36672A": "Tianma NT36672A panel driver",
+    "CONFIG_DRM_PANEL_EBBG_FT8719": "EBBG FT8719 panel driver",
     "CONFIG_ANDROID_BINDER_DEVICES": "binder,hwbinder,vndbinder",
 }
 
