@@ -991,3 +991,8 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [ ] Rebuild after commit `4b796907bd1ccaab61de3f2c7bbe52f5ca37faba`; confirm NT36xxx compiles and then verify all five DTBs, KGSL link, and artifact audit. No pass is claimed yet.
 - [ ] The two latest dependent DTB identity and bundle-acceptance workflows were skipped because their source build did not produce a successful artifact; this is expected dependency gating, not a successful audit.
 - [ ] Flashable boot image, stock ramdisk/AVB preservation, physical bootanimation and HOME are still unverified. Keep device-test/release gate closed.
+
+
+- [x] Follow-up preboot source readiness #193 / run `51541618838` passed after the NT36xxx GPIO API patch. All source regression tests, production-vs-experiment KGSL boundary checks, BakaSU hook checks, touch-sequence checks and evidence-collector syntax checks passed.
+- [ ] Integrated kernel/five-DTB rebuild #227 / run `51541618756` is still running at this update; do not claim compile, DTB or bundle acceptance until it completes.
+- [ ] Dual known-good SynThink 5.4 parity #71 / run `51541618734` is still running; compare both 5.4 lineages, not only 5.10 or one 5.4 tree.
