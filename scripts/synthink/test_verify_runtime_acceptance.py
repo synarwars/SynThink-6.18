@@ -21,6 +21,7 @@ def fixture():
         "activity.txt": "mResumedActivity: ActivityRecord{abc u0 com.example.home/.HomeActivity t1}\n",
         "home-resolver.txt": "com.example.home/.HomeActivity\n",
         "surfaceflinger.txt": "Display 0: name=Built-in Screen, state=ON\n",
+        "display-stack.txt": "hwcomposer.sdm845.so gralloc.sdm845.so /dev/dri/card0\n",
         "logcat.txt": "I BootAnimation: boot animation finished\n",
         "dmesg.txt": "[ 1.0] Linux version 6.18.70\n",
         "input-devices.txt": "NVTCapacitiveTouchScreen\n  ABS_MT_POSITION_X\n",
@@ -77,6 +78,18 @@ class RuntimeAcceptanceTests(unittest.TestCase):
         data = fixture()
         data["logcat.txt"] = "I BootAnimation: start animation\\n"
         with self.assertRaisesRegex(MODULE.RuntimeEvidenceError, "does not prove BootAnimation completed"):
+            MODULE.verify_runtime_evidence(data)
+
+    def test_rejects_missing_vendor_display_hal(self):
+        data = fixture()
+        data["display-stack.txt"] = "gralloc.sdm845.so only\\n"
+        with self.assertRaisesRegex(MODULE.RuntimeEvidenceError, "display HAL/composer"):
+            MODULE.verify_runtime_evidence(data)
+
+    def test_rejects_missing_vendor_gralloc(self):
+        data = fixture()
+        data["display-stack.txt"] = "hwcomposer.sdm845.so only\\n"
+        with self.assertRaisesRegex(MODULE.RuntimeEvidenceError, "display allocator/gralloc"):
             MODULE.verify_runtime_evidence(data)
 
     def test_rejects_display_not_active(self):
