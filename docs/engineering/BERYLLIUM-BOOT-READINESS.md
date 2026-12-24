@@ -920,3 +920,17 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [ ] Build #175 / run `51533118383`, preboot gate #142 / run `51533118296`, and dual 5.4 cross-reference #39 / run `51533118412` are queued. Their results are pending.
 - [ ] Firmware availability in the actual Arrow vendor filesystem, NVT chip identification, touch IRQ/input events, and Android runtime remain unverified until device evidence is collected.
 - [ ] Panel pixel clock still requires reconciliation with the ROM live diagnostic (reported `147160`) before display acceptance. No physical boot-to-animation/HOME claim is made.
+
+
+## 2026-12-24 — Corrected the Beryllium touchscreen port using both proven 5.4 trees
+
+- [x] Confirmed from SynThinkV1-5.4 and SynThink-5.4 source that the Beryllium NT36672A controller is registered at hardware I2C address `0x62`; the firmware/bootloader transport uses a separate I2C address `0x01`.
+- [x] The 6.18 DTS now uses the actual downstream-compatible binding `novatek,NVT-ts_mi845` at `novatek@62`, with GPIO31 IRQ, GPIO32 reset, VDDIO/LAB/IBB supplies, active/suspend pinctrl and both hardware-profile firmware names.
+- [x] The 6.18 production config selects `CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y` and explicitly disables the generic `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS` driver. The dedicated `drivers/input/touchscreen/nt36xxx_beryllium/` port implements the downstream NT36xxx page-selection, chip-trim detection, event-buffer, gesture and PM paths.
+- [x] Updated the build config gate, source gate, and compiled-DTB audit to validate the real `0x62` node and separate `0x01` firmware/bootloader address, rather than the old generic NT11205 binding.
+- [x] Disabled automatic firmware flashing (`BOOT_UPDATE_FIRMWARE=0`) because no matching, checksum-verified Beryllium firmware blob is pinned in the source tree. The existing controller firmware is left untouched; firmware update must not be attempted with an unverified file.
+- [x] Restored the regulator reference-count behavior needed by gesture wake in the NT36xxx system suspend/resume callbacks: retain VDDIO/LAB/IBB while gesture wake is enabled, then release the extra references on resume. Regression checks now cover this ordering.
+- [ ] The preboot gate run `51532836611` failed on an obsolete test expectation for the GPIO helper signature; the helper/test were reconciled and the test now checks gesture-mode PM and the disabled firmware-update guard. A new preboot run is pending.
+- [ ] Integrated Linux 6.18 kernel + five-DTB build and the two-tree SynThink 5.4 parity workflow are pending on the latest source commit.
+- [ ] Display blank/unblank integration for double-tap-to-wake is not yet proven by Linux 6.18 runtime evidence. The standard system-suspend gesture path is source-checked, but this is not equivalent to verifying Android screen-off DT2W.
+- [ ] Physical validation remains mandatory: POCO splash must progress to Android bootanimation, then `sys.boot_completed=1`, SurfaceFlinger running and the resolved HOME launcher. No physical 6.18 boot is claimed.
