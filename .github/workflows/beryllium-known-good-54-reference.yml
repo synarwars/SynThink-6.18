@@ -59,12 +59,17 @@ jobs:
             --target-root "$GITHUB_WORKSPACE" \
             --output out/known-good-54-reference/source-comparison.json
 
-      - name: Enforce exact Tianma command, timing, touch and SMMU parity
+      - name: Enforce exact Tianma command, timing, touch and SMMU parity against BOTH 5.4 trees
         run: |
           set -euo pipefail
+          S54_DTS="$(find "$RUNNER_TEMP/synthink54" -type f -name beryllium-p0.dtsi -print -quit)"
+          test -n "$S54_DTS"
+          S54_ROOT="${S54_DTS%/arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi}"
+          test -f "$S54_ROOT/Makefile"
           python3 -m py_compile scripts/synthink/check_beryllium_known_good_parity.py
           python3 scripts/synthink/check_beryllium_known_good_parity.py \
             --v1-root reference/SynThinkV1-5.4 \
+            --s54-root "$S54_ROOT" \
             --kernel-root .
 
       - name: Upload cross-reference report
