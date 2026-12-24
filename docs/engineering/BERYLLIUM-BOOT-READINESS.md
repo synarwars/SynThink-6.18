@@ -622,3 +622,46 @@ Pinned reference roots:
 - [x] Compiled-DTB gate validates the panel and touch node properties, not just their compatible strings.
 - [x] The single-bundle workflow remains the only automatic full kernel/DTB build path; the separate LLVM workflow is manual-only to avoid duplicate automatic toolchain builds.
 - [ ] Current source revision `9950381592cf6184e1f4d46657df56d5308591ab`, bundle run #71 / `51523447021`: pending. Earlier #70 was superseded by the added panel-command gate; no successful bundle artifact has been confirmed yet.
+
+
+## 2026-12-24 — Continue boot-path port, not just five DTB files
+
+### Verified results from the previous baseline
+
+- [x] Kernel + five board DTB build #71 / run `51523447021` completed SUCCESS on source commit `9950381592cf6184e1f4d46657df56d5308591ab`.
+- [x] Independent one-ZIP audit #117 / run `51526783762` completed SUCCESS. It verified the kernel ARM64 header, five exact board tuples, panel/touch compatibles and SHA256 inventory. This is artifact integrity only.
+- [x] The obsolete two-file stock identity audit #100 / run `51523716408` was diagnosed: it searched for old `sdm845-xiaomi-beryllium-ebbg.dtb` and `...tianma.dtb` files that no longer exist in the five-board bundle. It is replaced with a five-variant audit triggered by the actual bundle build.
+- [x] Confirmed the reference SynThink-5.10 AnyKernel selector model: the recovery reads live `qcom,board-id` and `qcom,msm-id`, selects exactly one DTB, then creates `Image.gz-dtb` by concatenating `Image.gz` and that one raw FDT. It does not concatenate all five FDTs into one QCDT blob.
+- [x] Added `scripts/synthink/select_beryllium_dtb.sh`: fail-closed mapping for all five ArrowOS board tuples; output is one selected `Image.gz-dtb`; script never writes a partition.
+- [x] Added `scripts/synthink/test_select_beryllium_dtb.py`: tests all five mappings, exact Image.gz + single-DTB bytes, unknown board refusal, missing identity refusal and missing DTB refusal.
+- [x] Added selector to the single non-flashable ZIP and its SHA256 inventory. Independent artifact audit now requires the selector, validates its shell syntax and checks the nine-file bundle inventory.
+- [x] Corrected the NVT GPIO31 pinctrl state from `output-disable` to explicit `input-enable` for active and sleep, matching the vendor Beryllium P0 pinctrl definition. GPIO32 reset remains 16 mA/high active and 2 mA/low sleep.
+- [x] Ported explicit GCC compatible matching for the two SDM845 silicon revisions into Linux 6.18 `drivers/clk/qcom/gcc-sdm845.c`: `qcom,gcc-sdm845-v2` and `qcom,gcc-sdm845-v2.1` both map to the mainline GCC descriptor. Each of the five board DTS roots now carries its correct SoC revision compatible plus the generic fallback.
+- [x] Added `scripts/synthink/check_beryllium_board_revisions.py` and compiled-DTB checks for the correct v2/v2.1 GCC binding. It also checks the QUPv3 frequency steps against the downstream v2 table and confirms the mainline PDC range table matches the vendor v2 map.
+- [ ] Do not copy the old downstream GCC `rate_max[]` fixup into Linux 6.18: mainline `struct clk_init_data` no longer exposes that field. The frequency table itself matches; any runtime voltage/clock-rate differences still need on-device measurements and logs.
+- [ ] P0 v2 vendor `qcom,enable-ahb-bus-workaround` and `qcom,no-asid-retention` properties are not consumed by the current Linux 6.18 SPMI/Arm-SMMU drivers. They were not copied as inert properties. Their actual runtime relevance must be established before attempting a driver backport.
+- [ ] Vendor camera, fingerprint, battery/charger, haptics, and audio overlays are not yet fully ported. They are not represented as complete merely because the common mainline DTS compiles.
+- [ ] New integrated bundle build #88 / run `51527991717` is pending after selector and SoC-revision GCC integration. Earlier attempts #84–#87 were invalid workflow runs caused by a malformed YAML tail while editing the ZIP inventory block; they are not build failures of the kernel source.
+- [ ] The corrected five-board identity workflow must run after #88 succeeds; it checks each compiled FDT against the pinned vendor tuple for P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1.
+- [ ] Stock `boot.img` and `vbmeta.img` bytes are not present in this repository checkout; the manifest contains recorded metadata and hashes only. Actual byte-preserving boot-image repack and AVB signature/descriptor verification remain blocked on those image bytes.
+- [ ] Physical boot still unverified. The CI cannot prove the phone leaves the POCO logo, completes Android bootanimation, or reaches launcher/HOME. Do not flash this non-flashable artifact or claim boot success.
+
+### Current selector contract
+
+| Recovery identity | Selected board DTB |
+|---|---|
+| board 60 / MSM revision 0x20000 | P0 v2 |
+| board 60 / MSM revision 0x20001 | P0 v2.1 |
+| board 61 / MSM revision 0x20001 | P1 v2.1 |
+| board 62 / MSM revision 0x20001 | P2 v2.1 |
+| board 69 / MSM revision 0x20001 | MP v2.1 |
+
+The installer model must select one matching FDT at recovery time. The archive holds all five candidate DTBs; the kernel payload handed to the boot image is `Image.gz` plus only the selected FDT. Unknown tuples must abort instead of guessing.
+
+### Boot-to-HOME gates still required
+
+1. Build and pass all five board identity audits from the same successful bundle run.
+2. Compare compiled FDT resources against stock Beryllium reference FDTs beyond root IDs: UFS/ICE, PMIC rails, PDC/TLMM, DSI/PHY, WLED, touch, reserved memory and boot-critical firmware references.
+3. Repack only after obtaining and parsing the actual Arrow boot image: preserve header v1, 4096-byte page, original ramdisk bytes, command line, kernel load addresses and AVB/vbmeta relationship; append exactly one recovery-selected raw FDT to the gzip kernel payload.
+4. Keep KGSL disabled in production until firmware/GMU/ZAP, IOMMU, vendor ioctl/sysfs ABI and Android GPU HAL ownership are proven.
+5. Run a controlled device test with a recoverable 4.9 rollback image. Capture pstore/last_kmsg and runtime evidence. Acceptance requires completed bootanimation, a resolved foreground HOME activity, working panel/backlight and working touch—not POCO splash alone.
