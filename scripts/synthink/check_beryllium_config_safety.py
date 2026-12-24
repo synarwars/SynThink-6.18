@@ -57,6 +57,14 @@ def verify(production: Path, experiment: Path) -> dict:
         raise ValueError("Chimera-style installer must not dynamically select DTBs or stage a separate Image.gz")
     if '[ -s "$AKHOME/Image.gz-dtb" ]' not in installer:
         raise ValueError("installer must require the single root Image.gz-dtb payload")
+    for setting in (
+        "BLOCK=/dev/block/bootdevice/by-name/boot;",
+        "IS_SLOT_DEVICE=0;",
+        "RAMDISK_COMPRESSION=auto;",
+        "PATCH_VBMETA_FLAG=auto;",
+    ):
+        if setting not in installer:
+            raise ValueError(f"installer must explicitly set pinned AnyKernel3 variable: {setting}")
     if "dump_boot;" not in installer or "write_boot;" not in installer:
         raise ValueError("installer must use the Chimera AnyKernel dump_boot/write_boot flow")
     if "boot-before-SynThink-6.18.70-" not in installer:
