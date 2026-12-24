@@ -70,9 +70,12 @@ jobs:
           grep -qx 'CONFIG_DRM_MSM=y' arch/arm64/configs/synthink_beryllium.config
           grep -qx 'CONFIG_KSU=y' arch/arm64/configs/synthink_beryllium.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' arch/arm64/configs/synthink_beryllium.config
-          ! grep -qx 'CONFIG_QCOM_KGSL=y' arch/arm64/configs/synthink_beryllium.config
+          grep -qx 'CONFIG_QCOM_KGSL=y' arch/arm64/configs/synthink_beryllium.config
+          grep -qx 'CONFIG_QCOM_KGSL_UPSTREAM=y' arch/arm64/configs/synthink_beryllium.config
+          grep -qx 'CONFIG_NVMEM_QCOM_QFPROM=y' arch/arm64/configs/synthink_beryllium.config
+          grep -q 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' scripts/synthink/anykernel.sh
           grep -q 'EXPERIMENT ONLY.*never flash' arch/arm64/configs/synthink_beryllium_kgsl_experiment.config
-          echo "PASS: production KGSL stays disabled; experimental KGSL stays isolated."
+          echo "PASS: production KGSL is built-in and installer enforces single GPU ownership; experiment reference remains isolated."
 
       - name: Validate BakaSU hooks, touchscreen sequencing and collectors
         shell: bash
@@ -104,7 +107,7 @@ jobs:
               "source_preflight": "PASS",
               "production_gpu_policy": {
                   "drm_msm": "enabled" if "CONFIG_DRM_MSM=y" in production else "missing",
-                  "kgsl": "disabled pending firmware, vendor ABI and single-owner validation",
+                  "kgsl": "built-in Qualcomm upstream KGSL; installer appends msm.skip_gpu=1 so DRM MSM skips Adreno",
               },
               "candidate_boot_image_present": candidate.is_file(),
               "runtime_evidence_present": evidence.is_dir(),
@@ -112,12 +115,12 @@ jobs:
               "home_verified": False,
               "flash_approval": False,
               "blockers": [
-                  "Production config does not yet provide the downstream KGSL device/ioctl/sysfs contract required by the Android vendor GPU stack.",
+                  "KGSL GMU/SQE/ZAP firmware presence, /dev/kgsl-3d0 probe, vendor ioctl/sysfs ABI and Android GPU HAL remain unverified on the device.",
                   "A real Arrow boot.img candidate has not passed byte-preservation checks against the stock ramdisk/header/cmdline/DTB.",
                   "AVB trusted-key/signature and rollback verification against the actual vbmeta.img is pending.",
                   "No captured device session proves POCO splash -> completed Android bootanimation -> foreground HOME with display and touch active.",
               ],
-              "interpretation": "A successful source preflight is not a kernel build, Android boot test, flashable package, or boot-to-HOME acceptance.",
+              "interpretation": "A successful source preflight is not a completed kernel build, device boot test, or boot-to-HOME acceptance; the recovery ZIP remains a test artifact.",
           }
           Path("out/preboot-readiness/report.json").write_text(json.dumps(report, indent=2) + "\n")
           print(json.dumps(report, indent=2))
