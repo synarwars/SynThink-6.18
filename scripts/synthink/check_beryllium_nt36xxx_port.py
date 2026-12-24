@@ -51,7 +51,8 @@ def main() -> int:
             "vendor-compatible Beryllium OF match missing")
     require("config TOUCHSCREEN_NT36XXX_BERYLLIUM" in kconfig,
             "Beryllium NT36xxx Kconfig symbol missing")
-    require(re.search(r"obj-\\$\\(CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM\\)\\s*\\+=\\s*nt36xxx_beryllium/", parent_makefile) is not None,
+    require("obj-$(CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM)" in parent_makefile and
+            "nt36xxx_beryllium/" in parent_makefile,
             "touchscreen parent Makefile does not include Beryllium NT36xxx directory")
     require("nt36xxx_beryllium-y := nt36xxx.o nt36xxx_fw_update.o" in sub_makefile,
             "Beryllium NT36xxx composite object is incomplete")
