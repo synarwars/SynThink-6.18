@@ -13,6 +13,11 @@ on:
         required: false
         default: "device-evidence/vbmeta-stock.img"
         type: string
+      dtbo_image:
+        description: "Optional repository-relative stock Beryllium DTBO partition dump"
+        required: false
+        default: "device-evidence/dtbo-stock.img"
+        type: string
       candidate_boot_image:
         description: "Optional candidate boot.img to validate for exactly one msm.skip_gpu=1"
         required: false
@@ -36,6 +41,8 @@ on:
       - "scripts/synthink/inspect_avb_vbmeta.py"
       - "scripts/synthink/verify_boot_chain.py"
       - "scripts/synthink/test_*.py"
+      - "tools/inspect_android_dtbo.py"
+      - "tools/test_inspect_android_dtbo.py"
       - "device-evidence/**"
 
 permissions:
@@ -61,13 +68,16 @@ jobs:
         run: python3 scripts/synthink/prepare_kgsl_in_tree.py
 
       - name: Run all source and image-inspector regression tests
-        run: python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
+        run: |
+          python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
+          python3 tools/test_inspect_android_dtbo.py -v
 
       - name: Inspect available stock boot.img and vbmeta.img (no separate DTBO input)
         shell: bash
         env:
           BOOT_IMAGE: ${{ inputs.boot_image || 'device-evidence/boot-stock.img' }}
           VBMETA_IMAGE: ${{ inputs.vbmeta_image || 'device-evidence/vbmeta-stock.img' }}
+          DTBO_IMAGE: ${{ inputs.dtbo_image || 'device-evidence/dtbo-stock.img' }}
         run: |
           set -euo pipefail
           mkdir -p out/boot-chain-audit
@@ -78,7 +88,8 @@ jobs:
           report = {
               "device": "POCO F1 / beryllium",
               "rom_reference": "Arrow-v13.1-beryllium-EXTENDED",
-              "required_stock_images": ["boot.img", "vbmeta.img"],
+              "required_stock_images": ["boot-stock.img", "vbmeta-stock.img"],
+              "dtbo_image": "optional evidence; parsed when present",
               "separate_dtbo_image_required": False,
               "status": {},
           }
@@ -132,6 +143,12 @@ jobs:
               | tee out/boot-chain-audit/vbmeta-structure.json
           else
             echo "INFO: vbmeta.img is not in this checkout; AVB structural gate remains BLOCKED."
+          fi
+          if [[ -f "$DTBO_IMAGE" ]]; then
+            python3 tools/inspect_android_dtbo.py "$DTBO_IMAGE" \
+              --output out/boot-chain-audit/dtbo-structure.json
+          else
+            echo "INFO: dtbo image is not in this checkout; DTBO structural gate remains BLOCKED."
           fi
 
       - name: Validate candidate boot arguments when a candidate exists
