@@ -880,3 +880,29 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [ ] Canonical combined 5.4 reference workflow `Beryllium known-good SynThink 5.4 cross-reference` run #25 / `51532328842` is pending. It downloads the 248 MiB SynThink-5.4 archive, verifies the SHA-256, compares both references and runs the strict parity gate.
 - [ ] Preboot source gate #118 / `51532320120` is still running. The integrated kernel/five-DTB build #150 / `51532320084` is queued; no compile or bundle acceptance is claimed yet.
 - [ ] Earlier recovery build runs #129–#131 were triggered while the workflow YAML tail was malformed and produced no jobs; the main-branch workflow was subsequently repaired. Treat those as workflow-definition failures, not kernel compile results.
+
+
+## 2026-12-24 — Cross-reference both booted SynThink 5.4 projects and correct NVT hardware port
+
+### Pinned 5.4 references
+- [x] SynThinkV1-5.4: `synarwars/SynThinkV1-5.4`, source pin `e285e4b589401c5d6ca399184e12fa0a0d83b6d0`; Actions build #92 / run `50889024901` completed successfully with both NVT and FTS jobs. The user identifies this project as a proven-boot Beryllium reference.
+- [x] SynThink-5.4: `synarwars/SynThink-5.4`, `fix/hydra-stock-display-baseline` commit `a6cdae720afc06b73eb724049a653ca2c9c764ca`; Actions build #250 / run `49882401803` completed successfully for NVT/FTS and stock596/oc710 packaging. Its source archive is pinned by SHA256 `38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9`.
+- [x] Canonical workflow `.github/workflows/beryllium-known-good-54-reference.yml` now compares both 5.4 source trees and pins SynThinkV1 to the successful NVT/FTS source revision above. It checks the complete Tianma command payloads, mode porches, touchscreen protocol/bus address, GPIO, regulator and SMMU behavior.
+- [x] Removed the duplicate reference-audit workflow; the canonical workflow is the single source of truth.
+
+### Hardware correction applied to Linux 6.18
+- [x] Confirmed from both 5.4 source trees that the Beryllium NT36672A controller is on I2C hardware address `0x62`; `0x01` is a separate Novatek firmware/bootloader protocol address, not the DTS client address.
+- [x] Replaced all five 6.18 generic `touchscreen@62` bindings with the vendor `novatek@62` binding, compatible `novatek,NVT-ts_mi845`, hardware address `0x62`, GPIO31 IRQ, GPIO32 reset, VDDIO/LAB/IBB supplies, active/suspend pinctrl and hardware-revision firmware names.
+- [x] Imported the SynThinkV1 NT36xxx Beryllium driver source/header/firmware-update logic into `drivers/input/touchscreen/nt36xxx_beryllium/`; adapted its I2C probe/remove signatures and replaced the downstream DRM blank notifier with Linux 6.18 device-PM callbacks.
+- [x] Added the dedicated `CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM` Kconfig/Kbuild entry. The generic upstream NT11205 driver is disabled for this device.
+- [x] Fixed the previous kernel compile error by defining `ARM_SMMU_CB_S1_TLBIALL = 0x618`, the SDM845 context-bank register used by the P0 v2 ASID-retention workaround.
+- [x] Updated the boot-config, panel-port and NVT sequence gates to require the actual Beryllium vendor driver and hardware address, rather than accepting a generic Novatek compatible string.
+
+### CI / remaining blockers
+- [ ] New integrated five-DTB build #170 / run `51532821171` is pending. It must compile the imported NT36xxx driver, kernel and all five board DTBs before any artifact audit can run.
+- [ ] Cross-reference audit #35 / run `51532821212` is pending; it must pass exact panel command payload comparison against both 5.4 projects and the new NVT binding checks.
+- [ ] Firmware payload availability is not yet proven. The driver requests the Beryllium NT36672 firmware through `request_firmware`; verify the Arrow ROM provides the matching `novatek_nt36672_e10*.fw` files before claiming touch probe success.
+- [ ] The DRM panel mode currently encodes a 161331 clock while the known ROM diagnostic reported 147160. Resolution and porch values match the 5.4 references; pixel-clock reconciliation remains open.
+- [ ] The 5.4 DRM blank notifier was not copied into Linux 6.18. The imported driver uses system suspend/resume PM callbacks; screen-off gesture/wake behavior needs runtime validation.
+- [ ] No current CI job can prove physical bootanimation or HOME. Final acceptance still requires on-device evidence of `sys.boot_completed=1`, completed bootanimation and the resumed launcher HOME activity.
+- [ ] No flashable recovery ZIP is authorized until the stock boot/DTBO/vbmeta chain and the actual boot image packaging have been reconciled.
