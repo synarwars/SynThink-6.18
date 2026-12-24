@@ -12,6 +12,15 @@
 	qcom,msm-id = <321 131072>;
 };
 
+&gcc {
+	compatible = "qcom,gcc-sdm845-v2", "qcom,gcc-sdm845";
+};
+
+&apps_smmu {
+	/* SDM845 v2 P0 loses ASID state across retention. */
+	qcom,no-asid-retention;
+};
+
 &display_panel {
 	compatible = "ebbg,ft8719";
 	status = "okay";
