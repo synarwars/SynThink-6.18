@@ -765,3 +765,31 @@ The installer model must select one matching FDT at recovery time. The archive h
 - Legacy 5.4 DSI command properties are represented in the 6.18 DRM panel driver rather than copied as downstream DT properties.
 - [ ] Resolve active mode clock discrepancy against the actual Arrow 13.1 stock DTB: runtime reports 147160 while source mode is 161331 kHz. Do not silently rewrite the timing based only on the runtime string.
 - [ ] No captured Linux 6.18 device session yet proves POCO splash -> completed Android bootanimation -> launcher HOME. CI success is not physical boot success.
+
+
+## 2026-12-24 — Added the two proven 5.4 references (not 5.10-only)
+
+### Reference sources pinned for comparison
+
+- [x] **SynThinkV1-5.4**: repository `synarwars/SynThinkV1-5.4`, reference commit `6730a4b90cacd2f48ca1a10ec56b0d754b4f6404`. Its `SYNTHINK_STATUS.md` identifies this import baseline as the owner-reported known-booting baseline. The later CI #11 build at `160f54fb...` is explicitly not physical-boot proof; the status file records that the later OC805 candidate reached POCO logo then black screen.
+- [x] **SynThink-5.4**: repository `synarwars/SynThink-5.4`, source release `source-5.4.302`, archive SHA-256 `38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9`. The audit records an earlier owner-confirmed 5.4 boot on the Linux 4.9 ROM, but does not identify the exact successful artifact/build. Later CI #237 compile/package passed but the user rejected that runtime candidate.
+- [x] **SynThink-5.10** remains a supplemental reference only; it is no longer the sole comparison baseline.
+
+### Concrete 5.4 boot-path findings to carry into 6.18
+
+- [x] SynThink-5.4 builds `Image.gz-dtb` by appending the five Beryllium DTBs to the compressed kernel image and verifies that all five compiled FDT hashes are present in that image. Its AnyKernel3 package uses `KERNEL=Image.gz-dtb`, `split_boot`, and `flash_boot` so the existing boot ramdisk is preserved. This is a stronger boot-path reference than a ZIP containing only a standalone `Image.gz` plus loose DTBs.
+- [x] SynThink-5.4 keeps NVT and FTS as isolated panel/controller variants; its audit explicitly says the known-good NVT path remains default and FTS is an explicit alternate. Do not enable both controllers against one physical panel.
+- [x] SynThinkV1-5.4 Beryllium DTS uses the Tianma NT36672A panel, NVT address `0x62`, IRQ GPIO31, reset GPIO32, and IOVCC/LAB/IBB supplies. It also declares FTS as a separate controller node. Those are reference facts to reconcile with the exact board/ROM contract, not instructions to copy the old downstream DTS wholesale.
+- [x] SynThinkV1-5.4's display overlay explicitly declares four DSI clocks: `BYTECLK_MUX_0_CLK`, `PCLK_MUX_0_CLK`, `BYTECLK_SRC_0_CLK`, and `PCLK_SRC_0_CLK`. Its status report says this four-clock overlay was added after the previous SynThinkV1 package showed POCO logo then black screen. It is a source-level correction, not evidence that the later package booted.
+- [x] SynThinkV1-5.4's panel power table specifies 1.8 V VDDIO and 5.5 V LAB/IBB, with separate load and post-on/pre-off delays. The 6.18 panel driver uses regulator bulk-enable and its own reset/init sequence; the electrical and timing equivalence must be checked, not inferred from matching supply names.
+- [ ] The current 6.18 panel clock remains `161331 kHz` with 1080x2246 and 40/44/20 horizontal plus 15/8/2 vertical porches. The previously captured ROM mode reports `147160 kHz`. Resolve this mismatch against the exact stock DTB/DTBO before calling the display port matched.
+- [ ] Current 6.18 touch node uses `reg = <0x01>`, while the SynThinkV1-5.4 downstream DTS uses `novatek@62` / `reg = <0x62>`. The address difference must be reconciled with the actual ROM's I2C enumeration and the upstream NT36672A touch driver's expected protocol before changing it.
+- [ ] The current 6.18 selector/artifact must be checked against the 5.4 appended-`Image.gz-dtb` packaging contract. Current five-DTB ZIP remains non-flashable; no repack/flash approval is implied.
+
+### New CI
+
+- [x] Added `.github/workflows/beryllium-proven-kernel-reference-audit.yml` on `main`. It fetches the pinned SynThinkV1-5.4 commit, downloads and SHA-256 verifies the SynThink-5.4.302 source release, then compares their board DTS, pinctrl, Tianma panel, display overlay, NVT/FTS drivers and defconfig against the current 6.18 source.
+- [x] Added `scripts/synthink/compare_proven_boot_references.py` to emit machine-readable source hashes, semantic excerpts and bounded cross-generation diffs. It labels missing paths and unresolved differences as review items; it does not transplant downstream code.
+- [ ] The new reference-audit CI run and artifact are pending. Its result must be reviewed before deciding which 5.4 boot-path changes are safe to port.
+- [ ] The exact previously booted SynThink-5.4 artifact/commit and device-side boot evidence are still needed to turn the user's historical boot confirmation into a reproducible golden artifact.
+
