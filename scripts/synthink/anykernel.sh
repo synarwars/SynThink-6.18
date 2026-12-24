@@ -10,12 +10,15 @@ do.systemless=0
 do.cleanup=1
 do.cleanuponabort=0
 device.name1=beryllium
+device.name2=Pocophone F1
+device.name3=POCO F1
 '; }
 
-BLOCK=/dev/block/bootdevice/by-name/boot;
-IS_SLOT_DEVICE=0;
-RAMDISK_COMPRESSION=auto;
-PATCH_VBMETA_FLAG=0;
+block=/dev/block/bootdevice/by-name/boot;
+is_slot_device=0;
+ramdisk_compression=auto;
+patch_vbmeta_flag=0;
+BLOCK="$block";
 
 . tools/ak3-core.sh;
 
@@ -54,6 +57,9 @@ sh tools/select_beryllium_dtb.sh "$DT_ROOT" "$AKHOME" "$AKHOME/Image.gz-dtb" || 
 
 ui_print "Unpacking existing boot image; retaining its ramdisk and boot metadata...";
 dump_boot;
+ui_print "Assigning Adreno 630 exclusively to KGSL; retaining DRM DPU/DSI...";
+patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1";
+grep -R -q "msm.skip_gpu=1" "$SPLITIMG" || abort "Could not persist msm.skip_gpu=1 in the boot command line; no kernel write attempted.";
 ui_print "Repacking boot image with SynThink kernel...";
 write_boot;
 ui_print "SynThink kernel written. Stock boot backup is on internal storage.";
