@@ -64,6 +64,16 @@ esac
             platform_device.mkdir()
             (platform_device / "driver").symlink_to(drivers)
 
+            vendor = root / "vendor"
+            hw = vendor / "lib64/hw"
+            hw.mkdir(parents=True)
+            (hw / "hwcomposer.sdm845.so").write_bytes(
+                b"\\x00/dev/dri/card0\\x00DRM_IOCTL_MSM_GEM_NEW\\x00/dev/kgsl-3d0\\x00"
+            )
+            firmware = vendor / "firmware"
+            firmware.mkdir(parents=True)
+            (firmware / "a630_zap.mdt").write_bytes(b"test")
+
             cmdline = root / "proc-cmdline"
             cmdline.write_text("console=ttyMSM0 msm.skip_gpu=1\n", encoding="utf-8")
 
@@ -76,6 +86,9 @@ esac
                 "KGSL_SYSFS_DEVICE": str(sysfs),
                 "DRM_CARD0": str(dev / "dri/card0"),
                 "PLATFORM_DEVICES": str(platform_devices),
+                "DEV_ROOT": str(dev),
+                "SYS_ROOT": str(root / "sys"),
+                "VENDOR_ROOT": str(vendor),
             })
             result = subprocess.run(
                 ["/bin/sh", str(SCRIPT), str(output)],
@@ -96,6 +109,10 @@ esac
                 ]),
             )
             self.assertIn("msm.skip_gpu=1", (output / "kernel-cmdline.txt").read_text())
+            display = (output / "display-stack.txt").read_text()
+            self.assertIn("hwcomposer.sdm845.so", display)
+            self.assertIn("DRM_IOCTL_MSM_GEM_NEW", display)
+            self.assertIn("a630_zap.mdt", display)
             self.assertEqual(
                 (output / "gpu.txt").read_text(),
                 "kgsl_device_node=present\n"
