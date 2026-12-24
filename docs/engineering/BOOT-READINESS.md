@@ -211,3 +211,11 @@ Working branch: `main` (no additional branches)
 - [ ] Build #261 / KGSL #16 corrected archive and vmlinux-symbol verification pending.
 - [ ] Five DTB validation and recovery ZIP artifact publication pending.
 - [ ] Device runtime probe and physical boot acceptance (POCO logo -> bootanimation -> HOME) remain pending. No runtime success is claimed.
+
+
+## Uploaded recovery/ROM reference inspection — 2026-12-24
+
+- [x] `Chimera-V4-OC844.zip` inspected directly: standard AnyKernel3 script targets `/dev/block/bootdevice/by-name/boot`, uses `dump_boot` then `write_boot`, `ramdisk_compression=auto`, and `patch_vbmeta_flag=auto`. It contains root `Image.gz-dtb`, `META-INF/com/google/android/update-binary`, and `tools/magiskboot`.
+- [x] `ArrowOS.zip` contains a boot image with Android boot header v1, page size 4096, and compressed ARM64 kernel reporting `4.9.337-Etude-Op.13-No.2-g7c7048d2`.
+- [x] The uploaded ArrowOS archive contains transfer-list metadata but no complete extracted vendor filesystem or vendor firmware payload. It therefore does not prove that a Linux 6.18 KGSL/Android vendor ABI will work on this ROM.
+- [ ] Treat the 6.18 recovery ZIP as a TEST artifact until vendor/firmware and Android GPU HAL compatibility are established. Do not claim it is safe for the supplied 4.9.337 base solely because the ZIP packages correctly.
