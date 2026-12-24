@@ -30,6 +30,16 @@ class BerylliumConfigSafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "production config must enable CONFIG_QCOM_KGSL=y"):
                 verify(path, EXPERIMENT)
 
+    def test_rejects_image_gz_shadowing_selected_dtb(self):
+        installer = SCRIPT.with_name("anykernel.sh")
+        original = installer.read_text()
+        try:
+            installer.write_text(original.replace('mv "$AKHOME/Image.gz" "$AKHOME/tools/Image.gz.kernel-source"', ""))
+            with self.assertRaisesRegex(ValueError, "move Image.gz out of AnyKernel search path"):
+                verify(PRODUCTION, EXPERIMENT)
+        finally:
+            installer.write_text(original)
+
     def test_rejects_missing_gpu_single_owner_cmdline(self):
         installer = SCRIPT.with_name("anykernel.sh")
         original = installer.read_text()
