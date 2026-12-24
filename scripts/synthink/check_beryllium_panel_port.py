@@ -29,6 +29,10 @@ def main() -> int:
         ".vtotal\t\t= 2246 + 15 + 2 + 8",
         '"tianma,fhd-video"',
         '"vddio"', '"vddpos"', '"vddneg"',
+        "{ .data = {0xFF, 0x22} }",
+        "{ .data = {0x11, 0x01} }",
+        "{ .data = {0x29, 0x0A} }",
+        "{ .data = {0xFF, 0x10} }",
     ))
     require("drivers/input/touchscreen/novatek-nvt-ts.c", (
         '.compatible = "novatek,nt36672a-ts"',
