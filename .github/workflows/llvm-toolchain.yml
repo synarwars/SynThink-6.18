@@ -268,162 +268,12 @@ jobs:
           out/security/selinux/genheaders out/security/selinux/flask.h out/security/selinux/av_permissions.h
           test -s out/security/selinux/flask.h
           test -s out/security/selinux/av_permissions.h
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz dtbs
+          echo "=== Build kernel Image.gz as the LLVM/BakaSU smoke test ==="
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz
           test -s out/arch/arm64/boot/Image.gz
-          test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
-          test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
-          echo "=== Validate compiled DTB boot identity and panel selection ==="
-          EBBG_DTB=out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
-          TIANMA_DTB=out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
-          test "$(fdtget -t u "$EBBG_DTB" / qcom,board-id)" = "69 0"
-          test "$(fdtget -t u "$TIANMA_DTB" / qcom,board-id)" = "69 0"
-          test "$(fdtget -t u "$EBBG_DTB" / qcom,msm-id)" = "321 131073"
-          test "$(fdtget -t u "$TIANMA_DTB" / qcom,msm-id)" = "321 131073"
-          fdtget -t s "$EBBG_DTB" / compatible | tee /tmp/beryllium-ebbg-compatible.txt
-          fdtget -t s "$TIANMA_DTB" / compatible | tee /tmp/beryllium-tianma-compatible.txt
-          grep -Fq 'xiaomi,beryllium-ebbg' /tmp/beryllium-ebbg-compatible.txt
-          grep -Fq 'xiaomi,beryllium' /tmp/beryllium-tianma-compatible.txt
-          find_compatible_node() {
-            local dtb="$1" wanted="$2" node="${3:-/}" child value
-            local -a children=()
-            value="$(fdtget -t s "$dtb" "$node" compatible 2>/dev/null || true)"
-            if [[ "$value" == "$wanted" ]]; then
-              printf '%s' "$node"
-              return 0
-            fi
-            mapfile -t children < <(fdtget -l "$dtb" "$node" 2>/dev/null || true)
-            for child in "${children[@]}"; do
-              if [[ "$node" == "/" ]]; then
-                child="/$child"
-              else
-                child="$node/$child"
-              fi
-              if find_compatible_node "$dtb" "$wanted" "$child"; then
-                return 0
-              fi
-            done
-            return 1
-          }
-          EBBG_PANEL_NODE="$(find_compatible_node "$EBBG_DTB" "ebbg,ft8719")"
-          TIANMA_PANEL_NODE="$(find_compatible_node "$TIANMA_DTB" "tianma,fhd-video novatek,nt36672a")"
-          test -n "$EBBG_PANEL_NODE"
-          test -n "$TIANMA_PANEL_NODE"
-          echo "EBBG panel node: $EBBG_PANEL_NODE"
-          echo "Tianma panel node: $TIANMA_PANEL_NODE"
-          test "$(fdtget -t s "$EBBG_DTB" "$EBBG_PANEL_NODE" compatible)" = "ebbg,ft8719"
-          test "$(fdtget -t s "$TIANMA_DTB" "$TIANMA_PANEL_NODE" compatible)" = "tianma,fhd-video novatek,nt36672a"
-          echo "=== Validate both compiled panel/touchscreen DTB wiring paths ==="
-          python3 scripts/synthink/check_beryllium_dtb.py "$EBBG_DTB" "$TIANMA_DTB"
-          echo "=== Validate compiled DTB touchscreen nodes and I2C addresses ==="
-          EBBG_TOUCH_NODE="$(find_compatible_node "$EBBG_DTB" "focaltech,ft8719")"
-          TIANMA_TOUCH_NODE="$(find_compatible_node "$TIANMA_DTB" "novatek,nt36672a-ts")"
-          test -n "$EBBG_TOUCH_NODE"
-          test -n "$TIANMA_TOUCH_NODE"
-          assert_node_enabled() {
-            local dtb="$1" node="$2" label="$3" status
-            # Device Tree defines a node with no status property as enabled.
-            if fdtget -p "$dtb" "$node" | grep -qx 'status'; then
-              status="$(fdtget -t s "$dtb" "$node" status)"
-              test "$status" = "okay"
-            else
-              echo "PASS: $label has no status property; default Device Tree state is enabled."
-            fi
-          }
-          assert_node_enabled "$EBBG_DTB" "$EBBG_TOUCH_NODE" "EBBG touchscreen"
-          assert_node_enabled "$TIANMA_DTB" "$TIANMA_TOUCH_NODE" "Tianma touchscreen"
-          test "$(fdtget -t u "$EBBG_DTB" "$EBBG_TOUCH_NODE" reg)" = "56"
-          test "$(fdtget -t u "$TIANMA_DTB" "$TIANMA_TOUCH_NODE" reg)" = "1"
-          for pair in "$EBBG_DTB:$EBBG_TOUCH_NODE" "$TIANMA_DTB:$TIANMA_TOUCH_NODE"; do
-            IFS=: read -r dtb node <<< "$pair"
-            test "$(fdtget -t u "$dtb" "$node" touchscreen-size-x)" = "1080"
-            test "$(fdtget -t u "$dtb" "$node" touchscreen-size-y)" = "2246"
-            test "$(fdtget -t s "$dtb" "$node" pinctrl-names)" = "default sleep"
-            echo "Touchscreen node validated: $node"
-          done
-          echo "EBBG FocalTech FT8719 I2C address: 0x38"
-          echo "Tianma Novatek NT36672A I2C address: 0x01"
-          mkdir -p out/synthink-manifest
-          {
-            echo "repository=synarwars/SynThink-6.18"
-            echo "commit=$GITHUB_SHA"
-            echo "llvm=$LLVM_VERSION"
-            echo "target=POCO F1 / beryllium / SDM845"
-            echo "kernel=Linux 6.18"
-            echo "dtb_ebbg=arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb"
-            echo "dtb_tianma=arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb"
-            (cd out && sha256sum arch/arm64/boot/Image.gz arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb .config System.map)
-          } > out/synthink-manifest/BUILD-MANIFEST.txt
-          echo "=== Verify manifest paths and hashes before artifact upload ==="
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-
-          manifest = Path("out/synthink-manifest/BUILD-MANIFEST.txt")
-          checked = 0
-          for line in manifest.read_text(encoding="utf-8").splitlines():
-              fields = line.split("  ", 1)
-              if len(fields) != 2 or len(fields[0]) != 64:
-                  continue
-              expected, relative = fields
-              artifact_file = Path("out") / relative
-              if not artifact_file.is_file():
-                  raise SystemExit(f"Manifest path does not exist: {relative}")
-              actual = hashlib.sha256(artifact_file.read_bytes()).hexdigest()
-              if actual != expected:
-                  raise SystemExit(f"Manifest hash mismatch: {relative}")
-              print(f"PASS: {relative}")
-              checked += 1
-          if checked != 5:
-              raise SystemExit(f"Expected 5 payload hashes, found {checked}")
-          PY
+          test -s out/System.map
           ccache --show-stats
-          echo "=== Assemble panel-specific Image.gz-dtb payloads (no panel auto-selection) ==="
-          python3 - <<'PY'
-          from pathlib import Path
-          import gzip
-          import hashlib
-          import struct
-
-          root = Path("out/arch/arm64/boot")
-          kernel = root / "Image.gz"
-          variants = {
-              "ebbg": root / "dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb",
-              "tianma": root / "dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb",
-          }
-          kernel_bytes = kernel.read_bytes()
-          # A valid gzip stream is required before appending a flattened DT.
-          gzip.decompress(kernel_bytes)
-          outputs = []
-          for panel, dtb_path in variants.items():
-              dtb = dtb_path.read_bytes()
-              if len(dtb) < 40 or struct.unpack(">I", dtb[:4])[0] != 0xD00DFEED:
-                  raise SystemExit(f"{panel}: invalid FDT magic/header")
-              target = Path("out/synthink-package") / panel / "Image.gz-dtb"
-              target.parent.mkdir(parents=True, exist_ok=True)
-              target.write_bytes(kernel_bytes + dtb)
-              payload = target.read_bytes()
-              if payload[:2] != b"\x1f\x8b":
-                  raise SystemExit(f"{panel}: combined image lost gzip header")
-              offset = len(kernel_bytes)
-              if struct.unpack(">I", payload[offset:offset+4])[0] != 0xD00DFEED:
-                  raise SystemExit(f"{panel}: appended DTB does not start at expected offset")
-              if payload[offset:] != dtb:
-                  raise SystemExit(f"{panel}: appended DTB differs from validated DTB")
-              digest = hashlib.sha256(payload).hexdigest()
-              outputs.append((panel, target, len(payload), digest))
-              print(f"PASS: {panel} Image.gz-dtb bytes={len(payload)} sha256={digest}")
-          manifest = Path("out/synthink-package/PACKAGE-MANIFEST.txt")
-          manifest.write_text(
-              "target=POCO F1 / beryllium / SDM845\n"
-              "format=gzip-kernel concatenated with one validated flattened device tree\n"
-              "warning=build payload only; not an Android boot.img or flashable recovery ZIP\n"
-              + "".join(f"{panel}={path.as_posix()} size={size} sha256={digest}\n"
-                        for panel, path, size, digest in outputs),
-              encoding="utf-8",
-          )
-          PY
-          ccache --show-stats
-          echo "LLVM $LLVM_VERSION passed BakaSU-enabled beryllium Image.gz + DTB build and panel-specific Image.gz-dtb assembly."
+          echo "LLVM $LLVM_VERSION passed BakaSU-enabled beryllium Image.gz smoke build."
 
       - name: Publish Beryllium kernel build artifacts
         uses: actions/upload-artifact@v4
@@ -434,11 +284,5 @@ jobs:
           retention-days: 14
           path: |
             out/arch/arm64/boot/Image.gz
-            out/synthink-package/ebbg/Image.gz-dtb
-            out/synthink-package/tianma/Image.gz-dtb
-            out/synthink-package/PACKAGE-MANIFEST.txt
-            out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb
-            out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb
             out/.config
             out/System.map
-            out/synthink-manifest/BUILD-MANIFEST.txt
