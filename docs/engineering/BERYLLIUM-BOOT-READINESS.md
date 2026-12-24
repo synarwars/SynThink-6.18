@@ -831,3 +831,12 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 2. Preserve separate NVT and FTS panel configurations. They share physical IRQ/reset resources and must not be enabled as concurrent controllers for one device.
 3. Translate the hardware sequence into Linux 6.18 DRM, regulator, GPIO-descriptor, pinctrl, I2C and PM APIs. Compare actual command payloads, not only compatible strings or file names.
 4. Do not declare boot success from source parity or Actions. Physical acceptance remains POCO splash -> Android bootanimation -> completed boot -> resolved launcher HOME, with runtime evidence.
+
+
+## 2026-12-24 — Consolidated 5.4 parity gates (no duplicate audit pipeline)
+
+- [x] Confirmed the repository already has two complementary 5.4 reference workflows: `beryllium-known-good-54-reference.yml` compares SynThinkV1-5.4 and the pinned SynThink-5.4.302 source archive; `beryllium-known-good-parity.yml` verifies the user-confirmed SynThink-5.4 boot baseline record and performs exact Tianma panel command/timing/GPIO/SMMU parity against SynThinkV1-5.4.
+- [x] Removed the duplicate audit workflow/script created during this continuation; continued the existing CI paths instead of leaving parallel duplicate checks.
+- [x] Extended `check_beryllium_known_good_parity.py` to validate NVT node name/address for all five 6.18 board DTS files against the SynThinkV1 5.4 `novatek@62 / reg=<0x62>` contract and verify the separate 5.4 FTS `focaltech@38 / reg=<0x38>` reference.
+- [x] Extended the independent compiled-artifact acceptance workflow to read the NVT `reg` property from every compiled DTB and require address 0x62. Source-only checks cannot mask a wrong compiled I2C address now.
+- [ ] The new source parity, preboot and five-DTB rebuild runs are queued/running; no post-correction compile or compiled-DTB pass is claimed yet.
