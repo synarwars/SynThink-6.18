@@ -233,7 +233,10 @@ jobs:
           chmod 0755 out/anykernel/anykernel.sh out/anykernel/tools/select_beryllium_dtb.sh
           git clone --filter=blob:none https://github.com/osm0sis/AnyKernel3.git out/anykernel-upstream
           git -C out/anykernel-upstream checkout 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
-          cp -a out/anykernel-upstream/META-INF out/anykernel-upstream/LICENSE out/anykernel-upstream/banner out/anykernel/
+          test -d out/anykernel-upstream/META-INF
+          test -s out/anykernel-upstream/LICENSE
+          cp -a out/anykernel-upstream/META-INF out/anykernel-upstream/LICENSE out/anykernel/
+          if [ -s out/anykernel-upstream/banner ]; then cp out/anykernel-upstream/banner out/anykernel/banner; fi
           cp -a out/anykernel-upstream/tools/. out/anykernel/tools/
           # Re-apply project payload after copying the pinned AnyKernel3 framework.
           cp out/arch/arm64/boot/Image.gz out/anykernel/Image.gz
