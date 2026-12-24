@@ -184,7 +184,7 @@ jobs:
                   raise SystemExit(f"{dtb}: missing P0 v2 no-asid-retention property")
           elif hasprop(smmu, "qcom,no-asid-retention"):
               raise SystemExit(f"{dtb}: P0 v2-only no-asid-retention leaked into another board revision")
-          required = {"tianma,fhd-video", "novatek,NVT-ts_mi845"}
+          required = {"tianma,fhd-video", "novatek,NVT-ts_mi845", "novatek,NVT-ts"}
           if not required.issubset(found):
               raise SystemExit(f"{dtb}: missing {sorted(required-found)}")
           panels = [p for p, c in nodes.items() if "tianma,fhd-video" in c]
