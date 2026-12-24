@@ -104,21 +104,37 @@ def apply_optional_avdd(core: str) -> str:
     return core
 
 
+def convert_proc_ops_text(text: str, label: str) -> str:
+    pattern = re.compile(
+        r"(?P<head>static\\s+const\\s+)struct file_operations"
+        r"(?P<name>\\s+\\w+\\s*=\\s*\\{)(?P<body>.*?)\\n(?P<close>\\};)",
+        re.S,
+    )
+
+    def convert(match: re.Match[str]) -> str:
+        body = match.group("body")
+        body = body.replace("\\t.owner = THIS_MODULE,\\n", "")
+        for old, new in (
+            ("\\t.read =", "\\t.proc_read ="),
+            ("\\t.write =", "\\t.proc_write ="),
+            ("\\t.open =", "\\t.proc_open ="),
+            ("\\t.release =", "\\t.proc_release ="),
+        ):
+            body = body.replace(old, new)
+        return match.group("head") + "struct proc_ops" + match.group("name") + body + "\\n" + match.group("close")
+
+    converted, count = pattern.subn(convert, text)
+    if count == 0 and "struct file_operations" in text:
+        raise SystemExit(f"{label}: could not convert legacy proc file_operations")
+    return converted
+
+
 def convert_proc_ops(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
-    text = text.replace("struct file_operations", "struct proc_ops")
-    text = text.replace("\t.owner = THIS_MODULE,\n", "")
-    for old, new in (
-        ("\t.read =", "\t.proc_read ="),
-        ("\t.write =", "\t.proc_write ="),
-        ("\t.open =", "\t.proc_open ="),
-        ("\t.release =", "\t.proc_release ="),
-    ):
-        text = text.replace(old, new)
+    text = convert_proc_ops_text(text, path.name)
     if "struct file_operations" in text:
         raise SystemExit(f"{path.name}: legacy file_operations remains")
     path.write_text(text, encoding="utf-8")
-
 
 def patch_driver(driver: Path) -> None:
     core_path = driver / "focaltech_core.c"
@@ -162,15 +178,7 @@ def patch_driver(driver: Path) -> None:
     remove_body = replace_once(remove_body, "\treturn 0;\n}", "\treturn;\n}", "void I2C remove return")
     core = core[:remove_start] + remove_body + core[remove_end:]
 
-    core = core.replace("struct file_operations", "struct proc_ops")
-    core = core.replace("\t.owner = THIS_MODULE,\n", "")
-    for old, new in (
-        ("\t.read =", "\t.proc_read ="),
-        ("\t.write =", "\t.proc_write ="),
-        ("\t.open =", "\t.proc_open ="),
-        ("\t.release =", "\t.proc_release ="),
-    ):
-        core = core.replace(old, new)
+    core = convert_proc_ops_text(core, "focaltech_core.c")
 
     # The legacy driver expects these project-name and lockdown properties.
     core = core.replace(
