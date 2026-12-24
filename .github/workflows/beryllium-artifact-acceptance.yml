@@ -136,6 +136,10 @@ jobs:
               panel = [p for p,c in tree.items() if "tianma,fhd-video" in c]
               if len(nvt) != 1 or len(panel) != 1:
                   raise SystemExit(f"{dtb.name}: expected exactly one Tianma panel and NVT touchscreen")
+              if fdt(dtb,panel[0],"status")[0] != "okay":
+                  raise SystemExit(f"{dtb.name}: Tianma display panel is disabled")
+              if fdt(dtb,nvt[0],"status")[0] != "okay":
+                  raise SystemExit(f"{dtb.name}: NVT touchscreen is disabled")
               if int(fdt(dtb,nvt[0],"reg","x")[0],16) != 0x62:
                   raise SystemExit(f"{dtb.name}: NVT touch address is not 0x62")
               if fdt(dtb,nvt[0],"novatek,reset-gpio","u")[-2] != "32":
