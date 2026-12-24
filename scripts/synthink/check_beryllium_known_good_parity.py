@@ -79,6 +79,7 @@ def main() -> None:
     ref_pinctrl = read(args.v1_root / "arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-pinctrl.dtsi")
     panel = read(args.kernel_root / "drivers/gpu/drm/panel/panel-novatek-nt36672a.c")
     common = read(args.kernel_root / "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi")
+    board = read(args.kernel_root / "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p0-v2-tianma.dts")
     smmu = read(args.kernel_root / "drivers/iommu/arm/arm-smmu/arm-smmu.h")
 
     expected_timings = {
@@ -131,8 +132,8 @@ def main() -> None:
             f"Linux 6.18 shutdown sequence differs from SynThinkV1 5.4 ({drv_off} vs {ref_off_vendor})")
 
     # Electrical and pinctrl parity: preserve GPIO31 input/IRQ and GPIO32 reset states.
-    require("vddio-supply = <&vreg_l14a_1p8>;" in common, "6.18 NVT IOVCC rail differs")
-    require("vcc-supply = <&lab>;" in common, "6.18 NVT analog rail differs")
+    require("iovcc-supply = <&vreg_l14a_1p8>;" in board, "6.18 NVT IOVCC rail differs")
+    require("vcc-supply = <&lab>;" in board, "6.18 NVT analog rail differs")
     require('pins = "gpio31";' in common and "input-enable;" in common,
             "6.18 GPIO31 is not configured as an input")
     require("ts_reset_default: ts-reset-default-state" in common and "output-high;" in common,
@@ -143,8 +144,7 @@ def main() -> None:
             "5.4 reference touchscreen GPIO pinctrl definitions missing")
     require("ARM_SMMU_CB_S1_TLBIALL" in smmu and "0x618" in smmu,
             "SDM845 v2 P0 SMMU TLBIALL register definition missing")
-    require("qcom,no-asid-retention;" in read(
-        args.kernel_root / "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p0-v2-tianma.dts"),
+    require("qcom,no-asid-retention;" in board,
         "P0 v2 SMMU retention workaround missing from its board DTS")
 
     print("PASS: Linux 6.18 Tianma command tables, shutdown sequence, mode timings, touch GPIOs and P0 v2 SMMU quirk match the SynThinkV1 5.4 reference.")
