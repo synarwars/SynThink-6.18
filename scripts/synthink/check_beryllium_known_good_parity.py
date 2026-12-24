@@ -29,22 +29,19 @@ def find_file(root: Path, relative: str) -> Path:
 
 
 def node_body(source: str, node: str) -> str:
-    start = source.find(node)
-    if start < 0:
+    match = re.search(r"(?m)^\\s*" + re.escape(node) + r"\\s*\\{", source)
+    if not match:
         return ""
-    opening = source.find("{", start)
-    if opening < 0:
-        return ""
-    depth = 0
-    for index in range(opening, len(source)):
+    start = match.end()
+    depth = 1
+    for index in range(start, len(source)):
         if source[index] == "{":
             depth += 1
         elif source[index] == "}":
             depth -= 1
             if depth == 0:
-                return source[opening + 1:index]
+                return source[start:index]
     return ""
-
 
 def command_pairs_from_driver(source: str, array_name: str) -> list[tuple[int, int]]:
     match = re.search(
