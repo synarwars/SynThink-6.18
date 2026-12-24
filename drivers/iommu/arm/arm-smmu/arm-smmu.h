@@ -288,6 +288,7 @@ struct arm_smmu_smr {
 
 struct arm_smmu_device {
 	struct device			*dev;
+	bool				no_asid_retention;
 
 	void __iomem			*base;
 	phys_addr_t			ioaddr;
