@@ -85,6 +85,14 @@ def main() -> int:
     critical_block = clk_core[critical_init:critical_end]
     require("clk_core_prepare(core)" in critical_block and "clk_core_enable_lock(core)" in critical_block,
             "critical MDP RCG must acquire prepare/enable references, which also pin its selected parent")
+    prepare_start = clk_core.find("static int clk_core_prepare(")
+    prepare_end = clk_core.find("static int clk_core_prepare_lock(", prepare_start)
+    enable_start = clk_core.find("static int clk_core_enable(")
+    enable_end = clk_core.find("static int clk_core_enable_lock(", enable_start)
+    prepare_fn = clk_core[prepare_start:prepare_end]
+    enable_fn = clk_core[enable_start:enable_end]
+    require("clk_core_prepare(core->parent)" in prepare_fn and "clk_core_enable(core->parent)" in enable_fn,
+            "critical MDP RCG must hold both prepare and enable references on its selected parent")
     enabled_start = clk_core.find("static bool clk_core_is_enabled(")
     enabled_end = clk_core.find("\n}", enabled_start)
     enabled_fn = clk_core[enabled_start:enabled_end]
