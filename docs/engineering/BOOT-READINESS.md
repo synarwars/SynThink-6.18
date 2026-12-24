@@ -2,7 +2,7 @@
 
 Last update: 2026-12-23
 Target: POCO F1 (beryllium), SDM845, Android 13
-Working branch for isolated GPU experiment: `kgsl-port-experiment`
+Working branch: `main` (no additional branches)
 
 ## Verified in CI
 
@@ -200,3 +200,14 @@ Working branch for isolated GPU experiment: `kgsl-port-experiment`
 - [x] Existing main boot-chain manifest and progress/readiness documents already contain the evidence and historical CI results; no duplicate or stale copies were imported.
 - [ ] CI success is compile/link evidence only. It does not prove the POCO F1 passed the splash, Android bootanimation or HOME.
 - [ ] The KGSL branch refs remain present pending deletion through GitHub branch controls; the current GitHub integration available here can inspect and update files/refs but does not expose a branch-delete action.
+
+
+## 2026-12-24 main-branch recheck
+
+- [x] Confirmed the five NGK board IDs at pinned source commit `38e0073609646a2163a0b332d56f5b7c4f95ea37`: 60, 60, 61, 62 and 69 for P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1.
+- [x] Reconciled the legacy NGK/Akedore `qcom,kgsl-3d0` node with the newer Qualcomm KGSL standard binding already present in Linux 6.18 (`qcom,adreno-630.2` + `qcom,adreno-gmu-630.2`). Do not add a duplicate GPU node.
+- [x] Keep DRM MSM built-in for DPU/DSI and use `msm.skip_gpu=1` for single GPU ownership by KGSL.
+- [x] Build #259 compiled and linked the kernel image but failed the post-link audit due to an incorrect assumption about the name of the archive member; the validator has been corrected.
+- [ ] Build #261 / KGSL #16 corrected archive and vmlinux-symbol verification pending.
+- [ ] Five DTB validation and recovery ZIP artifact publication pending.
+- [ ] Device runtime probe and physical boot acceptance (POCO logo -> bootanimation -> HOME) remain pending. No runtime success is claimed.
