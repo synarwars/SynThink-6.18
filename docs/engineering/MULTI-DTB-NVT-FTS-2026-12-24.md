@@ -93,3 +93,19 @@
 - Current verification after the root-compatible/config-gate fixes: Build #320 (run `51672476157`) pending; preboot source gate #263 (run `51672459588`) pending. Do not flash this revision until the build and both archive/identity audits complete.
 - The correct variant for the known-good Tianma/NT36672A hardware is NVT/Tianma. FTS/EBBG is a separate panel variant and must not be used on a Tianma panel.
 - `bootanimation_verified=false`, `home_verified=false`, and `flash_approval=false` remain mandatory until the phone physically reaches HOME with active display and touch.
+
+
+## Follow-up: DPU v4 handoff and rollback audit — 2026-12-24
+
+- The current source previously attached the DPU display IOMMU before creating INTF hardware handles. A bootloader-left-running Beryllium splash scanout could therefore continue into a newly attached display domain.
+- Commits `6be9f182` and `0688ba23` reorder DPU resource initialization and disable discovered INTF timing engines before MMU attach. Quiescence uses raw `INTF_LINE_COUNT` stability for SDM845 DPU core v4; it does not rely on the v5+ status bit.
+- Added `scripts/synthink/check_beryllium_display_handoff.py` and wired it into both recovery build and preboot source workflows.
+- The MDP clock source is still on `clk_rcg2_shared_ops`. The no-init-park change alone is not accepted until parent prepare/lifetime through CCF late disable/unprepare is solved. This remains a display blocker.
+- Audited the recovery tool: it is a manual TWRP/OrangeFox terminal rollback helper, not an automatic recovery menu action. The previous name implied factory-stock restore even though the installer only backs up the boot partition currently installed.
+- Renamed the helper to `restore_previous_boot.sh`, included it as `tools/restore_previous_boot.sh` in each ZIP, and copied it to `/sdcard/SynThink-backups/restore-previous-boot.sh`. The installer prints the exact command to run from recovery.
+- The rollback helper now validates root, block-device size, snapshot length and SHA-256 before writing, then reads back the restored partition and byte-compares it with the snapshot. It explicitly warns that the snapshot is not necessarily factory stock.
+- Corrected installer preflight to obtain the actual boot partition size with `blockdev --getsize64`, enforce the known 64 MiB Beryllium boot partition, require `sha256sum`, and validate the backup before proceeding.
+- Corrected a literal escaped newline in the ZIP build-report shell block that would have caused the packaging step to execute an invalid command.
+- Added rollback semantics to `check_beryllium_config_safety.py`; ZIP workflow runs shell syntax checks on installer and restore helper.
+- Fresh CI is required for all commits after `dd9e26adc5`. DPU compile, package integrity and runtime boot are not yet revalidated.
+- Release remains blocked: MDP clock parent lifetime unresolved; no physical evidence of completed bootanimation, active display/touch, or HOME.
