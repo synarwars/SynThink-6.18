@@ -711,3 +711,12 @@ The installer model must select one matching FDT at recovery time. The archive h
 - [x] For every tuple, the audit requires the output bytes to equal exactly `Image.gz + that one matching DTB`; it also verifies an unknown tuple exits nonzero and creates no output.
 - [x] Independent artifact audit is now responsible for checking the shipped selector against the actual artifact, not only fake DTB fixtures in the source regression suite.
 - [ ] This stronger audit will execute on the next successful integrated bundle run. Current bundle build #92 is still running.
+
+
+## 2026-12-24 — BakaSU kernel source pin verified
+
+- [x] Confirmed `KernelSU` submodule URL is `https://github.com/Baka-SU/BakaSU.git`.
+- [x] Confirmed submodule commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac` is exactly the signed `v1.0.0` tag target, not a moving branch.
+- [x] The build workflow checks that exact submodule commit; kernel config requires `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`.
+- [x] Manager APK remains separate from the kernel ZIP; no Manager APK is embedded in the kernel image or current non-flashable bundle.
+- [ ] BakaSU runtime root grant and Manager pairing still require on-device acceptance after a bootable candidate exists.
