@@ -106,6 +106,69 @@ def summarize_tree(root: Path, label: str) -> dict:
     }
 
 
+
+
+def parse_downstream_dsi_commands(path: Path | None) -> list[list[int]]:
+    if path is None:
+        return []
+    text = path.read_text(encoding="utf-8", errors="replace")
+    match = re.search(r"qcom,mdss-dsi-on-command\\s*=\\s*\\[(.*?)\\]\\s*;", text, re.S)
+    if not match:
+        return []
+    payload = re.sub(r"/\\*.*?\\*/", "", match.group(1), flags=re.S)
+    values = [int(token, 16) for token in re.findall(r"(?<![A-Za-z0-9_])([0-9a-fA-F]{2})(?![A-Za-z0-9_])", payload)]
+    packets = []
+    offset = 0
+    while offset < len(values):
+        if offset + 7 > len(values):
+            return []
+        length = values[offset + 6]
+        end = offset + 7 + length
+        if end > len(values):
+            return []
+        packets.append(values[offset + 7:end])
+        offset = end
+    return packets
+
+
+def parse_mainline_dsi_commands(path: Path | None) -> list[list[int]]:
+    if path is None:
+        return []
+    text = path.read_text(encoding="utf-8", errors="replace")
+    packets = []
+    for name in ("tianma_fhd_video_on_cmds_1", "tianma_fhd_video_on_cmds_2"):
+        match = re.search(rf"{name}\\[\\]\\s*=\\s*\\{{(.*?)\\n\\}};", text, re.S)
+        if not match:
+            return []
+        for data in re.findall(r"\\.data\\s*=\\s*\\{{([^}}]+)\\}}", match.group(1)):
+            values = [int(token, 16) for token in re.findall(r"0x([0-9a-fA-F]{2})", data)]
+            if values:
+                packets.append(values)
+    return packets
+
+
+def panel_command_audit(root: Path) -> dict:
+    dtsi = find_file(root, "dsi-panel-tianma-fhd-nt36672a-video.dtsi")
+    driver = find_file(root, "panel-novatek-nt36672a.c")
+    downstream = parse_downstream_dsi_commands(dtsi)
+    mainline = parse_mainline_dsi_commands(driver)
+    return {
+        "downstream_dtsi": {
+            "path": str(dtsi.relative_to(root)) if dtsi else None,
+            "packet_count": len(downstream),
+            "payload_bytes": sum(map(len, downstream)),
+            "packets": [[f"0x{byte:02x}" for byte in packet] for packet in downstream],
+        },
+        "mainline_panel_driver": {
+            "path": str(driver.relative_to(root)) if driver else None,
+            "packet_count": len(mainline),
+            "payload_bytes": sum(map(len, mainline)),
+            "packets": [[f"0x{byte:02x}" for byte in packet] for packet in mainline],
+        },
+        "exact_payload_match": bool(downstream) and downstream == mainline,
+        "note": "An empty parser result means the format/path needs manual review; it is not treated as a match.",
+    }
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--synthinkv1-root", type=Path, required=True)
@@ -140,6 +203,11 @@ def main() -> int:
         "purpose": "Cross-reference boot-confirmed 5.4 device ports; do not blindly copy downstream APIs into Linux 6.18.",
         "device": "Xiaomi POCO F1 Beryllium / SDM845",
         "trees": trees,
+        "panel_command_comparison": {
+            "SynThinkV1-5.4": panel_command_audit(args.synthinkv1_root.resolve()),
+            "SynThink-5.4": panel_command_audit(args.synthink54_root.resolve()),
+            "SynThink-6.18": panel_command_audit(args.target_root.resolve()),
+        },
         "review_rules": [
             "Treat 5.4 board DTS, panel power/timing, GPIO/pinctrl, touch and suspend/resume paths as known-working references only where supported by device evidence.",
             "Port hardware values and sequencing; adapt drivers and bindings to Linux 6.18 APIs.",
