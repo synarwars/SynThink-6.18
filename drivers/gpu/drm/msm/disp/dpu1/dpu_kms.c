@@ -1210,12 +1210,41 @@ static int dpu_kms_hw_init(struct msm_kms *kms)
 	 */
 	for (i = 0; i < ARRAY_SIZE(dpu_kms->rm.hw_intf); i++) {
 		struct dpu_hw_intf *intf = dpu_kms->rm.hw_intf[i];
+		struct dpu_hw_intf_status status = { };
 		u32 previous, current;
 		int stable_samples = 0, elapsed;
 
-		if (!intf || !intf->ops.enable_timing || !intf->ops.get_line_count)
+		if (!intf)
 			continue;
 
+		if (!intf->ops.get_status || !intf->ops.enable_timing ||
+		    !intf->ops.get_line_count) {
+			DPU_ERROR("INTF%d lacks boot-scanout quiesce operations\n",
+				  intf->idx - INTF_0);
+			rc = -EINVAL;
+			goto err_pm_put;
+		}
+
+		/*
+		 * get_status() is used only to identify an enabled timing engine.
+		 * On SDM845 DPU v4 it reads TIMING_ENGINE_EN, not frame completion.
+		 * The raw line counter below is the frame-progress/drain check.
+		 */
+		intf->ops.get_status(intf, &status);
+		if (!status.is_en)
+			continue;
+
+		previous = intf->ops.get_line_count(intf);
+		msleep(1);
+		current = intf->ops.get_line_count(intf);
+		if (current == previous) {
+			DPU_ERROR("INTF%d timing enabled but line counter is not advancing\n",
+				  intf->idx - INTF_0);
+			rc = -EIO;
+			goto err_pm_put;
+		}
+
+		/* Stop new splash fetches only after proving the interface is live. */
 		intf->ops.enable_timing(intf, 0);
 		previous = intf->ops.get_line_count(intf);
 
@@ -1232,9 +1261,11 @@ static int dpu_kms_hw_init(struct msm_kms *kms)
 				break;
 		}
 
-		if (stable_samples < 5) {
-			DPU_ERROR("INTF%d line counter did not quiesce before MMU attach\n",
-				  intf->idx - INTF_0);
+		status = (struct dpu_hw_intf_status){ };
+		intf->ops.get_status(intf, &status);
+		if (stable_samples < 5 || status.is_en) {
+			DPU_ERROR("INTF%d scanout did not stop before display MMU attach (stable=%d, enabled=%u)\n",
+				  intf->idx - INTF_0, stable_samples, status.is_en);
 			rc = -ETIMEDOUT;
 			goto err_pm_put;
 		}
