@@ -2065,8 +2065,6 @@ static void nvt_ts_remove(struct i2c_client *client)
 		kfree(ts);
 		ts = NULL;
 	}
-
-	return 0;
 }
 
 static void nvt_ts_shutdown(struct i2c_client *client)
@@ -2331,6 +2329,7 @@ static DEFINE_SIMPLE_DEV_PM_OPS(nvt_ts_pm_ops, nvt_ts_suspend, nvt_ts_resume);\n
 	.id_table	= nvt_ts_id,
 	.driver = {
 		.name	= NVT_I2C_NAME,
+		.pm	= pm_sleep_ptr(&nvt_ts_pm_ops),
 #ifdef CONFIG_OF
 		.of_match_table = nvt_match_table,
 #endif
