@@ -50,7 +50,7 @@ jobs:
           (cd "$root" && sha256sum -c SHA256SUMS)
           python3 - "$root" <<'PY'
           from pathlib import Path
-          import gzip, hashlib, json, struct, subprocess, sys
+          import gzip, hashlib, json, struct, subprocess, sys, tempfile
           root = Path(sys.argv[1])
           image = (root / "Image.gz").read_bytes()
           kernel = gzip.decompress(image)
@@ -67,6 +67,35 @@ jobs:
           files = sorted((root / "dtbs").glob("*.dtb"))
           if {p.name for p in files} != set(expected):
               raise SystemExit("DTB filenames do not match the exact five supported board revisions")
+          # Exercise the actual packaged selector against every compiled DTB.
+          selector = (root / "tools/select_beryllium_dtb.sh").resolve()
+          with tempfile.TemporaryDirectory() as temp:
+              temp = Path(temp)
+              for name, (board, revision) in expected.items():
+                  identity = temp / name.replace(".dtb", "")
+                  identity.mkdir()
+                  (identity / "qcom,board-id").write_bytes(struct.pack(">II", board, 0))
+                  (identity / "qcom,msm-id").write_bytes(struct.pack(">II", 321, revision))
+                  output = temp / (name + ".Image.gz-dtb")
+                  result = subprocess.run(
+                      ["sh", str(selector), str(identity), str(root.resolve()), str(output)],
+                      text=True, capture_output=True,
+                  )
+                  if result.returncode:
+                      raise SystemExit(f"selector failed for {name}: {result.stderr}")
+                  if output.read_bytes() != image + (root / "dtbs" / name).read_bytes():
+                      raise SystemExit(f"selector did not append exactly the matching DTB for {name}")
+              unknown = temp / "unknown"
+              unknown.mkdir()
+              (unknown / "qcom,board-id").write_bytes(struct.pack(">II", 99, 0))
+              (unknown / "qcom,msm-id").write_bytes(struct.pack(">II", 321, 131073))
+              refused = temp / "unknown.Image.gz-dtb"
+              result = subprocess.run(
+                  ["sh", str(selector), str(unknown), str(root.resolve()), str(refused)],
+                  text=True, capture_output=True,
+              )
+              if result.returncode == 0 or refused.exists():
+                  raise SystemExit("selector did not fail closed for an unknown board tuple")
           def prop(dtb, node, name, typ="s"):
               return subprocess.check_output(["fdtget", "-t", typ, str(dtb), node, name], text=True).strip()
           for dtb in files:
