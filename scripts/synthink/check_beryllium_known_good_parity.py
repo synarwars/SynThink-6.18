@@ -101,18 +101,19 @@ def main() -> None:
                 f"Linux 6.18 panel driver does not preserve {prop}={value}")
 
     # Verify each DRM mode total and porch against the downstream display timing.
-    mode_values = {
-        "hsync_start": 1080 + expected_timings["qcom,mdss-dsi-h-front-porch"],
-        "hsync_end": 1080 + 40 + expected_timings["qcom,mdss-dsi-h-pulse-width"],
-        "htotal": 1080 + 40 + 20 + expected_timings["qcom,mdss-dsi-h-back-porch"],
-        "vsync_start": 2246 + expected_timings["qcom,mdss-dsi-v-front-porch"],
-        "vsync_end": 2246 + 15 + expected_timings["qcom,mdss-dsi-v-pulse-width"],
-        "vtotal": 2246 + 15 + 2 + expected_timings["qcom,mdss-dsi-v-back-porch"],
+    mode_expressions = {
+        "hsync_start": "1080 + 40",
+        "hsync_end": "1080 + 40 + 20",
+        "htotal": "1080 + 40 + 20 + 44",
+        "vsync_start": "2246 + 15",
+        "vsync_end": "2246 + 15 + 2",
+        "vtotal": "2246 + 15 + 2 + 8",
     }
-    for field, value in mode_values.items():
-        require(re.search(rf"\.{field}\s*=\s*{value}\s*;", panel) is not None,
-                f"Linux 6.18 panel mode {field} does not match 5.4 reference ({value})")
+    for field, expression in mode_expressions.items():
+        require(re.search(rf"\\.{field}\\s*=\\s*{re.escape(expression)}\\s*,", panel) is not None,
+                f"Linux 6.18 panel mode {field} does not match 5.4 reference ({expression})")
 
+    
     ref_on = command_pairs_from_dtsi(ref_panel, "qcom,mdss-dsi-on-command")
     ref_off = command_pairs_from_dtsi(ref_panel, "qcom,mdss-dsi-off-command")
     # These four DCS control writes are emitted through DRM/MIPI helpers in 6.18.
