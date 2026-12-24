@@ -1014,3 +1014,8 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [x] Added persistent rollback helper `scripts/synthink/restore_stock_boot.sh`; installer copies it beside the timestamped stock boot backup. It validates the exact 64 MiB image and SHA-256 before restoring the boot partition.
 - [x] Installer and rollback helper are both syntax-checked in the source gate and packaged at the AnyKernel3 ZIP root/tools path.
 - [ ] Latest package build must include the rollback-helper commit and pass ZIP-root layout checks before a flashable artifact is shared.
+
+
+- [x] Latest main-only integrated installer build #240 / run `51543212229` started on commit `3c6c1c36efd96f9134255e1978a350e1feea374d`; it uses the corrected ZIP-root AnyKernel3 layout, 64 MiB timestamped backup, persistent restore helper and five-DTB selector.
+- [x] Superseded queued build attempts were cancelled; only the latest package build is now active under the updated concurrency policy.
+- [ ] Await #240 compile, five-DTB identity checks, AnyKernel3 archive validation and artifact upload. No downloadable flash ZIP is claimed until upload succeeds.
