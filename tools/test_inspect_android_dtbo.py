@@ -16,9 +16,9 @@ DT_TABLE_MAGIC = 0xD7B7AB1E
 def make_dtbo(*, bad_magic=False, bad_fdt=False, overlap=False):
     fdt = struct.pack(">10I", FDT_MAGIC if not bad_fdt else 0, 40, 40, 40, 40, 17, 16, 0, 0, 0)
     entries_offset = 32
-    dt_offset = 96
+    dt_offset = 4096
     dt_size = 40
-    second_offset = dt_offset if overlap else dt_offset + dt_size
+    second_offset = dt_offset if overlap else dt_offset + 4096
     second_fdt = fdt
     total = second_offset + dt_size
     header = struct.pack(">8I", 0 if bad_magic else DT_TABLE_MAGIC, total, 32, 32, 2,
