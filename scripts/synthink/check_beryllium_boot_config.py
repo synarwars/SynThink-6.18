@@ -54,7 +54,7 @@ REQUIRED_BUILTIN = {
     "CONFIG_DRM": "display framework",
     "CONFIG_DRM_MSM": "MSM DPU/DSI display",
     "CONFIG_BACKLIGHT_CLASS_DEVICE": "panel backlight framework",
-    "CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS": "Tianma Novatek touchscreen",
+    "CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM": "Beryllium NT36672A vendor-protocol touchscreen at hardware I2C 0x62",
     "CONFIG_TOUCHSCREEN_EDT_FT5X06": "EBBG FocalTech touchscreen",
     "CONFIG_ANDROID_BINDER_DEVICES": "binder,hwbinder,vndbinder",
 }
