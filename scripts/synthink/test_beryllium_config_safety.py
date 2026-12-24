@@ -16,20 +16,29 @@ EXPERIMENT = ROOT / "arch/arm64/configs/synthink_beryllium_kgsl_experiment.confi
 
 
 class BerylliumConfigSafetyTests(unittest.TestCase):
-    def test_repository_configs_keep_kgsl_isolated(self):
+    def test_repository_configs_enable_kgsl_with_single_owner_guard(self):
         report = verify(PRODUCTION, EXPERIMENT)
         self.assertEqual(report["result"], "PASS")
         self.assertEqual(report["production_drm_msm"], "y")
-        self.assertIn("disabled", report["production_kgsl"])
+        self.assertIn("msm.skip_gpu=1", report["production_kgsl"])
 
-    def test_rejects_kgsl_enabled_in_production(self):
-        production = PRODUCTION.read_text()
-        production += "\nCONFIG_QCOM_KGSL=y\n"
+    def test_rejects_missing_kgsl_in_production(self):
+        production = PRODUCTION.read_text().replace("CONFIG_QCOM_KGSL=y\\n", "")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "production.config"
             path.write_text(production)
-            with self.assertRaisesRegex(ValueError, "unexpectedly enables CONFIG_QCOM_KGSL"):
+            with self.assertRaisesRegex(ValueError, "production config must enable CONFIG_QCOM_KGSL=y"):
                 verify(path, EXPERIMENT)
+
+    def test_rejects_missing_gpu_single_owner_cmdline(self):
+        installer = SCRIPT.with_name("anykernel.sh")
+        original = installer.read_text()
+        try:
+            installer.write_text(original.replace('patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"', ""))
+            with self.assertRaisesRegex(ValueError, "msm.skip_gpu=1"):
+                verify(PRODUCTION, EXPERIMENT)
+        finally:
+            installer.write_text(original)
 
     def test_rejects_experiment_without_kgsl_upstream(self):
         experiment = EXPERIMENT.read_text().replace("CONFIG_QCOM_KGSL_UPSTREAM=y\n", "")
