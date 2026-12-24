@@ -42,7 +42,11 @@ sync;
 if command -v sha256sum >/dev/null 2>&1; then
   sha256sum "$BACKUP" > "$BACKUP.sha256" || abort "Cannot checksum boot backup.";
 fi;
+[ -s "$AKHOME/tools/restore_stock_boot.sh" ] || abort "Rollback script is missing from installer.";
+cp "$AKHOME/tools/restore_stock_boot.sh" "$BACKUP_DIR/restore-stock-boot.sh" || abort "Cannot install persistent rollback script.";
+chmod 0755 "$BACKUP_DIR/restore-stock-boot.sh";
 ui_print "Backup saved: $BACKUP ($BACKUP_BYTES bytes)";
+ui_print "Rollback command: sh $BACKUP_DIR/restore-stock-boot.sh";
 
 ui_print "Selecting exactly one of five Beryllium Tianma DTBs...";
 sh tools/select_beryllium_dtb.sh "$DT_ROOT" "$AKHOME" "$AKHOME/Image.gz-dtb" || abort "DTB selection failed; no kernel write attempted.";
