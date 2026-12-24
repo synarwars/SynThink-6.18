@@ -2,32 +2,6 @@ name: Prepare optimized LLVM toolchain for Linux 6.18
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/llvm-toolchain.yml"
-      - ".github/workflows/beryllium-artifact-acceptance.yml"
-      - ".github/workflows/beryllium-recovery-zips.yml"
-      - "device/beryllium/anykernel/**"
-      - ".gitmodules"
-      - "KernelSU/**"
-      - "drivers/Kconfig"
-      - "drivers/Makefile"
-      - "drivers/gpu/drm/panel/**"
-      - "drivers/input/input.c"
-      - "fs/stat.c"
-      - "fs/exec.c"
-      - "fs/open.c"
-      - "fs/read_write.c"
-      - "kernel/reboot.c"
-      - "kernel/sys.c"
-      - "scripts/synthink/**"
-      - "arch/arm64/configs/**"
-      - "arch/arm64/kernel/sys32.c"
-      - "arch/arm64/tools/syscall_32.tbl"
-      - "arch/arm64/tools/syscall_64.tbl"
-      - "arch/arm64/boot/dts/qcom/**"
-      - "Makefile"
 
 permissions:
   contents: read
