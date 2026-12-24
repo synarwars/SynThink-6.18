@@ -1,4 +1,4 @@
-name: Build SynThink 6.18 Beryllium single five-DTB bundle
+name: Build SynThink 6.18 Beryllium NVT and FTS dual five-DTB bundles
 
 on:
   workflow_dispatch:
@@ -135,7 +135,7 @@ jobs:
           grep -qx 'CONFIG_SCSI_UFS_QCOM=y' out/.config
           grep -qx 'CONFIG_ANDROID_BINDER_IPC=y' out/.config
 
-      - name: Build kernel and exactly five Tianma board DTBs
+      - name: Build kernel and all ten NVT/FTS board DTBs
         shell: bash
         run: |
           set -euo pipefail
@@ -158,7 +158,7 @@ jobs:
           KERNELRELEASE="$(make -s O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" kernelrelease)"
           case "$KERNELRELEASE" in 6.18.70|6.18.70-*) ;; *) echo "Unexpected kernel version: $KERNELRELEASE"; exit 1 ;; esac
 
-      - name: Validate board IDs and hardware ports; assemble one five-DTB ZIP
+      - name: Validate board IDs and assemble two five-DTB touchscreen ZIPs
         shell: bash
         run: |
           set -euo pipefail
