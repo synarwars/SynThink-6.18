@@ -256,14 +256,14 @@ jobs:
             echo "home_verified=false"
           } > out/anykernel/BUILD-REPORT.txt
           (cd out/anykernel && sha256sum Image.gz dtbs/*.dtb anykernel.sh tools/select_beryllium_dtb.sh > SHA256SUMS)
-          (cd out && zip -qr SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip anykernel)
+          (cd out/anykernel && zip -qr ../SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip .)
           archive="out/SynThink-6.18.70-Beryllium-AnyKernel3-TEST.zip"
-          test "$(unzip -Z1 "$archive" | grep -c "anykernel/dtbs/.*[.]dtb")" -eq 5
-          test "$(unzip -Z1 "$archive" | grep -c "anykernel/Image[.]gz")" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c "anykernel/anykernel[.]sh")" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c "anykernel/tools/select_beryllium_dtb[.]sh")" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c "anykernel/META-INF/com/google/android/update-binary")" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c "anykernel/tools/magiskboot")" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c "dtbs/.*[.]dtb")" -eq 5
+          test "$(unzip -Z1 "$archive" | grep -c "Image[.]gz")" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c "anykernel[.]sh")" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c "tools/select_beryllium_dtb[.]sh")" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c "META-INF/com/google/android/update-binary")" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c "tools/magiskboot")" -eq 1
           unzip -t "$archive"
           unzip -l "$archive"
 
