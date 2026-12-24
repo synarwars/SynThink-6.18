@@ -173,10 +173,22 @@ def patch_driver(driver: Path) -> None:
         "Linux 6.18 I2C remove signature",
     )
     remove_start = core.index("static void fts_ts_remove(struct i2c_client *client)")
-    remove_end = core.index("static const struct i2c_device_id", remove_start)
+    remove_open = core.index("{", remove_start)
+    depth = 0
+    remove_end = -1
+    for offset in range(remove_open, len(core)):
+        if core[offset] == "{":
+            depth += 1
+        elif core[offset] == "}":
+            depth -= 1
+            if depth == 0:
+                remove_end = offset + 1
+                break
+    if remove_end < 0:
+        raise SystemExit("cannot find end of FocalTech I2C remove function")
     remove_body = core[remove_start:remove_end]
     if "\\treturn 0;" not in remove_body:
-        raise SystemExit("void I2C remove return: no int-return statements found")
+        raise SystemExit("void I2C remove return: final int return not found")
     remove_body = remove_body.replace("\\treturn 0;", "\\treturn;")
     core = core[:remove_start] + remove_body + core[remove_end:]
 
