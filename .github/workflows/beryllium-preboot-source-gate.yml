@@ -11,7 +11,6 @@ on:
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*"
       - "drivers/input/touchscreen/novatek-nvt-ts.c"
       - "drivers/input/touchscreen/nt36xxx_beryllium/**"
-      - "drivers/input/touchscreen/nt36xxx_beryllium/**"
       - "drivers/input/touchscreen/Kconfig"
       - "drivers/input/touchscreen/Makefile"
       - "drivers/gpu/drm/msm/**"
@@ -55,6 +54,7 @@ jobs:
           test -s scripts/synthink/verify_runtime_acceptance.py
           python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
           python3 scripts/synthink/check_beryllium_nt36xxx_port.py
+          python3 scripts/synthink/check_novatek_touch_sequence.py
           python3 scripts/synthink/check_beryllium_panel_port.py
           python3 scripts/synthink/check_beryllium_board_revisions.py
           sh -n scripts/synthink/select_beryllium_dtb.sh
