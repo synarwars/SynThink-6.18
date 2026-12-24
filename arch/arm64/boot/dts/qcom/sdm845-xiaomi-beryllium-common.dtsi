@@ -264,6 +264,8 @@
 
 &gpu {
 	status = "okay";
+	/* Qualcomm KGSL uses this chip ID to select the SDM845 Adreno 630 core. */
+	qcom,chipid = <0x06030001>;
 
 	zap-shader {
 		memory-region = <&gpu_mem>;
