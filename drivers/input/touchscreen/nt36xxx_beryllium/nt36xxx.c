@@ -2040,6 +2040,8 @@ static void nvt_ts_remove(struct i2c_client *client)
 	device_init_wakeup(&ts->input_dev->dev, 0);
 #endif
 
+	if (ts->gesture_enabled)
+		nvt_enable_reg(ts, false);
 	nvt_get_reg(ts, false);
 	nvt_irq_enable(false);
 	free_irq(client->irq, ts);
@@ -2115,6 +2117,7 @@ return:
 static int32_t nvt_ts_suspend(struct device *dev)
 {
 	uint8_t buf[4] = {0};
+	int ret;
 #if MT_PROTOCOL_B
 	uint32_t i = 0;
 #endif
@@ -2123,6 +2126,19 @@ static int32_t nvt_ts_suspend(struct device *dev)
 		NVT_LOG("Touch is already suspend\n");
 		return 0;
 	}
+
+#if WAKEUP_GESTURE
+	/*
+	 * Keep the NT36xxx analog/digital rails alive when gesture wake is
+	 * enabled. The display may drop its panel regulator references while
+	 * the controller must continue scanning for a wake gesture.
+	 */
+	if (ts->gesture_enabled) {
+		ret = nvt_enable_reg(ts, true);
+		if (ret)
+			return ret;
+	}
+#endif
 
 #if !WAKEUP_GESTURE
 	nvt_irq_enable(false);
@@ -2210,6 +2226,8 @@ static int32_t nvt_ts_resume(struct device *dev)
 #if WAKEUP_GESTURE
 	/* Balance the wake reference acquired when entering gesture mode. */
 	disable_irq_wake(ts->client->irq);
+	if (ts->gesture_enabled)
+		nvt_enable_reg(ts, false);
 #endif
 
 	mutex_lock(&ts->lock);
