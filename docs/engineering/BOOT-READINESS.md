@@ -232,3 +232,13 @@ Working branch: `main` (no additional branches)
 - [ ] Build #262 must pass GPU/GMU/ZAP plus touch/panel validation and publish the recovery ZIP.
 - [ ] KGSL #17 must complete its compile/link and five-DTB existence checks.
 - [ ] Runtime GPU firmware probe, vendor HAL/ABI, Android bootanimation and launcher remain unverified.
+
+
+## Final installer parity and rerun — 2026-12-24
+
+- [x] Matched Chimera AnyKernel3 AVB behavior: `patch_vbmeta_flag=auto` (was previously hard-coded to `0`).
+- [x] KGSL link workflow now watches Beryllium DTS and DTSI changes, not just driver/config files.
+- [x] Build #262 was cancelled by the subsequent installer correction before it reached DTB validation; it is not a pass/fail result.
+- [ ] Build #263 (run `51647671579`) is the current recovery bundle run on commit `70b980ded78608a6ab2e3628a587bd59eb7f02fd`.
+- [ ] KGSL #18 (run `51647677567`) is queued on commit `abf4c4f7b0ba76dec9e1b3c7c11629da0bdb8415`; KGSL #17 is the previous run and may be superseded by concurrency.
+- [ ] No recovery ZIP artifact has been published by these reruns yet.
