@@ -83,6 +83,7 @@ jobs:
           python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
           python3 scripts/synthink/check_bakasu_faccessat_hooks.py
           python3 scripts/synthink/check_novatek_touch_sequence.py
+          python3 scripts/synthink/check_beryllium_panel_port.py
           sh -n scripts/synthink/collect_usb_runtime.sh
           ccache --max-size=5G
           ccache --zero-stats
