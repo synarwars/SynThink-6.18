@@ -98,13 +98,32 @@ else
   echo "DTBO partition not found; no DTBO image copied." > "$OUT/dtbo-status.txt"
 fi
 
+for vbmeta_name in vbmeta vbmeta_system vbmeta_vendor; do
+  vbmeta_source=""
+  if [ -b "/dev/block/bootdevice/by-name/$vbmeta_name" ] && [ -r "/dev/block/bootdevice/by-name/$vbmeta_name" ]; then
+    vbmeta_source="/dev/block/bootdevice/by-name/$vbmeta_name"
+  elif [ -b "/dev/block/by-name/$vbmeta_name" ] && [ -r "/dev/block/by-name/$vbmeta_name" ]; then
+    vbmeta_source="/dev/block/by-name/$vbmeta_name"
+  fi
+  if [ -n "$vbmeta_source" ]; then
+    echo "Reading $vbmeta_name partition (read-only)..."
+    dd if="$vbmeta_source" of="$OUT/$vbmeta_name-stock.img" bs=4M 2>/dev/null
+    test -s "$OUT/$vbmeta_name-stock.img"
+  fi
+done
+
 {
   echo "=== image sizes ==="
-  wc -c "$OUT/boot-stock.img"
-  [ ! -s "$OUT/dtbo-stock.img" ] || wc -c "$OUT/dtbo-stock.img"
+  for image in "$OUT"/*.img; do
+    [ -s "$image" ] && wc -c "$image"
+  done
   echo "=== SHA256 ==="
-  sha256sum "$OUT"/boot-stock.img \
-    $( [ -s "$OUT/dtbo-stock.img" ] && echo "$OUT/dtbo-stock.img" )
+  set -- "$OUT/boot-stock.img"
+  for image in "$OUT"/*.img; do
+    [ "$image" = "$OUT/boot-stock.img" ] && continue
+    [ -s "$image" ] && set -- "$@" "$image"
+  done
+  sha256sum "$@"
 } > "$OUT/SHA256SUMS.txt"
 
 if command -v tar >/dev/null 2>&1; then
