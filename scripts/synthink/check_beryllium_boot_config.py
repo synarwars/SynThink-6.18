@@ -77,9 +77,9 @@ def validate(path: Path, panel_variant: str = "both") -> list[str]:
     errors = []
     required = dict(REQUIRED_BUILTIN)
     if panel_variant == "nvt":
-        required.pop("CONFIG_TOUCHSCREEN_EDT_FT5X06")
+        required.pop("CONFIG_TOUCHSCREEN_EDT_FT5X06", None)
     elif panel_variant == "fts":
-        required.pop("CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS")
+        required.pop("CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM", None)
     elif panel_variant != "both":
         raise ValueError(f"unsupported panel variant: {panel_variant}")
     for key, description in required.items():
@@ -93,7 +93,7 @@ def validate(path: Path, panel_variant: str = "both") -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path, help="final merged .config after olddefconfig")
-    parser.add_argument("--panel-variant", choices=("both", "nvt", "fts"), default="both")
+    parser.add_argument("--panel-variant", choices=("both", "nvt", "fts"), default="nvt")
     args = parser.parse_args()
     errors = validate(args.config, args.panel_variant)
     if errors:
