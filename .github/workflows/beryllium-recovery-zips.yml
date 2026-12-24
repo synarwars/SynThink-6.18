@@ -187,10 +187,14 @@ jobs:
           cp -a out/anykernel-upstream/tools/. out/anykernel-base/tools/
           cp scripts/synthink/anykernel.sh out/anykernel-base/anykernel.sh
           cp scripts/synthink/restore_previous_boot.sh out/anykernel-base/tools/restore_previous_boot.sh
+          cp scripts/synthink/collect_recovery_failure_evidence.sh out/anykernel-base/tools/collect_recovery_failure_evidence.sh
+          cp scripts/synthink/collect_runtime_evidence.sh out/anykernel-base/tools/collect_runtime_evidence.sh
           cp scripts/synthink/banner out/anykernel-base/banner
-          chmod 0755 out/anykernel-base/anykernel.sh out/anykernel-base/tools/restore_previous_boot.sh
+          chmod 0755 out/anykernel-base/anykernel.sh out/anykernel-base/tools/restore_previous_boot.sh out/anykernel-base/tools/collect_recovery_failure_evidence.sh out/anykernel-base/tools/collect_runtime_evidence.sh
           sh -n out/anykernel-base/anykernel.sh
           sh -n out/anykernel-base/tools/restore_previous_boot.sh
+          sh -n out/anykernel-base/tools/collect_recovery_failure_evidence.sh
+          sh -n out/anykernel-base/tools/collect_runtime_evidence.sh
           dtb_dir="out/arch/arm64/boot/dts/qcom"
           for panel in nvt fts; do
             stage="out/package-$panel"
@@ -211,6 +215,8 @@ jobs:
               echo "backup=verified full pre-install boot snapshot; not guaranteed factory-stock"
               echo "avb=vbmeta flags unchanged; no vbmeta partition write"
               echo "rollback=run sh /sdcard/SynThink-backups/restore-previous-boot.sh from recovery terminal"
+              echo "failure_logs=run sh /sdcard/SynThink-backups/collect-recovery-failure-evidence.sh from recovery terminal" 
+              echo "runtime_logs=run su -c sh /sdcard/SynThink-backups/collect-runtime-evidence.sh from Android"
               echo "device_boot=not tested; retain recovery access and verify backup"
               echo "bootanimation_verified=false"
               echo "home_verified=false"
@@ -224,7 +230,45 @@ jobs:
             test "$(unzip -Z1 "$archive" | grep -c '^anykernel[.]sh$')" -eq 1
             test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1
             test "$(unzip -Z1 "$archive" | grep -c '^tools/magiskboot$')" -eq 1
-            test "$(unzip -Z1 "$archive" | grep -c '^tools/restore_previous_boot[.]sh$')" -eq 1
+            test "$(unzip -Z1 "$archive" | grep -c '^tools/restore_previous_boot[.]sh
+            unzip -t "$archive"
+            echo "PASS two-variant Chimera layout: $archive"
+            unzip -l "$archive"
+          done
+      - name: Upload two five-DTB touchscreen ZIPs
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-FTS-Five-DTB-TEST-ZIPs
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
+            test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_recovery_failure_evidence[.]sh
+            unzip -t "$archive"
+            echo "PASS two-variant Chimera layout: $archive"
+            unzip -l "$archive"
+          done
+      - name: Upload two five-DTB touchscreen ZIPs
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-FTS-Five-DTB-TEST-ZIPs
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
+            test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_runtime_evidence[.]sh
+            unzip -t "$archive"
+            echo "PASS two-variant Chimera layout: $archive"
+            unzip -l "$archive"
+          done
+      - name: Upload two five-DTB touchscreen ZIPs
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-FTS-Five-DTB-TEST-ZIPs
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
             unzip -t "$archive"
             echo "PASS two-variant Chimera layout: $archive"
             unzip -l "$archive"
