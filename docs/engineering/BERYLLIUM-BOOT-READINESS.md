@@ -1090,3 +1090,5 @@ The earlier 2026-12-23 decision to keep KGSL disabled in production is supersede
 - [x] Known-good reference workflow #72 passed: both pinned SynThinkV1-5.4 and SynThink-5.4 source trees were compared against 6.18 for Tianma panel commands/timing, touchscreen, regulator, display and SMMU parity. [Run #72](https://github.com/synarwars/SynThink-6.18/actions/runs/51547792893).
 
 - [x] Cross-reference rerun #73 passed after KGSL production config was enabled; both SynThinkV1-5.4 and SynThink-5.4 comparisons remain green. [Run #73](https://github.com/synarwars/SynThink-6.18/actions/runs/51636450625).
+
+- [x] GPU OPP table checked in `sdm845.dtsi`: current upstream Adreno 630.2 table tops at 710 MHz. No 805 MHz overclock was introduced in this bootability pass; keep the stock OPP/fuse behavior until KGSL firmware and thermal runtime are verified.
