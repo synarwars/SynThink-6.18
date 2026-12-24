@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Prepare pinned Qualcomm KGSL for an isolated in-tree Linux Kbuild test.
+"""Prepare the pinned Qualcomm KGSL submodule for Linux 6.18 in-tree Kbuild.
 
-This is an experiment-only source transformation. It does not change the
-submodule commit and must never be used to produce a flashable device image.
+This modifies only the ephemeral CI checkout; the git submodule commit remains
+pinned and unchanged. The resulting built-in driver is used by the Beryllium
+production kernel build and is validated separately from device runtime tests.
 """
 from pathlib import Path
 import subprocess
@@ -66,7 +67,7 @@ def main():
     if old_include not in kbuild:
         raise SystemExit("KGSL Kbuild devfreq include path changed; review before adapting")
     in_tree_kbuild = kbuild.replace(old_include, "-I$(srctree)/drivers/devfreq")
-    # This is an isolated built-in-only experiment. The workflow separately
+    # This is a built-in integration. The workflow separately
     # asserts CONFIG_QCOM_KGSL=y after olddefconfig; use obj-y here so the
     # upstream external-module tristate plumbing cannot silently omit the
     # composite driver from built-in.a during the in-tree integration test.
@@ -77,7 +78,7 @@ def main():
     kbuild_file.write_text(in_tree_kbuild, encoding="utf-8")
 
         # DRM MSM and KGSL are built into the same vmlinux for this coexistence
-    # experiment. Their A6xx implementations export several identical global
+    # production image. Their A6xx implementations export several identical global
     # C identifiers. Prefix the KGSL-private copies to avoid linker collisions;
     # this does not alter DRM MSM or the KGSL DT binding.
     symbol_prefixes = {
@@ -231,9 +232,9 @@ static int adreno_coresight_enable(struct coresight_device *csdev,
     if "simple_ondemand" in governor.read_text(encoding="utf-8"):
         raise SystemExit("KGSL governor override did not take effect")
 
-    print(f"Prepared Qualcomm KGSL {actual} for isolated in-tree compile test")
-    print("External Kbuild/Makefile preserved; isolated experiment forces the KGSL composite into built-in.a after CI asserts CONFIG_QCOM_KGSL=y; msm-adreno-tz selected.")
-    print("KGSL remains built-in per Kconfig; compile experiment only, never flash.")
+    print(f"Prepared Qualcomm KGSL {actual} for Linux 6.18 in-tree production build")
+    print("External Kbuild/Makefile preserved; KGSL composite is built into built-in.a with msm-adreno-tz selected.")
+    print("Device runtime acceptance (firmware, probe, HAL and boot-to-home) remains a separate test.")
 
 
 if __name__ == "__main__":
