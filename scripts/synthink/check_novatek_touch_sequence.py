@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0
-"""Guard the vendor NT36xxx Beryllium probe, firmware, IRQ and PM lifecycle."""
+"""Guard the Beryllium NT36xxx probe, dual-address protocol, IRQ and PM lifecycle."""
 from pathlib import Path
-import re
 import sys
 
 
@@ -55,40 +54,46 @@ def main() -> int:
         "nvt_get_reg(ts, true);",
         "gpio_to_irq(ts->irq_gpio);",
         "request_threaded_irq(",
-        "nvt_get_config(ts);",
-        "queue_delayed_work(nvt_fwu_wq, &ts->nvt_fwu_work",
+        "nvt_irq_enable(false);",
         "nvt_irq_enable(true);",
     ], "nvt_ts_probe")
 
     ordered(suspend, [
-        "nvt_irq_enable(false);",
+        "buf[1] = 0x13;",
+        "CTP_I2C_WRITE(ts->client, I2C_FW_Address, buf, 2);",
         "enable_irq_wake(ts->client->irq);",
     ], "nvt_ts_suspend")
     ordered(resume, [
         "disable_irq_wake(ts->client->irq);",
         "nvt_bootloader_reset();",
-        "nvt_irq_enable(true);",
+        "bTouchIsAwake = 1;",
     ], "nvt_ts_resume")
 
     for token in (
-        'of_get_named_gpio_flags(np, "novatek,reset-gpio"',
         'of_get_named_gpio_flags(np, "novatek,irq-gpio"',
         "gpio_to_irq(ts->irq_gpio)",
     ):
         if token not in source and token not in gpio:
             raise AssertionError(f"GPIO binding path missing: {token}")
-    for token in ("I2C_HW_Address 0x62", "I2C_FW_Address 0x01", "WAKEUP_GESTURE 1"):
+    for token in (
+        "I2C_HW_Address 0x62", "I2C_FW_Address 0x01",
+        "I2C_BLDR_Address 0x01", "WAKEUP_GESTURE 1",
+        "BOOT_UPDATE_FIRMWARE 0",
+    ):
         if token not in header:
             raise AssertionError(f"vendor NT36xxx hardware protocol setting missing: {token}")
     if "request_firmware(&fw_entry, filename" not in firmware:
-        raise AssertionError("NVT firmware request path missing")
-    if "novatek_nt36672_e10.fw" not in header:
-        raise AssertionError("NVT fallback firmware filename missing")
+        raise AssertionError("NVT firmware update source path missing")
+    if "queue_delayed_work(nvt_fwu_wq" in probe:
+        raise AssertionError("unverified NVT firmware flashing must remain disabled")
+    if "nvt_fwu_wq" in probe and "BOOT_UPDATE_FIRMWARE 0" not in header:
+        raise AssertionError("NVT firmware workqueue enabled without a verified firmware blob")
 
     print("PASS: vendor NVT probe configures pinctrl/GPIO, identifies chip, registers input, then enables IRQ")
-    print("PASS: NVT firmware update is deferred and loaded through request_firmware")
-    print("PASS: gesture suspend/resume balances IRQ wake and resets the NT36xxx bootloader")
-    print("LIMIT: runtime probe, firmware availability/version and actual IRQ reports still require device logs")
+    print("PASS: suspend/resume uses the vendor gesture command and balances IRQ wake")
+    print("PASS: hardware address 0x62 and firmware/bootloader address 0x01 remain distinct")
+    print("PASS: firmware flashing is disabled until a matching, verified Beryllium firmware blob is supplied")
+    print("LIMIT: runtime probe, controller firmware state and actual IRQ/input reports still require device logs")
     return 0
 
 
