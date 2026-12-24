@@ -840,3 +840,12 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [x] Extended `check_beryllium_known_good_parity.py` to validate NVT node name/address for all five 6.18 board DTS files against the SynThinkV1 5.4 `novatek@62 / reg=<0x62>` contract and verify the separate 5.4 FTS `focaltech@38 / reg=<0x38>` reference.
 - [x] Extended the independent compiled-artifact acceptance workflow to read the NVT `reg` property from every compiled DTB and require address 0x62. Source-only checks cannot mask a wrong compiled I2C address now.
 - [ ] The new source parity, preboot and five-DTB rebuild runs are queued/running; no post-correction compile or compiled-DTB pass is claimed yet.
+
+
+### Boot payload alignment update — 2026-12-24
+
+- [x] The integrated 6.18 build now also assembles `Image.gz-dtb` as `Image.gz` followed by all five compiled board DTBs in deterministic P0 v2, P0 v2.1, P1 v2.1, P2 v2.1, MP v2.1 order, matching the SynThink-5.4 build's documented packaging pattern.
+- [x] The single ZIP retains the five individual DTB files for inspection and the selector dry-run, and now includes the combined multi-FDT payload as well.
+- [x] Independent artifact acceptance now verifies byte-for-byte that `Image.gz-dtb == Image.gz + DTB[0] + DTB[1] + DTB[2] + DTB[3] + DTB[4]`; it also keeps the five-board selector positive and unknown-board fail-closed tests.
+- [ ] This only validates payload construction. It does not yet prove that the POCO XBL/ABL bootloader selects the intended appended FDT, that the boot image header/ramdisk/AVB contract is correct, or that Android reaches bootanimation/HOME.
+- [ ] The package remains explicitly non-flashable until stock boot/DTBO/vbmeta evidence and the bootloader's actual DTB selection contract are reconciled.
