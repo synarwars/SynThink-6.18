@@ -66,6 +66,27 @@ jobs:
           fetch-depth: 1
           submodules: recursive
 
+      - name: Cache pinned SynThink 5.4 Action 203 source archive
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/SynThink-5.4-source.zip
+          key: synthink-5.4-source-38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9
+
+      - name: Import and port SynThink 5.4 Action 203 FTS driver
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_ZIP="$RUNNER_TEMP/SynThink-5.4-source.zip"
+          SOURCE_URL="https://github.com/synarwars/SynThink-5.4/releases/download/source-5.4.302/SynThink-5.4-source.zip"
+          SOURCE_SHA256="38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9"
+          if [ ! -s "$SOURCE_ZIP" ]; then
+            curl --fail --location --retry 5 --retry-all-errors "$SOURCE_URL" -o "$SOURCE_ZIP"
+          fi
+          echo "$SOURCE_SHA256  $SOURCE_ZIP" | sha256sum -c -
+          python3 -m py_compile scripts/synthink/import_fts_touchscreen_54.py
+          python3 scripts/synthink/import_fts_touchscreen_54.py --source-zip "$SOURCE_ZIP" --kernel-root .
+          python3 scripts/synthink/check_beryllium_fts_port.py
+
       - name: Install build dependencies
         run: |
           set -euo pipefail
