@@ -614,3 +614,11 @@ Pinned reference roots:
 - [x] Added compiled-DTB assertions for exactly one enabled Tianma panel and one NT36672A touchscreen per board DTB; checks require panel vddio/vddpos/vddneg/backlight/reset properties and NVT I2C address 0x01, GPIO31 rising-edge IRQ, GPIO32 active-low reset, both supply handles, pinctrl states and 1080x2246 dimensions.
 - [x] Kept the separate LLVM smoke workflow manual-only. The single five-DTB build already installs the pinned LLVM toolchain and performs the kernel build; the previous push trigger duplicated expensive toolchain work.
 - [ ] Latest five-DTB run #70 / `51523276983` is queued; its result is pending. Earlier overlapping runs were cancelled by newer commits and are not build evidence.
+
+
+## 2026-12-24 — Final CI gate revision
+
+- [x] Panel source gate now checks critical NT36672A page/exit and display-on initialization commands in addition to timings and rails.
+- [x] Compiled-DTB gate validates the panel and touch node properties, not just their compatible strings.
+- [x] The single-bundle workflow remains the only automatic full kernel/DTB build path; the separate LLVM workflow is manual-only to avoid duplicate automatic toolchain builds.
+- [ ] Current source revision `9950381592cf6184e1f4d46657df56d5308591ab`, bundle run #71 / `51523447021`: pending. Earlier #70 was superseded by the added panel-command gate; no successful bundle artifact has been confirmed yet.
