@@ -165,6 +165,16 @@ jobs:
               raise SystemExit(f"{dtb}: expected exactly one {expected_gcc} GCC node, found {gcc_nodes}")
           if "qcom,gcc-sdm845" not in nodes[gcc_nodes[0]]:
               raise SystemExit(f"{dtb}: GCC variant node lacks generic fallback compatible")
+          smmu = "/soc@0/iommu@15000000"
+          if name.endswith("-p0-v2-tianma.dtb"):
+              prop(smmu, "qcom,no-asid-retention")
+          else:
+              try:
+                  prop(smmu, "qcom,no-asid-retention")
+              except subprocess.CalledProcessError:
+                  pass
+              else:
+                  raise SystemExit(f"{dtb}: P0 v2-only no-asid-retention leaked into another board revision")
           required = {"tianma,fhd-video", "novatek,nt36672a-ts"}
           if not required.issubset(found): raise SystemExit(f"{dtb}: missing {sorted(required-found)}")
           panels = [p for p, c in nodes.items() if "tianma,fhd-video" in c]
