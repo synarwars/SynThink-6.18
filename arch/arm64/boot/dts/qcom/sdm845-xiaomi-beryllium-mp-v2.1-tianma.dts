@@ -54,5 +54,5 @@
 				novatek,hw-version = <0x2>;
 				novatek,fw-name = "novatek_nt36672_e10_hw02.fw";
 			};
-		};;
+		};
 };
