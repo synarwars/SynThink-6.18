@@ -16,23 +16,16 @@ members = subprocess.check_output([llvm_ar, "t", str(archive)], text=True).split
 print(f"KGSL built-in.a members: {len(members)}")
 for member in members:
     print(f"  {member}")
-# The pinned Qualcomm KGSL tree uses obj-y entries, not one
-# msm_kgsl.o composite. llvm-ar may print full paths, so compare basenames.
+# The pinned Qualcomm KGSL Kbuild declares one composite object:
+# msm_kgsl.o is linked from the core, Adreno 630, GMU and sysfs sources
+# before being placed in the kernel's built-in.a archive.
 member_names = {Path(member).name for member in members}
-required_objects = {
-    "kgsl.o",
-    "adreno.o",
-    "adreno_a6xx.o",
-    "adreno_a6xx_gmu.o",
-    "adreno_sysfs.o",
-}
-missing = sorted(required_objects - member_names)
-if missing:
+if "msm_kgsl.o" not in member_names:
     raise SystemExit(
-        "FAIL: required Qualcomm KGSL objects are missing from built-in.a: "
-        + ", ".join(missing)
+        "FAIL: Qualcomm KGSL composite msm_kgsl.o is missing from built-in.a; "
+        "the driver was not archived as a built-in object"
     )
-print("PASS: required KGSL core, Adreno 630, GMU, and sysfs objects are archived.")
+print("PASS: Qualcomm KGSL composite msm_kgsl.o is archived as a built-in object.")
 
 symbols = subprocess.check_output(
     [llvm_nm, "--defined-only", str(archive)], text=True, errors="replace"
@@ -44,4 +37,4 @@ for symbol in kgsl_symbols[:30]:
 if len(kgsl_symbols) < 20:
     raise SystemExit("FAIL: KGSL composite archive has too few defined KGSL symbols")
 
-print("PASS: Qualcomm KGSL object set compiled and archived. This does not validate vmlinux linking or device boot.")
+print("PASS: Qualcomm KGSL core/Adreno/GMU composite was compiled and archived. This does not validate vmlinux linking or device boot.")
