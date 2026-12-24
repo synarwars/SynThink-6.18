@@ -1,0 +1,32 @@
+# SynThink 6.18 Beryllium multi-DTB recovery packaging — 2026-12-24
+
+## Required release shape
+
+- Exactly two flashable AnyKernel3 ZIPs: one NVT/Tianma and one FTS/EBBG.
+- Each ZIP contains exactly one root-level `Image.gz-dtb`.
+- Each `Image.gz-dtb` is a gzip kernel followed by five raw FDT blobs in board order.
+- The five board IDs are P0 v2 (60 / MSM revision 131072), P0 v2.1 (60 / 131073), P1 v2.1 (61 / 131073), P2 v2.1 (62 / 131073), and MP v2.1 (69 / 131073).
+- No separate `Image.gz`, no `dtbs/` directory, and no standalone `.dtb` files inside either ZIP.
+- AnyKernel3 keeps the Chimera-style root layout and runs `dump_boot; write_boot;`; the existing ROM ramdisk is preserved.
+
+## Source comparison
+
+- NGK (`Pierre2324/NGK_android_kernel_xiaomi_sdm845`) and Chimera (`xMikkkaa/chimera_kernel_beryllium`) both list five Beryllium board DTBs under the E10 device family in `arch/arm64/boot/dts/qcom/Makefile`.
+- Their ARM64 build rule is `Image.gz-dtb: Image.gz $(DTB_OBJS)` with `cat` over the complete DTB object list. This is the reference mechanism: all board DTBs are appended to one kernel image; the Qualcomm boot chain selects the matching board/MSM identity.
+- SynThinkV1 5.4's AnyKernel3 script is deliberately simple: `dump_boot; write_boot;`. The package does not perform a runtime one-DTB selector.
+- Kaiyaa's reference repository was identified as `Kaiyaa77Ar/kernel_419_xiaomi_beryllium` (default branch `v1.0`); its exact build/package implementation remains to be cross-checked separately.
+
+## Changes committed to main
+
+- Added `scripts/synthink/build_five_dtb_image.py` to validate and append exactly five NVT or FTS board DTBs after the compressed kernel.
+- Reworked `.github/workflows/beryllium-recovery-zips.yml` to build both NVT and FTS DTB sets and package exactly two ZIPs.
+- Updated recovery ZIP acceptance to parse and validate all ten appended DTBs across the two ZIPs.
+- Updated DTB identity audit to inspect both five-DTB bundles.
+- Work remains on `main`; no new branch was created.
+
+## Important validation limits / remaining work
+
+- CI compilation, FDT identity checks, archive layout checks, and AnyKernel ZIP integrity are required before artifacts are considered ready.
+- A successful build does not prove bootloader DTB selection on the physical phone.
+- FTS/EBBG display support is not yet proven in the Linux 6.18 DRM panel stack. The current FTS DTS uses `ebbg,ft8719`; the source search found the downstream MDSS panel description in NGK/Chimera but did not find a matching upstream DRM panel driver in SynThink 6.18. This must be resolved and validated before claiming FTS boot-to-animation or HOME.
+- Neither NVT nor FTS bootanimation/HOME is marked verified until physical device testing confirms it.
