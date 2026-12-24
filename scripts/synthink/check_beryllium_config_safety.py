@@ -75,7 +75,7 @@ def verify(production: Path, experiment: Path) -> dict:
         "fts_reset_suspend:": ('pins = "gpio32";', "bias-pull-down;", "output-low;"),
     }.items():
         start = common_dts.find(label)
-        end = common_dts.find("\\n\\t};", start)
+        end = common_dts.find("\n\t};", start)
         if start < 0 or end < 0:
             raise ValueError(f"missing FTS pinctrl state: {label}")
         state = common_dts[start:end]
