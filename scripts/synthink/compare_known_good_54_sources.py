@@ -119,8 +119,24 @@ def main() -> int:
         summarize_tree(args.synthink54_root.resolve(), "SynThink-5.4 source-5.4.302 @ asset SHA256 38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9"),
         summarize_tree(args.target_root.resolve(), "SynThink-6.18 current checkout"),
     ]
+    target_root = args.target_root.resolve()
+    target_files = {
+        name: summarize_file(target_root, name)
+        for name in (
+            "sdm845-xiaomi-beryllium-common.dtsi",
+            "sdm845-xiaomi-beryllium-p0-v2-tianma.dts",
+            "sdm845-xiaomi-beryllium-p0-v2.1-tianma.dts",
+            "sdm845-xiaomi-beryllium-p1-v2.1-tianma.dts",
+            "sdm845-xiaomi-beryllium-p2-v2.1-tianma.dts",
+            "sdm845-xiaomi-beryllium-mp-v2.1-tianma.dts",
+            "panel-novatek-nt36672a.c",
+            "novatek-nvt-ts.c",
+        )
+    }
+    target_present = sum(item["present"] for item in target_files.values())
     report = {
-        "result": "PASS" if all(tree["board_file_count"] >= 1 for tree in trees) else "BLOCKED_REFERENCE_FILES_MISSING",
+        "result": "PASS" if all(tree["board_file_count"] >= 1 for tree in trees[:2]) and target_present == len(target_files) else "BLOCKED_REFERENCE_FILES_MISSING",
+        "target_linux_6_18_files": target_files,
         "purpose": "Cross-reference boot-confirmed 5.4 device ports; do not blindly copy downstream APIs into Linux 6.18.",
         "device": "Xiaomi POCO F1 Beryllium / SDM845",
         "trees": trees,
