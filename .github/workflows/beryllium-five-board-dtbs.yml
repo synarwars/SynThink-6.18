@@ -28,6 +28,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
+          submodules: recursive
 
       - name: Cache pinned SynThink 5.4 Action 203 source archive
         uses: actions/cache@v5
