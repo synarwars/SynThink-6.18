@@ -164,7 +164,7 @@ def main() -> None:
         require("reg = <0x01>;" not in candidate,
                 f"{variant}: stale NVT I2C address 0x01 remains")
 
-    print("PASS: Linux 6.18 Tianma command tables, shutdown sequence, mode timings, NVT I2C address 0x62 and touch GPIOs and P0 v2 SMMU quirk match the SynThinkV1 5.4 reference.")
+    print("PASS: Linux 6.18 Tianma command tables, shutdown sequence, mode timings, NVT I2C address 0x62, touch GPIOs and P0 v2 SMMU quirk match the SynThinkV1 5.4 reference.")
     print("LIMIT: this is a source-parity check; it does not prove panel illumination, IRQ activity, or boot-to-HOME.")
 
 
