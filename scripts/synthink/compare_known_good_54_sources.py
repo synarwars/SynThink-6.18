@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Compare Beryllium bring-up invariants across both boot-confirmed SynThink 5.4 trees and Linux 6.18.
+
+This is a source-port audit, not a claim that source equality proves boot.
+It records exact source files/hashes and extracts hardware-critical tokens so
+Linux 6.18 API differences can be reviewed without blindly copying 5.4 code.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+
+BOARD_FILES = (
+    "beryllium-p0-v2.dts",
+    "beryllium-p0-v2.1.dts",
+    "beryllium-p1-v2.1.dts",
+    "beryllium-p2-v2.1.dts",
+    "beryllium-mp-v2.1.dts",
+)
+CRITICAL_PATTERNS = {
+    "board_identity": r"qcom,(?:board-id|msm-id)\\s*=\\s*<[^>]+>",
+    "panel_selection": r"(?:qcom,dsi-default-panel|display_panel|dsi_tianma_fhd_nt36672a_video)[^;]*",
+    "panel_compatible": r"(?:tianma,fhd-video|novatek,nt36672a|novatek,nt36672a-ts)",
+    "panel_dimensions": r"(?:panel-width|width|touchscreen-size-x)[^;]*|(?:panel-height|height|touchscreen-size-y)[^;]*",
+    "panel_timing": r"(?:h-front-porch|h-back-porch|h-pulse-width|v-front-porch|v-back-porch|v-pulse-width|pixel-clock|clock)[^;]*",
+    "panel_supply": r"(?:vddio|vddpos|vddneg|lab|ibb|vci)[^;]*",
+    "touch_irq_reset": r"(?:interrupts|irq-gpios|reset-gpios|platform-reset-gpio)[^;]*",
+    "touch_pinctrl": r"(?:pinctrl-[0-9]+|pinctrl-names)[^;]*",
+    "dsi_clock": r"(?:qcom,dsi-select-clocks|BYTECLK_SRC_0_CLK|PCLK_SRC_0_CLK|src_byte_clk0|src_pixel_clk0)[^;]*",
+    "nvt_pm": r"(?:enable_irq_wake|disable_irq_wake|gesture|suspend|resume)[^;]*",
+    "fts_pm": r"(?:enable_irq_wake|disable_irq_wake|FTS_GESTURE_EN|lpwg_mode|suspend|resume)[^;]*",
+}
+PANEL_FILES = (
+    "dsi-panel-tianma-fhd-nt36672a-video.dtsi",
+    "dsi-panel-ebbg-fhd-ft8719-video.dtsi",
+)
+COMMON_FILES = (
+    "beryllium-p0.dtsi",
+    "beryllium-mp.dtsi",
+    "beryllium-p0-pinctrl.dtsi",
+    "xiaomi-common-sde-display.dtsi",
+)
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def find_file(root: Path, filename: str) -> Path | None:
+    matches = sorted(root.rglob(filename))
+    return matches[0] if matches else None
+
+
+def summarize_file(root: Path, filename: str) -> dict:
+    path = find_file(root, filename)
+    if path is None:
+        return {"present": False, "filename": filename}
+    raw = path.read_bytes()
+    text = raw.decode("utf-8", errors="replace")
+    extracted = {}
+    for name, pattern in CRITICAL_PATTERNS.items():
+        hits = re.findall(pattern, text, flags=re.IGNORECASE | re.MULTILINE)
+        if hits:
+            extracted[name] = sorted({re.sub(r"\\s+", " ", hit.strip()) for hit in hits})[:80]
+    return {
+        "present": True,
+        "path": str(path.relative_to(root)),
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "bytes": len(raw),
+        "extracted": extracted,
+    }
+
+
+def summarize_tree(root: Path, label: str) -> dict:
+    files = {}
+    expected = list(BOARD_FILES) + list(PANEL_FILES) + list(COMMON_FILES)
+    for filename in expected:
+        files[filename] = summarize_file(root, filename)
+    # Also inventory matching driver source files; names differ between
+    # downstream 5.4 and mainline 6.18, so record paths and hashes by token.
+    driver_inventory = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file() or path.suffix not in {".c", ".h"}:
+            continue
+        low = path.name.lower()
+        if any(token in low for token in ("nt36", "novatek", "focaltech", "dsi_panel", "nt36672")):
+            driver_inventory.append({
+                "path": str(path.relative_to(root)),
+                "sha256": sha256(path),
+                "bytes": path.stat().st_size,
+            })
+    return {
+        "label": label,
+        "root": str(root),
+        "board_file_count": sum(files[name]["present"] for name in BOARD_FILES),
+        "files": files,
+        "touch_display_driver_inventory": driver_inventory[:300],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--synthinkv1-root", type=Path, required=True)
+    parser.add_argument("--synthink54-root", type=Path, required=True)
+    parser.add_argument("--target-root", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+
+    trees = [
+        summarize_tree(args.synthinkv1_root.resolve(), "SynThinkV1-5.4 @ 6730a4b90cacd2f48ca1a10ec56b0d754b4f6404"),
+        summarize_tree(args.synthink54_root.resolve(), "SynThink-5.4 source-5.4.302 @ asset SHA256 38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9"),
+        summarize_tree(args.target_root.resolve(), "SynThink-6.18 current checkout"),
+    ]
+    report = {
+        "result": "PASS" if all(tree["board_file_count"] >= 1 for tree in trees) else "BLOCKED_REFERENCE_FILES_MISSING",
+        "purpose": "Cross-reference boot-confirmed 5.4 device ports; do not blindly copy downstream APIs into Linux 6.18.",
+        "device": "Xiaomi POCO F1 Beryllium / SDM845",
+        "trees": trees,
+        "review_rules": [
+            "Treat 5.4 board DTS, panel power/timing, GPIO/pinctrl, touch and suspend/resume paths as known-working references only where supported by device evidence.",
+            "Port hardware values and sequencing; adapt drivers and bindings to Linux 6.18 APIs.",
+            "Do not enable NVT and FTS simultaneously because their Beryllium variants share physical IRQ/reset resources.",
+            "Keep board revision differences separate; never select a DTB by filename or assume all five revisions are identical.",
+            "Source/compile comparison is not proof of bootanimation or HOME; physical acceptance still requires runtime evidence.",
+        ],
+    }
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    print(json.dumps({
+        "result": report["result"],
+        "board_file_count": {tree["label"]: tree["board_file_count"] for tree in trees},
+        "report": str(args.output),
+    }, indent=2))
+    return 0 if report["result"] == "PASS" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
