@@ -793,3 +793,15 @@ The installer model must select one matching FDT at recovery time. The archive h
 - [ ] The new reference-audit CI run and artifact are pending. Its result must be reviewed before deciding which 5.4 boot-path changes are safe to port.
 - [ ] The exact previously booted SynThink-5.4 artifact/commit and device-side boot evidence are still needed to turn the user's historical boot confirmation into a reproducible golden artifact.
 
+
+
+## 2026-12-24 — Added SynThink 5.4 and SynThinkV1 5.4 as boot-known reference baselines
+
+- [x] Added explicit references beyond SynThink-5.10:
+  - `SynThink-5.4`: boot-confirmed baseline is recorded in `docs/SYNTHINK-5.4-AUDIT.md` (user-confirmed boot on the target Linux 4.9-based ROM). Successful build/package reference: run #250, `49882401803`, commit `a6cdae720afc`; all four NVT/FTS × stock596/OC710 jobs built and uploaded AnyKernel3 ZIPs successfully.
+  - `SynThinkV1-5.4`: Beryllium hardware source reference includes the five board revision DTS files, P0 pinctrl inherited by P1/P2/MP, and the Tianma NT36672A GCDB command/timing source. Successful CI references include run #92 `50889024901` and NVT/FTS stress run #140 `50889024733`, both on commit `e285e4b58940`. These runs prove compile/package, while the device boot confirmation is from the user's established project history.
+- [x] Added `.github/workflows/beryllium-known-good-parity.yml` and `scripts/synthink/check_beryllium_known_good_parity.py`. CI checks the actual 6.18 Tianma init and shutdown command arrays against SynThinkV1 5.4's GCDB table, checks 1080×2246 and all horizontal/vertical porches, checks NVT GPIO31/GPIO32 electrical states and rails, and checks the P0 v2 SMMU quirk.
+- [x] Cross-version command comparison found a real shutdown-port mismatch: Linux 6.18 sent vendor register `C3=0x01` during panel power-off, while the known-good SynThinkV1 5.4 panel table sends `C3=0x00`. Corrected the 6.18 off-command to `C3=0x00`. Init command arrays were independently compared: 286 vendor writes match in order; shutdown sequence now matches all four vendor writes.
+- [x] Found and fixed a compile blocker in the new P0 v2 SMMU workaround: Linux 6.18's `arm-smmu.h` lacked the `ARM_SMMU_CB_S1_TLBIALL` register definition. Added the Qualcomm register offset `0x618`, matching the SynThinkV1/downstream SMMU register definition.
+- [ ] New known-good parity workflow and integrated kernel build must pass after these changes. No 6.18 boot-to-animation or HOME result is claimed.
+- [ ] A timing discrepancy remains under investigation: known-good SynThinkV1 DTS porch values calculate to a 161331 kHz DRM pixel clock, while the earlier captured running ROM mode diagnostic reported 147160. Preserve the known-good porch/command set for now; reconcile the diagnostic's clock field against the actual stock boot/DTBO and DRM mode before changing the panel clock.
