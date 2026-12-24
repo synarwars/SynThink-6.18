@@ -89,9 +89,9 @@ jobs:
                   dec=zlib.decompressobj(31)
                   kernel=dec.decompress(payload)
                   dtb=dec.unused_data
-                  if len(kernel)<64 or kernel[0x38:0x3c] != b"ARM\\x64":
+                  if len(kernel)<64 or kernel[0x38:0x3c] != b"ARM\x64":
                       raise SystemExit(f"{variant}: invalid ARM64 Image inside payload")
-                  if len(dtb)<40 or dtb[:4] != b"\\xd0\\x0d\\xfe\\xed":
+                  if len(dtb)<40 or dtb[:4] != b"\xd0\x0d\xfe\xed":
                       raise SystemExit(f"{variant}: missing appended FDT")
                   dtbfile=stage/"selected.dtb"
                   dtbfile.write_bytes(dtb)
@@ -111,7 +111,7 @@ jobs:
                                      "board_id":board,"msm_revision":revision}
           out={"result":"PASS","layout":"Chimera-compatible: one root Image.gz-dtb; no Image.gz; no dtbs directory; no standalone DTB",
                "packages":reports,"physical_boot_verified":False}
-          Path("recovery-zip-audit.json").write_text(json.dumps(out,indent=2)+"\\n")
+          Path("recovery-zip-audit.json").write_text(json.dumps(out,indent=2)+"\n")
           print(json.dumps(out,indent=2))
           PY
 
