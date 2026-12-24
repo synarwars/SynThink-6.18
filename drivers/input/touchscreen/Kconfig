@@ -1424,4 +1424,11 @@ config TOUCHSCREEN_HIMAX_HX83112B
 	  To compile this driver as a module, choose M here: the
 	  module will be called himax_hx83112b.
 
+config TOUCHSCREEN_NT36XXX_BERYLLIUM
+	bool "Novatek NT36672A Beryllium touchscreen"
+	depends on I2C && INPUT && GPIOLIB && REGULATOR && OF && FW_LOADER
+	help
+	  Say Y for the Xiaomi POCO F1 Beryllium NT36672A touchscreen.
+	  This uses the downstream NT36xxx protocol with hardware I2C address 0x62.
+
 endif
