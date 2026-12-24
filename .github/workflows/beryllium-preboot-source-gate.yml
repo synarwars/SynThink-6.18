@@ -58,6 +58,7 @@ jobs:
           python3 scripts/synthink/check_beryllium_panel_port.py
           python3 scripts/synthink/check_beryllium_board_revisions.py
           sh -n scripts/synthink/select_beryllium_dtb.sh
+          sh -n scripts/synthink/anykernel.sh
           sh -n tools/collect_stock_boot_chain_evidence.sh
 
       - name: Validate production/experiment configuration boundary
