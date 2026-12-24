@@ -27,9 +27,9 @@
 &i2c14 {
 	status = "okay";
 
-	touchscreen@1 {
+	touchscreen@62 {
 		compatible = "novatek,nt36672a-ts";
-		reg = <0x01>;
+		reg = <0x62>;
 		interrupts-extended = <&tlmm 31 IRQ_TYPE_EDGE_RISING>;
 		reset-gpios = <&tlmm 32 GPIO_ACTIVE_LOW>;
 		panel = <&display_panel>;
