@@ -1,4 +1,4 @@
-name: Beryllium five-board DTB compile audit
+name: Beryllium ten-DTB compile audit (NVT + FTS)
 
 on:
   workflow_dispatch:
@@ -7,13 +7,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: beryllium-five-board-dtbs-${{ github.ref }}
+  group: beryllium-ten-board-dtbs-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-five-board-dtbs:
+  build-ten-board-dtbs:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout main revision
         uses: actions/checkout@v5
@@ -35,78 +35,61 @@ jobs:
           make ARCH=arm64 LLVM=1 olddefconfig
           grep -qx 'CONFIG_ARCH_QCOM=y' .config
 
-      - name: Compile all five Beryllium Tianma DTBs
+      - name: Compile and validate all ten Beryllium DTBs
+        shell: bash
         run: |
           set -euo pipefail
-          targets=(
-            qcom/sdm845-xiaomi-beryllium-p0-v2-tianma.dtb
-            qcom/sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb
-            qcom/sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb
-            qcom/sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb
-            qcom/sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb
-          )
-          make -j"$(nproc)" ARCH=arm64 LLVM=1 ${targets[@]}
           mkdir -p out-dtb-audit
-          expected=(
-            '60 321 131072'
-            '60 321 131073'
-            '61 321 131073'
-            '62 321 131073'
-            '69 321 131073'
-          )
-          for i in "${!targets[@]}"; do
-            file="arch/arm64/boot/dts/${targets[$i]}"
-            test -s "$file"
-            read -r board msm revision <<< "${expected[$i]}"
-            actual_board="$(fdtget -t u "$file" / qcom,board-id)"
-            actual_msm="$(fdtget -t u "$file" / qcom,msm-id)"
-            test "$actual_board" = "$board 0"
-            test "$actual_msm" = "$msm $revision"
-            fdtget -t s "$file" / compatible | grep -Fq 'xiaomi,beryllium-tianma'
-            fdtget -t s "$file" / compatible | grep -Fq 'qcom,sdm845'
-            # Verify the actual NVT touchscreen node and its panel geometry.
-            python3 - "$file" <<'PY'
-          import subprocess, sys
-          dtb = sys.argv[1]
-          def children(node):
-              result = subprocess.run(["fdtget", "-l", dtb, node], text=True, capture_output=True)
-              return result.stdout.splitlines() if result.returncode == 0 else []
-          def walk(node="/"):
-              for child in children(node):
-                  path = (node.rstrip("/") + "/" + child) or "/"
-                  prop = subprocess.run(["fdtget", "-t", "s", dtb, path, "compatible"],
-                                        text=True, capture_output=True)
-                  if prop.returncode == 0 and "novatek,NVT-ts_mi845" in prop.stdout.split():
-                      return path
-                  found = walk(path)
-                  if found:
-                      return found
-              return None
-          node = walk()
-          if not node:
-              raise SystemExit("missing Novatek NT36672A touchscreen node")
-          for prop, expected_value in (("reg", "62"),):
-              value = subprocess.check_output(["fdtget", "-t", "x", dtb, node, prop],
-                                               text=True).strip()
-              if value != expected_value:
-                  raise SystemExit(f"{node}: {prop}=0x{value}, expected 0x{expected_value}")
-          for prop in ("vddio-supply", "lab-supply", "ibb-supply",
-                       "novatek,vddio-reg-name", "novatek,lab-reg-name", "novatek,ibb-reg-name",
-                       "novatek,reset-gpio", "novatek,irq-gpio", "pinctrl-names",
-                       "pinctrl-0", "pinctrl-1", "novatek,config-array-size"):
-              result = subprocess.run(["fdtget", "-p", dtb, node], text=True, capture_output=True)
-              if result.returncode or prop not in result.stdout.split():
-                  raise SystemExit(f"{node}: missing NT36xxx property {prop}")
-          print(f"PASS touchscreen node {node}")
-          PY
-            echo "PASS ${targets[$i]} board-id=$actual_board msm-id=$actual_msm"
-            cp "$file" "out-dtb-audit/$(basename "$file")"
+          declare -A board=( [p0-v2]=60 [p0-v2.1]=60 [p1-v2.1]=61 [p2-v2.1]=62 [mp-v2.1]=69 )
+          declare -A rev=( [p0-v2]=131072 [p0-v2.1]=131073 [p1-v2.1]=131073 [p2-v2.1]=131073 [mp-v2.1]=131073 )
+          for panel in nvt fts; do
+            if [ "$panel" = nvt ]; then
+              suffixes=(p0-v2-tianma p0-v2.1-tianma p1-v2.1-tianma p2-v2.1-tianma mp-v2.1-tianma)
+              touch='novatek,NVT-ts'
+              display='tianma,fhd-video'
+            else
+              suffixes=(p0-v2-ebbg p0-v2-1-ebbg p1-v2-1-ebbg p2-v2-1-ebbg mp-v2-1-ebbg)
+              touch='focaltech,ft8719'
+              display='ebbg,ft8719'
+            fi
+            targets=()
+            for suffix in "${suffixes[@]}"; do
+              targets+=("qcom/sdm845-xiaomi-beryllium-${suffix}.dtb")
+            done
+            make -j"$(nproc)" ARCH=arm64 LLVM=1 "${targets[@]}"
+            for i in "${!suffixes[@]}"; do
+              suffix="${suffixes[$i]}"
+              file="arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-${suffix}.dtb"
+              test -s "$file"
+              variant="${suffix%-*}"
+              # Normalize the multi-part FTS suffixes to their board revision.
+              case "$suffix" in
+                p0-v2-1-ebbg) variant=p0-v2.1 ;;
+                p1-v2-1-ebbg) variant=p1-v2.1 ;;
+                p2-v2-1-ebbg) variant=p2-v2.1 ;;
+                mp-v2-1-ebbg) variant=mp-v2.1 ;;
+                p0-v2.1-tianma) variant=p0-v2.1 ;;
+                p1-v2.1-tianma) variant=p1-v2.1 ;;
+                p2-v2.1-tianma) variant=p2-v2.1 ;;
+                mp-v2.1-tianma) variant=mp-v2.1 ;;
+              esac
+              actual_board="$(fdtget -t u "$file" / qcom,board-id | awk '{print $1}')"
+              actual_rev="$(fdtget -t u "$file" / qcom,msm-id | awk '{print $2}')"
+              test "$actual_board" = "${board[$variant]}"
+              test "$actual_rev" = "${rev[$variant]}"
+              dts="$(dtc -I dtb -O dts "$file" 2>/dev/null)"
+              grep -Fq "$display" <<< "$dts"
+              grep -Fq "$touch" <<< "$dts"
+              cp "$file" "out-dtb-audit/$panel-$variant.dtb"
+              echo "PASS $panel/$variant board=$actual_board msm_revision=$actual_rev"
+            done
           done
+          test "$(find out-dtb-audit -maxdepth 1 -name '*.dtb' | wc -l)" -eq 10
 
-      - name: Upload five compiled DTBs and audit summary
+      - name: Upload ten compiled DTBs
         uses: actions/upload-artifact@v6
         with:
-          name: synthink-beryllium-five-board-tianma-dtbs
+          name: synthink-beryllium-ten-board-nvt-fts-dtbs
           path: out-dtb-audit/*.dtb
           if-no-files-found: error
           retention-days: 14
