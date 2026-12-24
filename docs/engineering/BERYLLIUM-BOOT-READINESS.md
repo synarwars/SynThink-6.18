@@ -1088,3 +1088,5 @@ The earlier 2026-12-23 decision to keep KGSL disabled in production is supersede
 - [ ] Build #259 and KGSL link-check #14 are the active build validations for this revision.
 
 - [x] Known-good reference workflow #72 passed: both pinned SynThinkV1-5.4 and SynThink-5.4 source trees were compared against 6.18 for Tianma panel commands/timing, touchscreen, regulator, display and SMMU parity. [Run #72](https://github.com/synarwars/SynThink-6.18/actions/runs/51547792893).
+
+- [x] Cross-reference rerun #73 passed after KGSL production config was enabled; both SynThinkV1-5.4 and SynThink-5.4 comparisons remain green. [Run #73](https://github.com/synarwars/SynThink-6.18/actions/runs/51636450625).
