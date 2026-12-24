@@ -67,7 +67,9 @@ def main() -> int:
     ):
         require(f"arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-{variant}.dts", (
             '"tianma,fhd-video", "novatek,nt36672a"',
+            "touchscreen@62 {",
             'compatible = "novatek,nt36672a-ts";',
+            "reg = <0x62>;",
             "interrupts-extended = <&tlmm 31 IRQ_TYPE_EDGE_RISING>;",
             "reset-gpios = <&tlmm 32 GPIO_ACTIVE_LOW>;",
             "iovcc-supply = <&vreg_l14a_1p8>;",
