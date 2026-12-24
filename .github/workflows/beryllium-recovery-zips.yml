@@ -231,14 +231,14 @@ jobs:
             echo "kernel=6.18.70-SynThink"
             echo "board_dtbs=5"
             echo "dtb_payload=one ZIP contains Image.gz and exactly five raw DTBs"
-            echo "dtb_selection=selector reads qcom,board-id and qcom,msm-id and appends exactly one matching DTB to Image.gz"
+            echo "dtb_selection=recovery qcom,board-id + qcom,msm-id selects exactly one matching raw FDT"
             echo "panel=Tianma FHD video"
             echo "touchscreen=Novatek NT36672A at I2C 0x62"
             echo "flashable=false"
             echo "device_boot=not tested"
             echo "bootanimation_verified=false"
             echo "home_verified=false"
-            echo "note=Non-flashable validation bundle; no partition writes."
+            echo "note=not flashable. Selector is dry-run only and does not write boot partition"
           } > out/synthink-bundle/BUILD-REPORT.txt
           (cd out/synthink-bundle && sha256sum Image.gz dtbs/*.dtb tools/select_beryllium_dtb.sh > SHA256SUMS)
           (cd out && zip -qr SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip synthink-bundle)
