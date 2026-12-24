@@ -18,13 +18,20 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("FAIL: " + message)
 
 
-def node_body(source: str, name: str) -> str:
-    match = re.search(
-        r"(?ms)^\s*" + re.escape(name) + r"\s*\{(.*?)^\s*\};",
-        source,
-    )
-    return match.group(1) if match else ""
-
+def node_body(source: str, node: str) -> str:
+    match = re.search(r"(?m)^\\s*" + re.escape(node) + r"\\s*\\{", source)
+    if not match:
+        return ""
+    start = match.end()
+    depth = 1
+    for index in range(start, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start:index]
+    return ""
 
 def main() -> int:
     driver_path = "drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx.c"
