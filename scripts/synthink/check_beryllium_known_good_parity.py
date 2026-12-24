@@ -97,7 +97,7 @@ def main() -> None:
         ".hdisplay": 1080,
         ".vdisplay": 2246,
     }.items():
-        require(re.search(rf"{re.escape(prop)}\s*=\s*{value}\s*;", panel) is not None,
+        require(re.search(rf"{re.escape(prop)}\\s*=\\s*{value}\\s*,", panel) is not None,
                 f"Linux 6.18 panel driver does not preserve {prop}={value}")
 
     # Verify each DRM mode total and porch against the downstream display timing.
