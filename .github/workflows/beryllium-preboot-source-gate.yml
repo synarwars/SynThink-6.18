@@ -57,6 +57,7 @@ jobs:
           python3 scripts/synthink/check_novatek_touch_sequence.py
           python3 scripts/synthink/check_beryllium_panel_port.py
           python3 scripts/synthink/check_beryllium_display_handoff.py
+          sh -n scripts/synthink/restore_previous_boot.sh
           python3 scripts/synthink/check_beryllium_board_revisions.py
           sh -n scripts/synthink/anykernel.sh
           sh -n scripts/synthink/restore_previous_boot.sh
