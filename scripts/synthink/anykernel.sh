@@ -66,5 +66,5 @@ write_boot;
 ui_print "SynThink kernel written. Pre-install boot snapshot is on internal storage.";
 ui_print "Rollback from recovery terminal: sh /sdcard/SynThink-backups/restore-previous-boot.sh";
 ui_print "After failed boot, collect pstore: sh /sdcard/SynThink-backups/collect_recovery_failure_evidence.sh";
-ui_print "After Android starts, collect runtime: su -c sh /sdcard/SynThink-backups/collect_runtime_evidence.sh";
+ui_print "After Android starts, collect runtime: su -c 'sh /sdcard/SynThink-backups/collect_runtime_evidence.sh'";
 ui_print "Snapshot restores the exact boot image present before installation; it is not guaranteed factory stock."
