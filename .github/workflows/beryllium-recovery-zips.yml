@@ -145,6 +145,9 @@ jobs:
           nodes = {}
           def prop(node, name, kind="u"):
               return subprocess.check_output(["fdtget", "-t", kind, dtb, node, name], text=True).split()
+          def hasprop(node, name):
+              try: return name in subprocess.check_output(["fdtget", "-p", dtb, node], text=True).split()
+              except subprocess.CalledProcessError: return False
           def walk(node="/"):
               try: children = subprocess.check_output(["fdtget", "-l", dtb, node], text=True).splitlines()
               except subprocess.CalledProcessError: return
@@ -167,14 +170,10 @@ jobs:
               raise SystemExit(f"{dtb}: GCC variant node lacks generic fallback compatible")
           smmu = "/soc@0/iommu@15000000"
           if name.endswith("-p0-v2-tianma.dtb"):
-              prop(smmu, "qcom,no-asid-retention")
-          else:
-              try:
-                  prop(smmu, "qcom,no-asid-retention")
-              except subprocess.CalledProcessError:
-                  pass
-              else:
-                  raise SystemExit(f"{dtb}: P0 v2-only no-asid-retention leaked into another board revision")
+              if not hasprop(smmu, "qcom,no-asid-retention"):
+                  raise SystemExit(f"{dtb}: missing P0 v2 no-asid-retention property")
+          elif hasprop(smmu, "qcom,no-asid-retention"):
+              raise SystemExit(f"{dtb}: P0 v2-only no-asid-retention leaked into another board revision")
           required = {"tianma,fhd-video", "novatek,nt36672a-ts"}
           if not required.issubset(found): raise SystemExit(f"{dtb}: missing {sorted(required-found)}")
           panels = [p for p, c in nodes.items() if "tianma,fhd-video" in c]
