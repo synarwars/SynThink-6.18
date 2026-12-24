@@ -1079,3 +1079,5 @@ The earlier 2026-12-23 decision to keep KGSL disabled in production is supersede
 - [x] Installer now runs the five-board selector first, then moves `Image.gz` to `tools/Image.gz.kernel-source` before `write_boot`. This leaves only the selected root `Image.gz-dtb` in AnyKernel3's image search order.
 - [x] Added a regression check requiring the order: DTB selector -> move source Image.gz -> `write_boot`. The recovery ZIP acceptance audit repeats the same check.
 - [ ] The replacement build must pass source tests, KGSL link checks, five DTB checks, package audit and artifact upload before the ZIP is treated as ready for device testing.
+
+- [x] Boot/AVB source and image-inspector audit #65 passed on commit `4036528ecabe90cb21b29b368f6d8bcb62301b7d`; the new AnyKernel image-order regression is included in its source test run. This is source/image inspection evidence, not a physical boot or boot-to-HOME result.
