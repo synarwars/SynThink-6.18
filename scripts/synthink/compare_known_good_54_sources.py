@@ -112,10 +112,10 @@ def parse_downstream_dsi_commands(path: Path | None) -> list[list[int]]:
     if path is None:
         return []
     text = path.read_text(encoding="utf-8", errors="replace")
-    match = re.search(r"qcom,mdss-dsi-on-command\\s*=\\s*\\[(.*?)\\]\\s*;", text, re.S)
+    match = re.search(r"qcom,mdss-dsi-on-command\s*=\s*\[(.*?)\]\s*;", text, re.S)
     if not match:
         return []
-    payload = re.sub(r"/\\*.*?\\*/", "", match.group(1), flags=re.S)
+    payload = re.sub(r"/\*.*?\*/", "", match.group(1), flags=re.S)
     values = [int(token, 16) for token in re.findall(r"(?<![A-Za-z0-9_])([0-9a-fA-F]{2})(?![A-Za-z0-9_])", payload)]
     packets = []
     offset = 0
@@ -137,10 +137,10 @@ def parse_mainline_dsi_commands(path: Path | None) -> list[list[int]]:
     text = path.read_text(encoding="utf-8", errors="replace")
     packets = []
     for name in ("tianma_fhd_video_on_cmds_1", "tianma_fhd_video_on_cmds_2"):
-        match = re.search(rf"{name}\\[\\]\\s*=\\s*\\{{(.*?)\\n\\}};", text, re.S)
+        match = re.search(rf"{name}\[\]\s*=\s*\{{(.*?)\n\}};", text, re.S)
         if not match:
             return []
-        for data in re.findall(r"\\.data\\s*=\\s*\\{{([^}}]+)\\}}", match.group(1)):
+        for data in re.findall(r"\\.data\s*=\s*\{{([^}}]+)\}}", match.group(1)):
             values = [int(token, 16) for token in re.findall(r"0x([0-9a-fA-F]{2})", data)]
             if values:
                 packets.append(values)
@@ -217,7 +217,7 @@ def main() -> int:
         ],
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({
         "result": report["result"],
         "board_file_count": {tree["label"]: tree["board_file_count"] for tree in trees},
