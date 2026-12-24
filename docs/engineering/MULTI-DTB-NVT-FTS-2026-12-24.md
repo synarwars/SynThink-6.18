@@ -28,7 +28,7 @@
 
 - CI compilation, FDT identity checks, archive layout checks, and AnyKernel ZIP integrity are required before artifacts are considered ready.
 - A successful build does not prove bootloader DTB selection on the physical phone.
-- FTS/EBBG display support is not yet proven in the Linux 6.18 DRM panel stack. The current FTS DTS uses `ebbg,ft8719`; the source search found the downstream MDSS panel description in NGK/Chimera but did not find a matching upstream DRM panel driver in SynThink 6.18. This must be resolved and validated before claiming FTS boot-to-animation or HOME.
+- FTS/EBBG panel driver exists in SynThink 6.18 as `drivers/gpu/drm/panel/panel-ebbg-ft8719.c`, with OF match `ebbg,ft8719`; `CONFIG_DRM_PANEL_EBBG_FT8719=y` is in the production config. `edt-ft5x06.c` also has `focaltech,ft8719` OF match and the EBBG DTS nodes use I2C 0x38, IRQ GPIO31 rising-edge, reset GPIO32 active-low. This establishes source-level driver binding only; runtime probe, firmware, panel sequence, and touchscreen operation still require device validation.
 - Neither NVT nor FTS bootanimation/HOME is marked verified until physical device testing confirms it.
 
 
