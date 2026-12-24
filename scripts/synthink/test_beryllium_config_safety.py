@@ -30,12 +30,22 @@ class BerylliumConfigSafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "production config must enable CONFIG_QCOM_KGSL=y"):
                 verify(path, EXPERIMENT)
 
-    def test_rejects_image_gz_shadowing_selected_dtb(self):
+    def test_rejects_runtime_dtb_selector_in_chimera_installer(self):
         installer = SCRIPT.with_name("anykernel.sh")
         original = installer.read_text()
         try:
-            installer.write_text(original.replace('mv "$AKHOME/Image.gz" "$AKHOME/tools/Image.gz.kernel-source"', ""))
-            with self.assertRaisesRegex(ValueError, "move Image.gz out of AnyKernel search path"):
+            installer.write_text(original + "\\nsh tools/select_beryllium_dtb.sh\\n")
+            with self.assertRaisesRegex(ValueError, "must not dynamically select DTBs"):
+                verify(PRODUCTION, EXPERIMENT)
+        finally:
+            installer.write_text(original)
+
+    def test_rejects_missing_single_image_gz_dtb_payload(self):
+        installer = SCRIPT.with_name("anykernel.sh")
+        original = installer.read_text()
+        try:
+            installer.write_text(original.replace('[ -s "$AKHOME/Image.gz-dtb" ]', '[ -s "$AKHOME/other-image" ]'))
+            with self.assertRaisesRegex(ValueError, "single root Image.gz-dtb"):
                 verify(PRODUCTION, EXPERIMENT)
         finally:
             installer.write_text(original)
