@@ -849,3 +849,14 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [x] Independent artifact acceptance now verifies byte-for-byte that `Image.gz-dtb == Image.gz + DTB[0] + DTB[1] + DTB[2] + DTB[3] + DTB[4]`; it also keeps the five-board selector positive and unknown-board fail-closed tests.
 - [ ] This only validates payload construction. It does not yet prove that the POCO XBL/ABL bootloader selects the intended appended FDT, that the boot image header/ramdisk/AVB contract is correct, or that Android reaches bootanimation/HOME.
 - [ ] The package remains explicitly non-flashable until stock boot/DTBO/vbmeta evidence and the bootloader's actual DTB selection contract are reconciled.
+
+
+## 2026-12-24 — Reference-audit consolidation and latest source corrections
+
+- [x] Confirmed the repository already had two canonical CI workflows for the two 5.4 references: `.github/workflows/beryllium-known-good-54-reference.yml` (source inventory plus exact Tianma command/timing/touch/SMMU parity) and `.github/workflows/beryllium-legacy-reference-audit.yml` (five board revisions, NVT electrical/protocol binding, panel and packaging reference).
+- [x] Removed the duplicate workflow/script introduced during this session. Continue using the two existing workflows; do not multiply overlapping CI jobs.
+- [x] The current five Linux 6.18 board DTS files now use NVT hardware I2C address `0x62` (`touchscreen@62`), consistent with SynThinkV1-5.4 and SynThink-5.4. The current build workflow checks compiled `reg == 0x62`; the earlier `0x01` observation is superseded. `0x01` is the vendor driver's separate firmware/bootloader address, not the hardware I2C address.
+- [ ] The Tianma panel clock mismatch remains open: current DRM mode is 161331 kHz while the previously captured ROM panel mode reports 147160 kHz. Do not silently alter it until stock DTB/DSI evidence explains the difference.
+- [ ] The five-FDT payload decision remains open. SynThink-5.4's source build appends five FDTs to Image.gz-dtb; current 6.18 intentionally keeps five DTBs as separate files and uses a fail-closed selector to produce Image.gz plus one selected DTB. The independent artifact audit currently rejects a prebuilt Image.gz-dtb in the ZIP. Do not override that contract until XBL/ABL selection behaviour is verified from the stock boot image/DTBO and exact device identity.
+- [ ] Current cross-generation run `51531880807` (legacy reference audit #9) was in progress at last poll; the known-good parity workflow was re-triggered on later main commits. Record only final CI results after reviewing their artifacts.
+- [ ] Physical 6.18 acceptance remains not proven: no device evidence confirms POCO splash -> completed Android bootanimation -> launcher/HOME. CI source parity and compiled DTBs cannot establish that outcome.
