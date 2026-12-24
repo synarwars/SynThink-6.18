@@ -3962,6 +3962,8 @@ static const struct qcom_cc_desc gcc_sdm845_desc = {
 
 static const struct of_device_id gcc_sdm845_match_table[] = {
 	{ .compatible = "qcom,gcc-sdm670", .data = &gcc_sdm670_desc },
+	{ .compatible = "qcom,gcc-sdm845-v2", .data = &gcc_sdm845_desc },
+	{ .compatible = "qcom,gcc-sdm845-v2.1", .data = &gcc_sdm845_desc },
 	{ .compatible = "qcom,gcc-sdm845", .data = &gcc_sdm845_desc },
 	{ }
 };
