@@ -75,6 +75,12 @@ def verify(production: Path, experiment: Path) -> dict:
         raise ValueError("rollback helper must not be mislabeled as a guaranteed factory-stock restore")
     if "restore-previous-boot.sh" not in installer:
         raise ValueError("installer must print and install the recovery rollback command")
+    for tool in ("collect_recovery_failure_evidence.sh", "collect_runtime_evidence.sh"):
+        tool_path = Path(__file__).with_name(tool)
+        if not tool_path.is_file():
+            raise ValueError(f"required diagnostic tool is missing: {tool}")
+        if tool not in installer:
+            raise ValueError(f"installer must copy and expose the diagnostic tool: {tool}")
     comment = experiment.read_text(encoding="utf-8").splitlines()[:4]
     if not any("EXPERIMENT ONLY" in line and "never flash" in line.lower() for line in comment):
         raise ValueError("KGSL experiment config must retain an explicit never-flash warning")
