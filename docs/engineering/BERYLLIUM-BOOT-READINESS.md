@@ -974,3 +974,11 @@ User correction accepted: SynThink-5.10 is not the sole comparison baseline. Por
 - [ ] Dual 5.4 source parity #70 / run `51535481960` is comparing both complete source lineages and their respective NVT OF matches.
 - [ ] Integrated kernel + five-DTB build #226 / run `51535482039` is queued. The build must compile the NT36xxx driver and all five board DTBs before the one-ZIP artifact audit can run.
 - [ ] The stock boot/DTBO/vbmeta dump is still absent. No flashable package has been made; no physical POCO splash-to-bootanimation-to-HOME success is claimed.
+
+
+## 2026-12-24 — Latest source and dual-5.4 gates passed
+
+- [x] Preboot source readiness #192 / run `51535482087` passed on the NT36xxx lifecycle-checker revision: all 108 unit tests, config boundary, BakaSU hooks, touch sequence and evidence collector checks passed.
+- [x] Dual SynThink 5.4 parity #70 / run `51535481960` passed. Both source archives were downloaded/verified; board, panel, touch, regulator and display invariants passed; exact Tianma command/timing/touch/SMMU comparison against both 5.4 lineages passed.
+- [ ] Integrated kernel + five-DTB build #226 / run `51535482039` remains queued. No compile pass or artifact acceptance is claimed until that job and the downstream bundle audit complete.
+- [ ] Stock boot-chain capture and physical boot-to-HOME evidence are still absent; the current artifact remains non-flashable.
