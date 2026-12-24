@@ -197,6 +197,18 @@ def main() -> int:
         )
     }
     target_present = sum(item["present"] for item in target_files.values())
+    panel_v1 = panel_command_audit(args.synthinkv1_root.resolve())
+    panel_s54 = panel_command_audit(args.synthink54_root.resolve())
+    panel_618 = panel_command_audit(args.target_root.resolve())
+    def compare_packets(reference: dict, target: dict, reference_key: str, target_key: str) -> dict:
+        left = reference[reference_key]["packets"]
+        right = target[target_key]["packets"]
+        return {
+            "reference_packet_count": len(left),
+            "target_packet_count": len(right),
+            "exact_payload_match": bool(left) and bool(right) and left == right,
+            "review_required": not left or not right or left != right,
+        }
     report = {
         "result": "PASS" if all(tree["board_file_count"] == len(BOARD_FILES) for tree in trees[:2]) and target_present == len(target_files) else "BLOCKED_REFERENCE_FILES_MISSING",
         "target_linux_6_18_files": target_files,
@@ -204,9 +216,12 @@ def main() -> int:
         "device": "Xiaomi POCO F1 Beryllium / SDM845",
         "trees": trees,
         "panel_command_comparison": {
-            "SynThinkV1-5.4": panel_command_audit(args.synthinkv1_root.resolve()),
-            "SynThink-5.4": panel_command_audit(args.synthink54_root.resolve()),
-            "SynThink-6.18": panel_command_audit(args.target_root.resolve()),
+            "SynThinkV1-5.4": panel_v1,
+            "SynThink-5.4": panel_s54,
+            "SynThink-6.18": panel_618,
+            "SynThinkV1_to_SynThink54": compare_packets(panel_v1, panel_s54, "downstream_dtsi", "downstream_dtsi"),
+            "SynThinkV1_to_Linux618": compare_packets(panel_v1, panel_618, "downstream_dtsi", "mainline_panel_driver"),
+            "SynThink54_to_Linux618": compare_packets(panel_s54, panel_618, "downstream_dtsi", "mainline_panel_driver"),
         },
         "review_rules": [
             "Treat 5.4 board DTS, panel power/timing, GPIO/pinctrl, touch and suspend/resume paths as known-working references only where supported by device evidence.",
