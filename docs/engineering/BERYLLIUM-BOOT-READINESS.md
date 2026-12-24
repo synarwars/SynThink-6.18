@@ -1071,3 +1071,11 @@ The earlier 2026-12-23 decision to keep KGSL disabled in production is supersede
 
 - [ ] New main build is triggered by the KGSL production-config, AnyKernel installer, five-DTB GPU-binding and package changes. Confirm all source tests, LLVM compile, KGSL archive/link checks, five DTB checks, ZIP integrity and artifact upload before providing the new test artifact.
 - [ ] Physical acceptance remains: POCO splash -> Android bootanimation completes -> launcher/HOME foreground. Compile/link and a successful ZIP test are not runtime acceptance.
+
+
+### AnyKernel3 image-selection precedence fix — 2026-12-24
+
+- [x] The pinned AnyKernel3 core scans `Image.gz` before `Image.gz-dtb`. Keeping both at the package root would cause it to flash the source kernel without the selected FDT.
+- [x] Installer now runs the five-board selector first, then moves `Image.gz` to `tools/Image.gz.kernel-source` before `write_boot`. This leaves only the selected root `Image.gz-dtb` in AnyKernel3's image search order.
+- [x] Added a regression check requiring the order: DTB selector -> move source Image.gz -> `write_boot`. The recovery ZIP acceptance audit repeats the same check.
+- [ ] The replacement build must pass source tests, KGSL link checks, five DTB checks, package audit and artifact upload before the ZIP is treated as ready for device testing.
