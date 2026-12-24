@@ -28,7 +28,7 @@
 	status = "okay";
 
 		novatek@62 {
-			compatible = "novatek,NVT-ts_mi845";
+			compatible = "novatek,NVT-ts_mi845", "novatek,NVT-ts";
 			reg = <0x62>;
 			status = "okay";
 			vddio-supply = <&vreg_l14a_1p8>;
