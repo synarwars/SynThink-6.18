@@ -17,7 +17,6 @@
 };
 
 &apps_smmu {
-	/* SDM845 v2 P0 loses ASID state across retention. */
 	qcom,no-asid-retention;
 };
 
