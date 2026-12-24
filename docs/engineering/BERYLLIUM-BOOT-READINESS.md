@@ -568,3 +568,25 @@ Pinned reference roots:
 - [ ] The ten-artifact audit is structural acceptance only. It cannot test bootloader DTB selection, display initialization, touch input, Android init, bootanimation, or launcher.
 - [ ] Physical boot acceptance remains NOT PASSED. Do not create or flash a boot image/ZIP until board-specific hardware DT port, boot-chain identity, DTBO/AVB and on-device splash-to-HOME evidence are complete.
 
+
+
+## 2026-12-24 — Corrected five-board build contract and hardware-port audit
+
+- [x] Retired the incorrect ten-output NVT/FTS matrix as the default build path. The prior ten artifacts represented five board revisions multiplied by two panel families; that was not the requested release structure.
+- [x] Replaced it on `main` with one CI job that builds one `Image.gz` and exactly five Tianma/Novatek board DTBs: P0 v2, P0 v2.1, P1 v2.1, P2 v2.1, and MP v2.1.
+- [x] The job assembles one ZIP containing the kernel, five individually named DTBs, a build report, and SHA256 inventory. It is explicitly NONFLASHABLE; it is not a Qualcomm multi-DT table, `Image.gz-dtb`, Android `boot.img`, or a recovery installer.
+- [x] Replaced the old ten-artifact audit with an independent audit of the single ZIP: exact inventory (five DTBs), SHA256, ARM64 kernel image header, board/MSM tuple, Tianma panel compatible, and Novatek NT36672A touchscreen compatible.
+- [x] Confirmed in source that `novatek-nvt-ts.c` has an OF match for `novatek,nt36672a-ts`; the Tianma panel driver matches `tianma,fhd-video`. The touch node is wired to TLMM GPIO31 interrupt, GPIO32 reset, 1.8V IOVCC, and LAB VCC in the current common Beryllium DTS.
+- [x] Confirmed the five Tianma board roots encode board IDs 60/60/61/62/69 and MSM revisions 0x20000 for P0 v2 and 0x20001 for the four v2.1 revisions.
+- [ ] CI run #63 / `51522526899` is in progress; do not mark the new bundle build or its dependent audit successful until both finish.
+- [ ] Hardware-port gap: the five current board DTS roots still share one `sdm845-xiaomi-beryllium-common.dtsi` and differ primarily in board/MSM identity. This is not yet proof that P0 v2 versus v2.1 silicon-specific controller, regulator, pinctrl, SPMI, clocks, power-domain, and reserved-memory differences have been ported. The downstream board DTS reference must be compared and those deltas ported before boot qualification.
+- [ ] Panel/touch evidence is currently based on the known Tianma/NT36672A configuration. EBBG/FT8719 remains a separate hardware family and is not silently mixed into these five Tianma DTBs. It needs its own verified panel identification path before it can be selected.
+- [ ] Qualcomm DTB selection/packaging is still unverified against the actual bootloader contract. Do not concatenate five FDTs blindly, rename the ZIP, or flash this bundle.
+- [ ] Physical acceptance remains not tested: POCO splash -> completed Android bootanimation -> launcher/HOME.
+
+### Current boot-port blockers
+
+1. Port and validate revision-specific SDM845 SoC includes/quirks for P0 v2 versus v2.1 before treating all five DTBs as hardware-complete.
+2. Compare the common Beryllium DTS against a trusted Beryllium vendor tree for PMIC rails, GPIO/pinctrl, UFS reset/supplies, DSI panel power/reset/timings, touchscreen IRQ/reset, WLAN/BT, audio, USB and reserved-memory.
+3. Reconcile the board/MSM tuples against the stock device-tree bytes and the bootloader's multi-DT selection rules. A numeric tuple that merely compiles is not acceptance.
+4. Verify boot header, ramdisk, cmdline, AVB/vbmeta and DTB placement against the user's actual Arrow 13.1 boot image before any flashable artifact is considered.
