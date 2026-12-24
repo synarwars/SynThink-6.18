@@ -52,7 +52,7 @@ jobs:
           root = Path(sys.argv[1])
           image = (root / "Image.gz").read_bytes()
           kernel = gzip.decompress(image)
-          if len(kernel) < 64 or kernel[0x38:0x3c] != b"ARM\\x64":
+          if len(kernel) < 64 or kernel[0x38:0x3c] != b"ARM\x64":
               raise SystemExit("Image.gz does not contain a valid ARM64 Image header")
           expected = {
               "beryllium-p0-v2-tianma.dtb": (60, 131072),
@@ -111,7 +111,7 @@ jobs:
               "dtb_count": len(files), "dtbs": reports,
               "flashable": False, "physical_boot_verified": False
           }
-          Path("five-dtb-audit.json").write_text(json.dumps(report, indent=2) + "\\n")
+          Path("five-dtb-audit.json").write_text(json.dumps(report, indent=2) + "\n")
           print(json.dumps(report, indent=2))
           PY
 
