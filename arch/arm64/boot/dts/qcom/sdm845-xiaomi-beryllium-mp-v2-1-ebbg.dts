@@ -9,7 +9,7 @@
 	/delete-property/ qcom,board-id;
 	qcom,board-id = <69 0>;
 	/delete-property/ qcom,msm-id;
-	qcom,msm-id = <321 131073>;
+	qcom,msm-id = <321 0x20001>;
 };
 
 &gcc {
