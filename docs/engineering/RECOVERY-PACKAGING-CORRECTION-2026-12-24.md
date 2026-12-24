@@ -16,7 +16,9 @@
 - [x] Publishes five independent board ZIPs and a separate MP v2.1 package artifact for the user's current reported device.
 - [x] Updated the ZIP acceptance workflow to reject extra `Image.gz`, standalone DTBs and `dtbs/`; it verifies appended ARM64 kernel + FDT signatures and board identity.
 - [x] Updated the DTB identity audit to extract the appended DTB from each single-image ZIP.
-- [ ] Build and both post-build audits must pass before the new packages are considered deliverable.
+- [x] First post-change Build #270 (run `51653939906`) stopped at the pre-existing config-safety test because it still required the removed dynamic selector/Image.gz-move flow; kernel compilation and packaging were not reached.
+- [x] Updated `check_beryllium_config_safety.py` and its regression tests to enforce the new Chimera single-Image.gz-dtb contract instead.
+- [ ] Build #272 (run `51654132514`) and both post-build audits are pending; no corrected ZIP artifact has been published yet.
 - [ ] Physical boot remains unverified. The black-screen video is a real failure symptom, but packaging mismatch alone does not prove the kernel/DTB/GPU is the only cause. Preserve Chimera/stock boot backup and do not claim bootanimation or HOME success until device evidence confirms it.
 
 ## Relevant reference layout
