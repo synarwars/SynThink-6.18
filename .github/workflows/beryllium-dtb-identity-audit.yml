@@ -1,8 +1,8 @@
-name: Beryllium stock-device DTB identity audit
+name: Beryllium five-board DTB identity audit
 
 on:
   workflow_run:
-    workflows: ["Prepare optimized LLVM toolchain for Linux 6.18"]
+    workflows: ["Build SynThink 6.18 Beryllium single five-DTB bundle"]
     types: [completed]
     branches: [main]
 
@@ -11,87 +11,91 @@ permissions:
   contents: read
 
 concurrency:
-  group: beryllium-dtb-identity-audit
+  group: beryllium-five-board-dtb-identity
   cancel-in-progress: false
 
 jobs:
-  compare-stock-dtb-identity:
+  compare-stock-board-identities:
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Checkout exact build source
+      - name: Checkout exact source revision that produced the bundle
         uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 1
 
       - name: Install Device Tree inspection tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends device-tree-compiler
+          sudo apt-get install -y --no-install-recommends device-tree-compiler unzip
 
-      - name: Download DTBs from the exact successful kernel build
+      - name: Download the exact successful five-DTB bundle
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
-          pattern: SynThink-6.18-beryllium-*
-          merge-multiple: true
+          name: SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE
           path: incoming
 
-      - name: Compare both panel DTBs with recorded stock-device identity
+      - name: Compare all five compiled board DTBs to pinned vendor identities
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p out/dtb-identity
-          status=0
-          for variant in ebbg tianma; do
-            mapfile -t candidates < <(find incoming -type f -name "sdm845-xiaomi-beryllium-${variant}.dtb")
-            if [[ "${#candidates[@]}" -ne 1 ]]; then
-              echo "ERROR: expected exactly one ${variant} DTB, found ${#candidates[@]}"
-              status=1
-              continue
-            fi
+          archive="incoming/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip"
+          test -s "$archive"
+          mkdir -p extracted out/dtb-identity
+          unzip -q "$archive" -d extracted
+          dtbdir="extracted/synthink-bundle/dtbs"
+          test "$(find "$dtbdir" -maxdepth 1 -type f -name '*.dtb' | wc -l)" -eq 5
+
+          declare -A variants=(
+            [beryllium-p0-v2-tianma.dtb]=p0-v2
+            [beryllium-p0-v2.1-tianma.dtb]=p0-v2.1
+            [beryllium-p1-v2.1-tianma.dtb]=p1-v2.1
+            [beryllium-p2-v2.1-tianma.dtb]=p2-v2.1
+            [beryllium-mp-v2.1-tianma.dtb]=mp-v2.1
+          )
+          for file in "${!variants[@]}"; do
+            candidate="$dtbdir/$file"
+            test -s "$candidate"
+            variant="${variants[$file]}"
             python3 scripts/synthink/audit_beryllium_dtb_identity.py \
               --reference-boot device-evidence/boot-known-good.img \
               --reference-manifest device-evidence/stock-boot-chain-manifest.json \
-              --candidate-dtb "${candidates[0]}" \
-              --output "out/dtb-identity/${variant}.json" || status=1
+              --variant "$variant" \
+              --candidate-dtb "$candidate" \
+              --output "out/dtb-identity/$variant.json"
           done
+
           python3 - <<'PY'
           import json
           from pathlib import Path
-          reports = {}
-          for variant in ("ebbg", "tianma"):
-              path = Path("out/dtb-identity") / f"{variant}.json"
-              reports[variant] = json.loads(path.read_text()) if path.exists() else {
-                  "result": "ERROR", "error": "missing report"
-              }
-          results = [x.get("result") for x in reports.values()]
-          if all(result == "PASS" for result in results):
-              overall = "PASS"
-          elif all(result == "REVIEW_BYTE_ORDER" for result in results):
-              overall = "REVIEW_BYTE_ORDER"
-          else:
-              overall = "FAIL"
+          root = Path("out/dtb-identity")
+          variants = ("p0-v2", "p0-v2.1", "p1-v2.1", "p2-v2.1", "mp-v2.1")
+          reports = {v: json.loads((root / f"{v}.json").read_text()) for v in variants}
+          passed = all(r.get("result") == "PASS" for r in reports.values())
           summary = {
-              "result": overall,
-              "flash_approval": False,
+              "result": "PASS" if passed else "FAIL",
+              "board_variants_checked": len(reports),
               "variants": reports,
-              "note": "REVIEW_BYTE_ORDER is a diagnostic classification only; it does not pass the DTB identity gate or authorize flashing.",
+              "flash_approval": False,
+              "physical_boot_verified": False,
+              "note": "Root board/MSM selector identity only; this is not a hardware-resource, bootloader selection, AVB, or physical boot test."
           }
-          Path("out/dtb-identity/summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+          (root / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
           print(json.dumps(summary, indent=2))
+          if not passed:
+              raise SystemExit(1)
           PY
-          exit "$status"
 
-      - name: Publish stock-vs-build DTB identity report
+      - name: Publish five-board identity report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-beryllium-dtb-identity-${{ github.event.workflow_run.id }}
+          name: SynThink-beryllium-five-board-identity-${{ github.event.workflow_run.id }}
           path: out/dtb-identity/*.json
           if-no-files-found: warn
           retention-days: 14
