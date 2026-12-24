@@ -223,23 +223,3 @@ jobs:
           path: out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
           if-no-files-found: error
           retention-days: 14
-)" -eq 5
-          test "$(unzip -Z1 out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip | grep -Ec 'tools/select_beryllium_dtb\.sh          unzip -l out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
-
-      - name: Upload the single non-flashable five-DTB bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE
-          path: out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
-          if-no-files-found: error
-          retention-days: 14
-)" -eq 1
-          unzip -l out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
-
-      - name: Upload the single non-flashable five-DTB bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE
-          path: out/SynThink-6.18.70-Beryllium-Five-DTB-NONFLASHABLE.zip
-          if-no-files-found: error
-          retention-days: 14
