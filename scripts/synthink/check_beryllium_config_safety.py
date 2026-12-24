@@ -33,7 +33,7 @@ def verify(production: Path, experiment: Path) -> dict:
         "CONFIG_DRM": "y",
         "CONFIG_DRM_MSM": "y",
         "CONFIG_NVMEM_QCOM_QFPROM": "y",
-        "CONFIG_BACKLIGHT_CLASS_DEVICE": "y",
+        "CONFIG_BACKLIGHT_CLASS_DEVICE": "y",\n        "CONFIG_TOUCHSCREEN_FTS_MI": "y",\n        "CONFIG_FB": "y",
         "CONFIG_KSU": "y",
         "CONFIG_KSU_MANUAL_HOOK": "y",
         "CONFIG_KALLSYMS_ALL": "y",
@@ -50,6 +50,29 @@ def verify(production: Path, experiment: Path) -> dict:
     for key in ("CONFIG_DRM_MSM", "CONFIG_KSU", "CONFIG_KSU_MANUAL_HOOK"):
         if exp.get(key, "n") != "y":
             raise ValueError(f"KGSL reference config must preserve {key}=y")
+    fts_import = Path(__file__).with_name("import_fts_touchscreen_54.py")
+    if not fts_import.is_file():
+        raise ValueError("SynThink 5.4 Action #203 FTS import/port script is missing")
+    fts_import_source = fts_import.read_text(encoding="utf-8")
+    if "38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9" not in fts_import_source:
+        raise ValueError("FTS import must pin the exact SynThink 5.4 source archive used by Action #203")
+    touchscreen_kconfig = Path("drivers/input/touchscreen/Kconfig").read_text(encoding="utf-8")
+    touchscreen_makefile = Path("drivers/input/touchscreen/Makefile").read_text(encoding="utf-8")
+    edt_source = Path("drivers/input/touchscreen/edt-ft5x06.c").read_text(encoding="utf-8")
+    if 'source "drivers/input/touchscreen/focaltech_touch_mi/Kconfig"' not in touchscreen_kconfig:
+        raise ValueError("FocalTech MI Kconfig import point is missing")
+    if "obj-$(CONFIG_TOUCHSCREEN_FTS_MI)" not in touchscreen_makefile:
+        raise ValueError("FocalTech MI Makefile import point is missing")
+    if '"focaltech,ft8719"' in edt_source:
+        raise ValueError("generic EDT driver must not steal the FTS FT8719 node from SynThink 5.4 FocalTech")
+    for path in Path("arch/arm64/boot/dts/qcom").glob("sdm845-xiaomi-beryllium-*-ebbg.dts"):
+        source = path.read_text(encoding="utf-8")
+        if 'compatible = "focaltech,focal";' not in source:
+            raise ValueError(f"{path.name}: FTS must bind to the SynThink 5.4 FocalTech driver")
+        for prop in ("focaltech,reset-gpio", "focaltech,irq-gpio", "focaltech,display-coords",
+                     "vddio-supply", "lab-supply", "ibb-supply"):
+            if prop not in source:
+                raise ValueError(f"{path.name}: missing SynThink 5.4 FTS property {prop}")
     installer = Path(__file__).with_name("anykernel.sh").read_text(encoding="utf-8")
     if 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' not in installer:
         raise ValueError("recovery installer must set msm.skip_gpu=1 so KGSL owns the shared Adreno node")
