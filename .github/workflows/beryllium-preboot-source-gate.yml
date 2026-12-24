@@ -47,6 +47,7 @@ jobs:
           sudo apt-get install -y device-tree-compiler python3
 
       - name: Run complete source regression suite
+        id: source_gate
         shell: bash
         run: |
           set -euo pipefail
@@ -103,7 +104,8 @@ jobs:
           report = {
               "target": "POCO F1 / beryllium / SDM845",
               "source_commit": "${{ github.sha }}",
-              "source_preflight": "PASS",
+              "source_preflight": "${{ steps.source_gate.outcome }}",
+              "preboot_job_status": "${{ job.status }}",
               "production_gpu_policy": {
                   "drm_msm": "enabled" if "CONFIG_DRM_MSM=y" in production else "missing",
                   "kgsl": "built-in Qualcomm upstream KGSL; installer appends msm.skip_gpu=1 so DRM MSM skips Adreno",
