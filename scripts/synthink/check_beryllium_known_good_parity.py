@@ -29,7 +29,7 @@ def find_file(root: Path, relative: str) -> Path:
 
 
 def node_body(source: str, node: str) -> str:
-    match = re.search(r"(?m)^\\s*" + re.escape(node) + r"\\s*\\{", source)
+    match = re.search(r"(?m)^\s*" + re.escape(node) + r"\s*[{]", source)
     if not match:
         return ""
     start = match.end()
