@@ -6,7 +6,7 @@
 
 / {
 	model = "Xiaomi Pocophone F1 Beryllium P0 v2.1 (Tianma)";
-	compatible = "xiaomi,beryllium-tianma", "xiaomi,beryllium", "qcom,sdm845";
+	compatible = "xiaomi,beryllium-tianma", "xiaomi,beryllium", "qcom,sdm845-mtp", "qcom,sdm845", "qcom,mtp";
 
 	/* Match the board/SoC tuple used by the Beryllium bootloader. */
 	/delete-property/ qcom,board-id;
