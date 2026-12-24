@@ -184,11 +184,11 @@ jobs:
           cp -a out/anykernel-upstream/META-INF out/anykernel-upstream/LICENSE out/anykernel-base/
           cp -a out/anykernel-upstream/tools/. out/anykernel-base/tools/
           cp scripts/synthink/anykernel.sh out/anykernel-base/anykernel.sh
-          cp scripts/synthink/restore_stock_boot.sh out/anykernel-base/tools/restore_stock_boot.sh
+          cp scripts/synthink/restore_previous_boot.sh out/anykernel-base/tools/restore_previous_boot.sh
           cp scripts/synthink/banner out/anykernel-base/banner
-          chmod 0755 out/anykernel-base/anykernel.sh out/anykernel-base/tools/restore_stock_boot.sh
+          chmod 0755 out/anykernel-base/anykernel.sh out/anykernel-base/tools/restore_previous_boot.sh
           sh -n out/anykernel-base/anykernel.sh
-          sh -n out/anykernel-base/tools/restore_stock_boot.sh
+          sh -n out/anykernel-base/tools/restore_previous_boot.sh
           dtb_dir="out/arch/arm64/boot/dts/qcom"
           for panel in nvt fts; do
             stage="out/package-$panel"
@@ -206,13 +206,13 @@ jobs:
               echo "payload=one root Image.gz-dtb; no standalone Image.gz and no dtbs directory"
               echo "ramdisk=preserved from currently installed ROM boot image"
               echo "gpu=Qualcomm KGSL built-in; installer sets msm.skip_gpu=1"
-              echo "backup=full current boot partition saved before write"
+              echo "backup=verified full pre-install boot snapshot; not guaranteed factory-stock"
               echo "avb=vbmeta flags unchanged; no vbmeta partition write"
-              echo "device_boot=not tested; retain recovery access and verify backup"
+              echo "rollback=run sh /sdcard/SynThink-backups/restore-previous-boot.sh from recovery terminal"\n              echo "device_boot=not tested; retain recovery access and verify backup"
               echo "bootanimation_verified=false"
               echo "home_verified=false"
             } > "$stage/BUILD-REPORT.txt"
-            (cd "$stage" && sha256sum Image.gz-dtb banner anykernel.sh tools/restore_stock_boot.sh > SHA256SUMS)
+            (cd "$stage" && sha256sum Image.gz-dtb banner anykernel.sh tools/restore_previous_boot.sh > SHA256SUMS)
             archive="out/packages/SynThink-6.18.70-Beryllium-$panel-5DTB-AnyKernel3-TEST.zip"
             (cd "$stage" && zip -qr "../../$archive" .)
             test "$(unzip -Z1 "$archive" | grep -c '^Image[.]gz-dtb$')" -eq 1
@@ -221,7 +221,7 @@ jobs:
             test "$(unzip -Z1 "$archive" | grep -c '^anykernel[.]sh$')" -eq 1
             test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1
             test "$(unzip -Z1 "$archive" | grep -c '^tools/magiskboot$')" -eq 1
-            test "$(unzip -Z1 "$archive" | grep -c '^tools/restore_stock_boot[.]sh$')" -eq 1
+            test "$(unzip -Z1 "$archive" | grep -c '^tools/restore_previous_boot[.]sh$')" -eq 1
             unzip -t "$archive"
             echo "PASS two-variant Chimera layout: $archive"
             unzip -l "$archive"
