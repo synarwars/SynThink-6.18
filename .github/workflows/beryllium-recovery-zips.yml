@@ -40,6 +40,8 @@ jobs:
             touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
             panel_kind: nvt
+            panel_name: Tianma
+            touchscreen_name: Novatek NT36672A
             touch_compatible: novatek,nt36672a-ts
             root_compatible: xiaomi,beryllium-tianma
             touch_address: "1"
@@ -51,6 +53,8 @@ jobs:
             touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
             panel_kind: nvt
+            panel_name: Tianma
+            touchscreen_name: Novatek NT36672A
             touch_compatible: novatek,nt36672a-ts
             root_compatible: xiaomi,beryllium-tianma
             touch_address: "1"
@@ -62,6 +66,8 @@ jobs:
             touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
             panel_kind: nvt
+            panel_name: Tianma
+            touchscreen_name: Novatek NT36672A
             touch_compatible: novatek,nt36672a-ts
             root_compatible: xiaomi,beryllium-tianma
             touch_address: "1"
@@ -73,6 +79,8 @@ jobs:
             touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
             panel_kind: nvt
+            panel_name: Tianma
+            touchscreen_name: Novatek NT36672A
             touch_compatible: novatek,nt36672a-ts
             root_compatible: xiaomi,beryllium-tianma
             touch_address: "1"
@@ -84,6 +92,8 @@ jobs:
             touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             disabled_touch_config: TOUCHSCREEN_EDT_FT5X06
             panel_kind: nvt
+            panel_name: Tianma
+            touchscreen_name: Novatek NT36672A
             touch_compatible: novatek,nt36672a-ts
             root_compatible: xiaomi,beryllium-tianma
             touch_address: "1"
@@ -95,6 +105,8 @@ jobs:
             touch_config: TOUCHSCREEN_EDT_FT5X06
             disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             panel_kind: fts
+            panel_name: EBBG
+            touchscreen_name: FocalTech FT8719
             touch_compatible: focaltech,ft8719
             root_compatible: xiaomi,beryllium-ebbg
             touch_address: "56"
@@ -106,6 +118,8 @@ jobs:
             touch_config: TOUCHSCREEN_EDT_FT5X06
             disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             panel_kind: fts
+            panel_name: EBBG
+            touchscreen_name: FocalTech FT8719
             touch_compatible: focaltech,ft8719
             root_compatible: xiaomi,beryllium-ebbg
             touch_address: "56"
@@ -117,6 +131,8 @@ jobs:
             touch_config: TOUCHSCREEN_EDT_FT5X06
             disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             panel_kind: fts
+            panel_name: EBBG
+            touchscreen_name: FocalTech FT8719
             touch_compatible: focaltech,ft8719
             root_compatible: xiaomi,beryllium-ebbg
             touch_address: "56"
@@ -128,6 +144,8 @@ jobs:
             touch_config: TOUCHSCREEN_EDT_FT5X06
             disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             panel_kind: fts
+            panel_name: EBBG
+            touchscreen_name: FocalTech FT8719
             touch_compatible: focaltech,ft8719
             root_compatible: xiaomi,beryllium-ebbg
             touch_address: "56"
@@ -139,6 +157,8 @@ jobs:
             touch_config: TOUCHSCREEN_EDT_FT5X06
             disabled_touch_config: TOUCHSCREEN_NOVATEK_NVT_TS
             panel_kind: fts
+            panel_name: EBBG
+            touchscreen_name: FocalTech FT8719
             touch_compatible: focaltech,ft8719
             root_compatible: xiaomi,beryllium-ebbg
             touch_address: "56"
@@ -377,8 +397,8 @@ jobs:
             echo "variant=${{ matrix.panel_variant }}"
             echo "board_id=${{ matrix.board_id }}"
             echo "msm_revision=${{ matrix.msm_revision }}"
-            echo "panel=Tianma"
-            echo "touchscreen=Novatek NT36672A"
+            echo "panel=${{ matrix.panel_name }}"
+            echo "touchscreen=${{ matrix.touchscreen_name }}"
             echo "artifact=Image.gz-dtb"
             echo "flashable=false"
             echo "reason=board-revision hardware port and stock boot/AVB/runtime acceptance are not complete"
