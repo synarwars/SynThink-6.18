@@ -12,6 +12,8 @@ on:
       - "techpack/display/**"
       - "scripts/synthink/compare_known_good_54_sources.py"
       - "scripts/synthink/check_beryllium_known_good_parity.py"
+      - "scripts/synthink/check_beryllium_nt36xxx_port.py"
+      - "arch/arm64/configs/synthink_beryllium.config"
       - ".github/workflows/beryllium-known-good-54-reference.yml"
 
 permissions:
