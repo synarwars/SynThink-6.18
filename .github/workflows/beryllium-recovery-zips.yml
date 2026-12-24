@@ -149,6 +149,7 @@ jobs:
           grep -qx 'CONFIG_DRM_MSM_DPU=y' out/.config
           grep -qx 'CONFIG_DRM_MSM_DSI=y' out/.config
           grep -qx 'CONFIG_DRM_MSM_DSI_10NM_PHY=y' out/.config
+          grep -qx 'CONFIG_FB=y' out/.config
           grep -qx 'CONFIG_NVMEM_QCOM_QFPROM=y' out/.config
           grep -qx 'CONFIG_QCOM_KGSL=y' out/.config
           grep -qx 'CONFIG_QCOM_KGSL_UPSTREAM=y' out/.config
@@ -194,6 +195,7 @@ jobs:
           python3 scripts/synthink/validate_beryllium_ten_dtbs.py out/arch/arm64/boot/dts/qcom
           grep -qx 'CONFIG_DRM_PANEL_EBBG_FT8719=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_EDT_FT5X06=y' out/.config
+          grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
           grep -qx 'CONFIG_DRM_PANEL_NOVATEK_NT36672A=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y' out/.config
 
