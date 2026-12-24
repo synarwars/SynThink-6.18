@@ -116,8 +116,8 @@ def main() -> None:
     
     ref_on = command_pairs_from_dtsi(ref_panel, "qcom,mdss-dsi-on-command")
     ref_off = command_pairs_from_dtsi(ref_panel, "qcom,mdss-dsi-off-command")
-    # These four DCS control writes are emitted through DRM/MIPI helpers in 6.18.
-    dcs_control = {(0x11, 0x01), (0x29, 0x0A), (0x29, 0x00), (0x11, 0x00)}
+    # The two page-10 DCS display/sleep writes are emitted through DRM/MIPI helpers in 6.18.\n    # 0x11/0x01 and 0x29/0x0A occur on vendor page 0x23 and must remain in the table.
+    dcs_control = {(0x29, 0x00), (0x11, 0x00)}
     ref_on_vendor = [pair for pair in ref_on if pair not in dcs_control]
     drv_on = (
         command_pairs_from_driver(panel, "tianma_fhd_video_on_cmds_1")
