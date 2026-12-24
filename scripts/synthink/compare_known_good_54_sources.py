@@ -170,6 +170,58 @@ def panel_command_audit(root: Path) -> dict:
         "note": "Downstream DTS packets and mainline C arrays are reported separately; compare them cross-tree below.",
     }
 
+
+
+def extract_braced_node(source: str, node: str) -> str:
+    match = re.search(r"(?m)^\s*" + re.escape(node) + r"\s*\{", source)
+    if not match:
+        return ""
+    opening = source.find("{", match.start())
+    depth = 0
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[opening + 1:index]
+    return ""
+
+
+def summarize_nvt_reference(root: Path) -> dict:
+    p0 = find_file(root, "beryllium-p0.dtsi")
+    if p0 is None:
+        return {"p0_dtsi": None, "nodes": [], "driver_compatibles": []}
+    source = p0.read_text(encoding="utf-8", errors="replace")
+    names = re.findall(r"(?m)^\s*([A-Za-z0-9,_-]+@[0-9a-fA-F]+)\s*\{", source)
+    nodes = []
+    for name in names:
+        if "nvt" not in name.lower() and "novatek" not in name.lower() and "touchscreen" not in name.lower():
+            continue
+        body = extract_braced_node(source, name)
+        nodes.append({
+            "node": name,
+            "compatible": re.findall(r'compatible\s*=\s*"([^"]+)"', body),
+            "reg": re.findall(r"reg\s*=\s*<([^>]+)>", body),
+            "gpio_properties": re.findall(r"(?:irq|reset|platform-reset)[^;]*;", body),
+            "supply_properties": re.findall(r"(?:vddio|lab|ibb|vcc|iovcc)[^;]*;", body),
+            "pinctrl_properties": re.findall(r"pinctrl-[0-9]+\s*=\s*<[^;]+;", body),
+        })
+    drivers = []
+    for path in sorted(root.rglob("nt36xxx.c")):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        compatibles = re.findall(r'\.compatible\s*=\s*"([^"]+)"', text)
+        if compatibles:
+            drivers.append({
+                "path": str(path.relative_to(root)),
+                "compatible": sorted(set(compatibles)),
+            })
+    return {
+        "p0_dtsi": str(p0.relative_to(root)),
+        "nodes": nodes,
+        "driver_compatibles": drivers,
+    }
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--synthinkv1-root", type=Path, required=True)
@@ -204,6 +256,10 @@ def main() -> int:
     def compare_packets(reference: dict, target: dict, reference_key: str, target_key: str) -> dict:
         left = reference[reference_key]["packets"]
         right = target[target_key]["packets"]
+        # The downstream GCDB table carries standard sleep-out/display-on
+        # DCS commands; Linux 6.18 sends those separately with explicit delays.
+        if reference_key == "downstream_dtsi" and target_key == "mainline_panel_driver":
+            left = [packet for packet in left if packet not in (["0x11", "0x00"], ["0x29", "0x00"])]
         return {
             "reference_packet_count": len(left),
             "target_packet_count": len(right),
@@ -216,6 +272,10 @@ def main() -> int:
         "purpose": "Cross-reference boot-confirmed 5.4 device ports; do not blindly copy downstream APIs into Linux 6.18.",
         "device": "Xiaomi POCO F1 Beryllium / SDM845",
         "trees": trees,
+        "nvt_reference_details": {
+            "SynThinkV1-5.4": summarize_nvt_reference(args.synthinkv1_root.resolve()),
+            "SynThink-5.4": summarize_nvt_reference(args.synthink54_root.resolve()),
+        },
         "panel_command_comparison": {
             "SynThinkV1-5.4": panel_v1,
             "SynThink-5.4": panel_s54,
