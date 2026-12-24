@@ -15,15 +15,25 @@ Mapping is taken directly from the two compiled DTS variants:
 
 **NVT ZIP = Tianma DTB. FTS ZIP = EBBG DTB.** Do not cross-flash these variants. The currently recorded handset panel is Tianma, so the NVT package is the matching candidate if that panel remains installed.
 
-## Installer behavior
+## Installer behavior and rollback
 
-Both packages fetch the upstream osm0sis AnyKernel3 installer core at packaging time; the upstream revision is not currently pinned. Each ZIP:
+Both packages use the pinned osm0sis AnyKernel3 core revision `41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`. The active installer is `scripts/synthink/anykernel.sh` (the older device-specific templates are not used by the workflow). Each ZIP:
 - identifies the target as `beryllium`;
-- targets only `/dev/block/bootdevice/by-name/boot` with non-A/B handling;
-- dumps the currently installed boot image and repacks it with the selected `Image.gz-dtb`;
-- retains the existing ramdisk and uses detected ramdisk compression;
-- sets `PATCH_VBMETA_FLAG=0` (does not modify vbmeta);
-- does not write DTBO, vendor_boot, vbmeta, or other partitions.
+- targets `/dev/block/bootdevice/by-name/boot` only;
+- requires writable internal storage, `blockdev`, and `sha256sum` before any boot write;
+- verifies the boot partition is the known 64 MiB Beryllium boot partition;
+- snapshots the exact current boot partition to `/sdcard/SynThink-backups/boot-before-SynThink-6.18.70-[timestamp].img`, records a SHA-256 sidecar, and refuses to flash if the snapshot size/checksum cannot be produced;
+- repacks the existing boot image with the selected `Image.gz-dtb`, retaining the ROM ramdisk and boot metadata;
+- adds diagnostic cmdline tokens `msm.skip_gpu=1 drm.debug=0x1ff loglevel=8 ignore_loglevel`;
+- writes the boot partition only; it does not directly write the vbmeta, dtbo, vendor_boot, system, or vendor partitions.
+
+Each ZIP contains `tools/restore_previous_boot.sh`. During installation it is copied to `/sdcard/SynThink-backups/restore-previous-boot.sh`. If the kernel fails to boot, return to TWRP/OrangeFox and run:
+
+```sh
+sh /sdcard/SynThink-backups/restore-previous-boot.sh
+```
+
+This is a **manual rollback to the exact boot image that was installed immediately before SynThink**. It is not a factory-stock restore unless the previous boot image happened to be factory stock. The helper requires root, checks the live boot partition size against the snapshot, requires and validates its SHA-256 sidecar before writing, then reads back and byte-compares the restored partition. Keep the phone in recovery if read-back verification fails.
 
 ## CI release checks
 
@@ -91,3 +101,11 @@ Then pull `/data/local/tmp/synthink-usb-runtime` over ADB. If ADB never enumerat
 - Runtime still needs a real cable/host test: UDC registration, ADB FunctionFS bind, host enumeration, disconnect/reconnect and stable dmesg.
 - The current DWC3 node is peripheral-only. OTG/host mode should not be enabled until the Beryllium connector/role-detection wiring and Android policy are verified.
 - This change does not claim that USB works on hardware, and does not claim that Android init is already integrated.
+
+
+## Display handoff and rollback correction — 2026-12-24
+
+- DPU resource-manager INTF handles are initialized before display IOMMU attach. For each enabled timing engine, the handoff path proves the raw line counter is advancing, disables timing, then requires five stable 1 ms samples within 100 ms before allowing MMU attach. SDM845 DPU v4 does not use `get_status()` as a frame-completion poll.
+- `disp_cc_mdss_mdp_clk_src` now uses `clk_rcg2_shared_no_init_park_ops` with `CLK_IS_CRITICAL`: the initial bootloader-selected rate is not parked to XO at clock registration, and the CCF critical reference holds the RCG/selected parent across `clk_disable_unused()`. This is source-level reasoning; physical PLL/GDSC behavior remains to be tested.
+- The restore helper was renamed because it restores the pre-install boot snapshot, not necessarily factory stock. The ZIP includes the helper and prints the recovery command. Installer/restore shell syntax and source contracts are CI-gated.
+- Despite source and ZIP validation, the phone's physical boot-to-bootanimation/HOME remains FAILED until the user confirms a successful device test.
