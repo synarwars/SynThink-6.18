@@ -257,13 +257,19 @@ static void arm_smmu_tlb_sync_context(struct arm_smmu_domain *smmu_domain)
 static void arm_smmu_tlb_inv_context_s1(void *cookie)
 {
 	struct arm_smmu_domain *smmu_domain = cookie;
+	struct arm_smmu_device *smmu = smmu_domain->smmu;
+
 	/*
-	 * The TLBI write may be relaxed, so ensure that PTEs cleared by the
-	 * current CPU are visible beforehand.
+	 * SDM845 v2 P0 loses ASID state across retention. Use TLBIALL rather
+	 * than TLBIASID when the board DTS explicitly requests the quirk.
 	 */
 	wmb();
-	arm_smmu_cb_write(smmu_domain->smmu, smmu_domain->cfg.cbndx,
-			  ARM_SMMU_CB_S1_TLBIASID, smmu_domain->cfg.asid);
+	if (smmu->no_asid_retention)
+		arm_smmu_cb_write(smmu, smmu_domain->cfg.cbndx,
+				  ARM_SMMU_CB_S1_TLBIALL, 0);
+	else
+		arm_smmu_cb_write(smmu, smmu_domain->cfg.cbndx,
+				  ARM_SMMU_CB_S1_TLBIASID, smmu_domain->cfg.asid);
 	arm_smmu_tlb_sync_context(smmu_domain);
 }
 
@@ -288,6 +294,11 @@ static void arm_smmu_tlb_inv_range_s1(unsigned long iova, size_t size,
 
 	if (smmu->features & ARM_SMMU_FEAT_COHERENT_WALK)
 		wmb();
+
+	if (smmu->no_asid_retention) {
+		arm_smmu_cb_write(smmu, idx, ARM_SMMU_CB_S1_TLBIALL, 0);
+		return;
+	}
 
 	if (cfg->fmt != ARM_SMMU_CTX_FMT_AARCH64) {
 		iova = (iova >> 12) << 12;
@@ -2134,9 +2145,11 @@ static int arm_smmu_device_probe(struct platform_device *pdev)
 	}
 	smmu->dev = dev;
 
-	if (dev->of_node)
+	if (dev->of_node) {
+		smmu->no_asid_retention =
+			of_property_read_bool(dev->of_node, "qcom,no-asid-retention");
 		err = arm_smmu_device_dt_probe(smmu, &global_irqs, &pmu_irqs);
-	else
+	} else
 		err = arm_smmu_device_acpi_probe(smmu, &global_irqs, &pmu_irqs);
 	if (err)
 		return err;
