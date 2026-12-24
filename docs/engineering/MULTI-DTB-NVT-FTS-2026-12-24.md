@@ -79,3 +79,17 @@
 - The clock patch also has a review concern: using clk_rcg2_shared_no_init_park_ops alone leaves the bootloader-selected parent exposed to clk_disable_unused() / GDSC ordering. The clock handoff fix must preserve the live parent safely and be checked against the 6.18 clock framework before merging.
 - Next source fix must be designed for SDM845 DPU v4 specifically: initialize DPU resource/INTF handles and quiesce the bootloader scanout before attaching the new IOMMU domain; use a real v4-compatible frame-quiescence check (not the v5+ status-bit assumption); then address MDP RCG parent lifetime without reintroducing the GDSC wedge. Add source regression checks and require build + both ZIP audits before generating test packages.
 - Current device evidence still does not distinguish a display-only failure from a later kernel/userspace hang. A serial/pstore/ramoops or reachable ADB log is needed to prove whether Android reaches userspace while the panel is black. The existing video alone proves only logo-to-black transition.
+
+
+## Physical black-screen retest and root-compatible correction — 2026-12-24
+
+- The latest user retest still fails: POCO splash transitions to a black screen; Android bootanimation and HOME are not reached. This is a physical boot failure. A successful compile or ZIP audit is not boot acceptance.
+- The previous successful Build #296 artifact (run `51661343423`, commit `acc62baa5702f1a74a14abe781d7087f56157b62`) passed kernel + ten-DTB compilation, ZIP archive validation, and board/MSM identity audit. Those checks did not validate runtime display, KGSL firmware/probe, SurfaceFlinger, or Android boot.
+- Rechecked the known-good stock root compatibles: `qcom,sdm845-mtp`, `qcom,sdm845`, and `qcom,mtp`. The new ten Beryllium DTS variants previously omitted the MTP compatibles and retained only the generic `qcom,sdm845` fallback. Updated all ten root compatible lists to preserve the stock MTP compatibles after the Xiaomi-specific first entries.
+- Extended `check_beryllium_board_revisions.py` to validate both NVT and FTS root-compatible lists, board IDs, MSM revisions, and panel compatible strings for all ten DTS variants.
+- Extended the final merged-config gate to require built-in SDM845 DPU, DSI host, 10nm DSI PHY, Tianma NT36672A panel, and EBBG FT8719 panel. The build workflow explicitly asserts both panel drivers.
+- Confirmed `msm.skip_gpu=1` is a real built-in DRM MSM parameter in `drivers/gpu/drm/msm/adreno/adreno_device.c`; it gates Adreno driver registration and GPU component matching. An earlier conclusion that it was undeclared was incorrect because the initial inspection looked only at `msm_drv.c`.
+- The black-screen symptom alone does not identify whether the failure is in DSI panel takeover, KGSL/GMU firmware/probe, UFS/first-stage mount, or later Android graphics startup. No cause is claimed until previous-boot pstore/ramoops evidence or a runtime session is available.
+- Current verification after the root-compatible/config-gate fixes: Build #320 (run `51672476157`) pending; preboot source gate #263 (run `51672459588`) pending. Do not flash this revision until the build and both archive/identity audits complete.
+- The correct variant for the known-good Tianma/NT36672A hardware is NVT/Tianma. FTS/EBBG is a separate panel variant and must not be used on a Tianma panel.
+- `bootanimation_verified=false`, `home_verified=false`, and `flash_approval=false` remain mandatory until the phone physically reaches HOME with active display and touch.
