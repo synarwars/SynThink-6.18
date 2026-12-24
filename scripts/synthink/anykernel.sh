@@ -54,6 +54,9 @@ ui_print "Rollback command: sh $BACKUP_DIR/restore-stock-boot.sh";
 ui_print "Selecting exactly one of five Beryllium Tianma DTBs...";
 sh tools/select_beryllium_dtb.sh "$DT_ROOT" "$AKHOME" "$AKHOME/Image.gz-dtb" || abort "DTB selection failed; no kernel write attempted.";
 [ -s "$AKHOME/Image.gz-dtb" ] || abort "Selected Image.gz-dtb is missing.";
+# AnyKernel3 searches Image.gz before Image.gz-dtb. Move the source only after
+# DTB selection so write_boot can flash the selected combined Image.gz-dtb.
+mv "$AKHOME/Image.gz" "$AKHOME/tools/Image.gz.kernel-source" || abort "Cannot move Image.gz source out of AnyKernel image search path; no kernel write attempted.";
 
 ui_print "Unpacking existing boot image; retaining its ramdisk and boot metadata...";
 dump_boot;
