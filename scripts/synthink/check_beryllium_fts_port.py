@@ -21,8 +21,8 @@ def main() -> int:
         "focaltech_flash.c",
         "focaltech_gesture.c",
         "focaltech_upgrade_ft8719.c",
-        "fw_ft8719_e10.i",
-        "pramboot_ft8719_e10.i",
+        "include/firmware/fw_ft8719_e10.i",
+        "include/pramboot/FT8719_Pramboot_V0.5_20171221.i",
         "Kconfig",
         "Makefile",
     )
@@ -32,7 +32,6 @@ def main() -> int:
     core = (DRIVER / "focaltech_core.c").read_text(encoding="utf-8")
     flash = (DRIVER / "focaltech_flash.c").read_text(encoding="utf-8")
     ex_fun = (DRIVER / "focaltech_ex_fun.c").read_text(encoding="utf-8")
-    i2c = (DRIVER / "focaltech_i2c.c").read_text(encoding="utf-8")
     kconfig = (DRIVER / "Kconfig").read_text(encoding="utf-8")
 
     require('regulator_get_optional(&data->client->dev, "avdd")' in core,
@@ -51,7 +50,7 @@ def main() -> int:
     require("kernel_read(" in flash, "firmware-file read path must use kernel_read()")
     require("select INPUT_MT" in kconfig and "TOUCHSCREEN_COMMON" not in kconfig,
             "FTS Kconfig must use mainline INPUT_MT, not Xiaomi downstream TOUCHSCREEN_COMMON")
-    require('"focaltech,focal"' in i2c,
+    require('"focaltech,focal"' in core,
             "FocalTech I2C OF table does not match the Beryllium FTS DTS compatible")
 
     root_kconfig = (ROOT / "drivers/input/touchscreen/Kconfig").read_text(encoding="utf-8")
