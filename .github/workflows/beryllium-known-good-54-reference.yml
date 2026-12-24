@@ -11,6 +11,7 @@ on:
       - "drivers/gpu/drm/**"
       - "techpack/display/**"
       - "scripts/synthink/compare_known_good_54_sources.py"
+      - "scripts/synthink/check_beryllium_known_good_parity.py"
       - ".github/workflows/beryllium-known-good-54-reference.yml"
 
 permissions:
