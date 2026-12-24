@@ -1,3 +1,5 @@
+> **Historical note:** This document records an earlier packaging iteration. It is superseded by `MULTI-DTB-NVT-FTS-2026-12-24.md` and `BERYLLIUM-DISPLAY-BOOTANIMATION-2026-12-24.md`. Current release shape is exactly two ZIPs (NVT and FTS), each with one `Image.gz-dtb` containing five appended DTBs. Current rollback helper restores the pre-install boot snapshot, not guaranteed factory stock.
+
 # Recovery package correction — 2026-12-24
 
 ## User-reported failure
