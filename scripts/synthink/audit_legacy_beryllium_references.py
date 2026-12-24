@@ -18,9 +18,20 @@ def read(path):
         raise FileNotFoundError(path)
     return path.read_text(encoding="utf-8", errors="replace")
 
-def node_body(source, node):
-    m = re.search(r"(?ms)^\s*" + re.escape(node) + r"\s*\{(.*?)^\s*\};", source)
-    return m.group(1) if m else ""
+def node_body(source: str, node: str) -> str:
+    match = re.search(r"(?m)^\\s*" + re.escape(node) + r"\\s*\\{", source)
+    if not match:
+        return ""
+    start = match.end()
+    depth = 1
+    for index in range(start, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start:index]
+    return ""
 
 def check(rows, name, ok, detail):
     rows.append({"check": name, "status": "PASS" if ok else "BLOCKED", "detail": detail})
