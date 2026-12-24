@@ -47,3 +47,11 @@
 - Build #282 (run `51657496021`) passed source tests and kernel configuration; kernel and ten-DTB compilation is still running. ZIP assembly and upload are not yet confirmed.
 - Source review confirms EBBG FT8719 DRM panel support and FocalTech FT8719 touchscreen OF binding exist; the earlier note saying the panel driver was absent was incorrect.
 - No physical-device boot, bootanimation, HOME, or flash approval is claimed.
+
+## Follow-up audit — 2026-12-24
+
+- Build #281 failed in the source unit-test phase because an old selector test still referenced the removed `select_beryllium_dtb.sh`; kernel configuration and compilation were skipped. The obsolete selector test reference was subsequently removed from the current tree; a later preboot run passed the 109-test suite but the run tied to the earlier commit still reported the stale selector in a later workflow step.
+- Build #282 reached the kernel/DTB build stage after source tests and configuration passed, but it was superseded while the FTS DTB build loop was being added.
+- Build #286 is the current verification run after adding explicit compilation of all five EBBG/FTS DTBs as well as the five Tianma/NVT DTBs: https://github.com/synarwars/SynThink-6.18/actions/runs/51657842803
+- The source contains `DRM_PANEL_EBBG_FT8719` and an EBBG panel driver, but the FocalTech FT8719 touchscreen driver is not yet ported into the SynThink 6.18 input tree. Chimera provides a separate `drivers/input/touchscreen/focaltech_touch/` implementation and Kconfig symbol `TOUCHSCREEN_FTS`. Therefore FTS panel DTBs may compile, but FTS touch functionality is not complete or runtime-validated.
+- Current build packaging must not be called complete until FTS touchscreen driver is ported and built-in for the FTS variant, the generated ZIPs pass archive/identity audits, and device boot-to-HOME evidence is collected.
