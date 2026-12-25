@@ -67,7 +67,6 @@ REQUIRED_BUILTIN = {
     "CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM": "Beryllium NT36672A vendor-protocol touchscreen at hardware I2C 0x62",
     "CONFIG_FW_LOADER": "Novatek firmware loader",
     "CONFIG_DRM_PANEL_NOVATEK_NT36672A": "Tianma NT36672A panel driver",
-    "CONFIG_DRM_PANEL_EBBG_FT8719": "EBBG FT8719 panel driver",
     "CONFIG_ANDROID_BINDER_DEVICES": "binder,hwbinder,vndbinder",
 }
 
@@ -92,6 +91,8 @@ def validate(path: Path, panel_variant: str = "both") -> list[str]:
         required.pop("CONFIG_TOUCHSCREEN_EDT_FT5X06", None)
     elif panel_variant == "fts":
         required.pop("CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM", None)
+        required["CONFIG_DRM_PANEL_EBBG_FT8719"] = "EBBG FT8719 panel driver"
+        required["CONFIG_TOUCHSCREEN_FTS_MI"] = "FocalTech FT8719 touchscreen driver"
     elif panel_variant != "both":
         raise ValueError(f"unsupported panel variant: {panel_variant}")
     for key, description in required.items():
