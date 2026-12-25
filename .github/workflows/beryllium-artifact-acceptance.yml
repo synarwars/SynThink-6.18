@@ -89,9 +89,9 @@ jobs:
                   subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=stage, check=True)
                   script = (stage / "anykernel.sh").read_text()
                   if "dump_boot;" not in script or "write_boot;" not in script or 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' not in script:
+                      raise SystemExit(f"{panel}: AnyKernel or KGSL handoff contract missing")
                   if any(token in script.lower() for token in ("backup_dir", "boot-before-synthink", "restore_previous_boot", "restore-previous-boot")):
                       raise SystemExit(f"{panel}: installer still contains boot snapshot/restore logic")
-                      raise SystemExit(f"{panel}: AnyKernel or KGSL handoff contract missing")
                   payload = (stage / "Image.gz-dtb").read_bytes()
                   dec = zlib.decompressobj(31)
                   kernel = dec.decompress(payload)
