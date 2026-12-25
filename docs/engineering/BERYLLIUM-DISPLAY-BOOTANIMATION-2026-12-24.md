@@ -390,3 +390,9 @@ This section supersedes the earlier 03:55 note that described standalone root-le
 - Latest Build #470 (run `51721152159`, commit `127d214fe5e6b6195d5353f40dea34fe09c3d53d`) is queued after the workflow repair. It has not yet started its job; kernel compilation, five-DTB packaging, and ZIP acceptance remain pending.
 - Independent five-NVT-DTB compile audit #39 passed. Audit #44 is queued on the latest commit.
 - Runtime acceptance #19 passed its parser tests (including explicit AOSP BootAnimation completion cases) and correctly blocked because there is no captured POCO F1 runtime evidence directory. No bootanimation or HOME success is claimed.
+
+## Recovery ZIP layout clarification — 2026-12-25
+
+- The single flashable ZIP carries the five unique NVT/Tianma board DTBs as root-level `.dtb` files (no `dtbs/` directory) and also appends those same five DTBs to the root `Image.gz-dtb` payload for Qualcomm bootloader selection.
+- These are five unique board variants represented in both accessible root files and the boot payload, not ten different board/panel DTBs. The acceptance audit checks each root-level DTB byte-for-byte against its corresponding appended FDT and rejects extra or nested DTBs.
+- The package remains NVT/Tianma only; no second FTS/EBBG panel set is included. Restore/rollback utilities remain forbidden.
