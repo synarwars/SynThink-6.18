@@ -34,6 +34,8 @@ def verify(production: Path, experiment: Path) -> dict:
         "CONFIG_DRM_MSM": "y",
         "CONFIG_NVMEM_QCOM_QFPROM": "y",
         "CONFIG_BACKLIGHT_CLASS_DEVICE": "y",
+        "CONFIG_BACKLIGHT_QCOM_WLED": "y",
+        "CONFIG_REGULATOR_QCOM_SPMI": "y",
         "CONFIG_FB": "y",
         "CONFIG_KSU": "y",
         "CONFIG_KSU_MANUAL_HOOK": "y",
