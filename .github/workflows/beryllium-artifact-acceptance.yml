@@ -70,7 +70,9 @@ jobs:
                                "tools/ak3-core.sh", "tools/busybox", "tools/magiskboot",
                                "tools/collect_recovery_failure_evidence.sh", "tools/collect_runtime_evidence.sh",
                                "modules/system/lib/modules/placeholder",
-                               "ramdisk/placeholder", "patch/placeholder"):
+                               "ramdisk/placeholder", "patch/placeholder",
+                               "tools/collect_recovery_failure_evidence.sh",
+                               "tools/collect_runtime_evidence.sh"):
                   if required not in names:
                       raise SystemExit(f"{panel}: missing SynThinkV1-layout item {required}")
               forbidden = ("BUILD-REPORT.txt", "SHA256SUMS", "LICENSE", "banner")
