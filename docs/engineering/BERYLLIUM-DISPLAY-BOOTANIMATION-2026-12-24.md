@@ -101,3 +101,12 @@ Do not flash the current experimental packages. The DPU quiescence source change
 - Per user instruction, the previous-boot snapshot and restore utility are removed. The source helper `scripts/synthink/restore_previous_boot.sh` is deleted; installer no longer creates a boot snapshot, copies a restore helper, or prints a restore command. ZIP packaging and acceptance now fail if any restore/rollback/previous-boot tool appears.
 - Two flashable packages remain the only intended outputs: NVT/Tianma and FTS/EBBG. Each must contain one root `Image.gz-dtb` with exactly five appended board DTBs, no standalone `Image.gz`, no `dtbs/` directory, and no loose `.dtb` files.
 - Build #402 did not produce an accepted artifact. New compile, both ZIP acceptance checks and ten-DTB identity audit must pass on the same main commit. The user's physical result remains POCO splash then black screen; bootanimation and HOME are not verified and flash approval remains false.
+
+
+## Current installer policy correction — 2026-12-25
+
+The user explicitly requested removal of the previous-boot restore utility. The source helper has been deleted. Both NVT and FTS installers no longer create a boot snapshot, copy a restore script, or print a rollback command. The ZIP workflow must reject any restore/rollback/previous-boot/stock-boot helper in either archive. This intentionally means there is no automatic rollback path in these ZIPs; maintain an independently verified recovery image before any future flash.
+
+The latest recovery Build #402 did not complete: compilation failed because a local variable named `current` in `dpu_kms.c` collided with the arm64 `current` macro. The source now uses `line_count_now`, and the display source checker was updated accordingly. This fix is not validated until a fresh kernel build and package audits pass.
+
+The display path remains unverified on hardware: MDP clock handoff, DPU v4 scanout quiescence, DSI host/PHY, selected panel/backlight, DRM connector, SurfaceFlinger/HWC, KGSL/GMU/SQE/ZAP firmware and Android GPU HAL all remain in the boot-to-animation chain. The known physical result remains POCO splash then black screen; bootanimation and HOME are not confirmed.
