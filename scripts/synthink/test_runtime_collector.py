@@ -56,6 +56,10 @@ esac
             (dev / "dri/card0").write_text("")
             sysfs = root / "sys/class/kgsl/kgsl-3d0"
             sysfs.mkdir(parents=True)
+            connector = root / "sys/class/drm/card0-DSI-1"
+            connector.mkdir(parents=True)
+            (connector / "status").write_text("connected\\n", encoding="utf-8")
+            (connector / "modes").write_text("1080x2246\\n", encoding="utf-8")
             platform_devices = root / "sys/bus/platform/devices"
             platform_devices.mkdir(parents=True)
             drivers = root / "sys/bus/platform/drivers/kgsl-3d0"
@@ -104,7 +108,7 @@ esac
                 sorted(p.name for p in output.iterdir() if p.is_file()),
                 sorted([
                     "getprop.txt", "uname.txt", "activity.txt", "home-resolver.txt",
-                    "surfaceflinger.txt", "display-stack.txt", "logcat.txt", "dmesg.txt", "input-devices.txt",
+                    "surfaceflinger.txt", "display-stack.txt", "drm-connectors.txt", "logcat.txt", "dmesg.txt", "input-devices.txt",
                     "kernel-cmdline.txt", "gpu.txt",
                 ]),
             )
