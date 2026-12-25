@@ -28,6 +28,7 @@ on:
       - "drivers/iommu/arm/arm-smmu/**"
       - "drivers/clk/qcom/gcc-sdm845.c"
       - "scripts/synthink/**"
+      - "docs/engineering/**"
       - "scripts/synthink/anykernel.sh"
       - "KernelSU/**"
       - "fs/open.c"
@@ -109,6 +110,9 @@ jobs:
           ccache --max-size=5G
           ccache --zero-stats
 
+      # This artifact targets the installed NVT/Tianma panel only. FTS is not
+      # imported or compiled into this package; its legacy notifier port is not
+      # allowed to block or silently contaminate the NVT production build.
       - name: Configure Android 13 Beryllium kernel
         shell: bash
         run: |
@@ -133,6 +137,7 @@ jobs:
           grep -qx 'CONFIG_QCOM_KGSL_CORESIGHT=y' out/.config
           grep -qx 'CONFIG_DRM_PANEL_NOVATEK_NT36672A=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y' out/.config
+          ! grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
           ! grep -q '^CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y' out/.config
           grep -qx 'CONFIG_SCSI_UFS_QCOM=y' out/.config
           grep -qx 'CONFIG_ANDROID_BINDER_IPC=y' out/.config
