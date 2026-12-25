@@ -45,7 +45,7 @@ def main() -> int:
             "status may identify active timing before disable and verify disabled after drain, never replace line-counter drain")
     require("get_status" not in helper[poll_start:poll_end],
             "do not poll get_status() as a frame-completion signal on SDM845 DPU v4")
-    require("current == previous" in helper[:disable],
+    require("line_count_now == previous" in helper[:disable],
             "an enabled splash interface must prove its raw line counter is advancing before disable")
 
     intf = (ROOT / "drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c").read_text()
