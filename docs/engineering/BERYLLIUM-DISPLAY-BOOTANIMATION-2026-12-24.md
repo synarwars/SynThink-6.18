@@ -396,3 +396,13 @@ This section supersedes the earlier 03:55 note that described standalone root-le
 - The single flashable ZIP carries the five unique NVT/Tianma board DTBs as root-level `.dtb` files (no `dtbs/` directory) and also appends those same five DTBs to the root `Image.gz-dtb` payload for Qualcomm bootloader selection.
 - These are five unique board variants represented in both accessible root files and the boot payload, not ten different board/panel DTBs. The acceptance audit checks each root-level DTB byte-for-byte against its corresponding appended FDT and rejects extra or nested DTBs.
 - The package remains NVT/Tianma only; no second FTS/EBBG panel set is included. Restore/rollback utilities remain forbidden.
+
+## Correction to package layout decision — 2026-12-25 04:01 UTC
+
+The latest archive contract is **one flashable ZIP with five root-level .dtb files and one root Image.gz-dtb**, with no dtbs/ or DTB/ folder and no separate panel ZIPs. Each root-level DTB is byte-identical to its corresponding FDT appended in Image.gz-dtb; the acceptance audit explicitly verifies this relationship and all five board/MSM IDs. This corrects the immediately preceding note that said standalone DTB files were omitted.
+
+- Build workflow assembly and archive checks were repaired in commit 6d44b27724f0dc7efcd9c3f02edafa811b5578b2.
+- Latest production Build #471 (run 51721261696, exact source commit 6d44b27724f0dc7efcd9c3f02edafa811b5578b2) is queued. Build #470 on the prior package revision and DTB compile audit #44 are in progress; do not treat either as final validation for #471.
+- Five root DTB names: sdm845-xiaomi-beryllium-p0-v2-tianma.dtb, sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb, sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb, sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb, sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb.
+- BakaSU remains pinned to fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd. Source/preboot gate #383 passed; runtime gate #19 passed parser tests but remains blocked because no physical runtime evidence directory exists.
+- The kernel/ZIP remains **NOT APPROVED TO FLASH** until a complete build, archive acceptance audit and physical boot-to-HOME evidence all pass.
