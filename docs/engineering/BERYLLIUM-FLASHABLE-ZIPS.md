@@ -116,3 +116,14 @@ Then pull `/data/local/tmp/synthink-usb-runtime` over ADB. If ADB never enumerat
 - The user-provided `arrowos.zip` was inspected from the Library. Its embedded `boot.img` is 67,092,480 bytes, SHA-256 `40aa0fc9aa015793eddc6153b32794bdc88004ea3b2507cfe40971d68c7c8682`, Android boot header v1/page size 4096, kernel component 22,779,258 bytes and ramdisk 1,364,576 bytes.
 - The existing `stock-boot-chain-manifest.json` records a different boot image hash (`daeabf584cbb0ee332927d84781feed61e5bb18fa76f607f8eb7272ee56064ff`) and kernel/ramdisk component sizes. These are not interchangeable images.
 - Therefore the ZIP's `restore_previous_boot.sh` must restore only the exact live boot partition snapshot captured immediately before SynThink installation. It must not claim to restore the ArrowOS package boot image or factory stock. The separate ArrowOS package boot.img is not embedded in the SynThink ZIP.
+
+
+## Superseding implementation check — 2026-12-25
+
+- Build #402 failed in the DPU translation unit at the local identifier `current`: the kernel's `current` macro expands to `get_current()`, producing a conflicting function declaration under Clang. The line-counter local is renamed to `line_count_now`; this is a compile fix, not a display runtime pass.
+- The display-handoff path remains ordered as DPU RM/INTF discovery, proof that an active line counter advances, timing-engine disable, five stable raw line-count samples, disabled-state confirmation, then display IOMMU attach. SDM845 DPU v4 status is not treated as a frame-drain signal.
+- The MDP root clock still uses no-init-park plus a critical CCF reference to preserve its bootloader-selected parent across unused-clock cleanup. Hardware PLL/GDSC behavior remains unverified.
+- The visible display path still has separate unverified stages: DSI host, 10nm PHY, Tianma NT36672A or EBBG FT8719 panel reset/bias/DCS/backlight, DRM connector/modeset, KGSL Adreno 630 with GMU/SQE/ZAP firmware, vendor HWC/gralloc, SurfaceFlinger and Android bootanimation/HOME. Runtime evidence is required; CI cannot certify these.
+- Per user instruction, the previous-boot snapshot and restore utility are removed. The source helper `scripts/synthink/restore_previous_boot.sh` is deleted; installer no longer creates a boot snapshot, copies a restore helper, or prints a restore command. ZIP packaging and acceptance now fail if any restore/rollback/previous-boot tool appears.
+- Two flashable packages remain the only intended outputs: NVT/Tianma and FTS/EBBG. Each must contain one root `Image.gz-dtb` with exactly five appended board DTBs, no standalone `Image.gz`, no `dtbs/` directory, and no loose `.dtb` files.
+- Build #402 did not produce an accepted artifact. New compile, both ZIP acceptance checks and ten-DTB identity audit must pass on the same main commit. The user's physical result remains POCO splash then black screen; bootanimation and HOME are not verified and flash approval remains false.
