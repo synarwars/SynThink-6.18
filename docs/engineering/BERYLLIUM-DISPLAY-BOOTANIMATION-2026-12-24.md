@@ -175,3 +175,14 @@ Release status: **BLOCKED — not flash-approved**.
 - [x] Commit `991ee234ca09c8c7627de7bcfddc13dfa2af7cc9` replaces that assumption with insertion at the first actual include directive and fails closed if the source has no include block.
 - [ ] Build #413 on `991ee234ca09c8c7627de7bcfddc13dfa2af7cc9` is queued/running. Until its importer, compile, ten-DTB build and ZIP packaging steps finish successfully, no new recovery ZIP is accepted.
 - [ ] ZIP acceptance and ten-DTB identity audit remain skipped for failed parent builds; the next successful build must trigger both audits.
+
+## CI failure and corrective action — 2026-12-25 (latest)
+
+- Build #414 / run `51705015871`, commit `7f8d97ade831ca30b3f730a4ebf3242e2771829a`, failed in the FTS import/port step before dependency installation, LLVM installation, kernel configuration, kernel compilation, DTB compilation, or ZIP packaging.
+- The job log reports only `FTS core still references downstream DRM notifier API`; it does not print the token or source line, despite the importer's intended detail message. The diagnostic was therefore changed in commit `e66118ca3ec7f437f2578a99033f2e09dac5206a` to emit the exact remaining token names and source lines using an unambiguous representation.
+- [ ] Await a fresh main-branch run to capture the actual residual source references. Do not remove notifier behavior or weaken the gate until those references are identified and the callback semantics are preserved.
+- Build #414's dependent ZIP acceptance and DTB identity audit were skipped. No kernel, DTBs, or flashable ZIPs were produced by that run.
+- [ ] Packaging still violates the user's explicit single-ZIP requirement: `.github/workflows/beryllium-recovery-zips.yml` currently creates two packages (NVT and FTS), each with five DTBs. This must be redesigned as one ZIP containing exactly the intended five board DTBs; do not combine both panel families into ten DTBs or create separate ZIPs.
+- [ ] The package workflow must also be corrected to the user's specified final layout only after the panel/DTB selection contract is validated. The current installer includes no restore helper, and the workflow rejects restore/rollback entries.
+- [ ] No runtime evidence exists proving the 6.18.70 candidate reaches bootanimation completion or HOME. The previously reported device result remains POCO splash followed by black screen. Source audits and preboot gates are not physical boot proof.
+- Release status: **BLOCKED — not flash-approved**.
