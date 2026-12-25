@@ -21,8 +21,6 @@ on:
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dts"
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dtsi"
       - "arch/arm64/boot/dts/qcom/Makefile"
-      - "drivers/input/touchscreen/novatek-nvt-ts.c"
-      - "drivers/input/touchscreen/nt36xxx_beryllium/**"
       - "drivers/input/touchscreen/nt36xxx_beryllium/**"
       - "drivers/input/touchscreen/Kconfig"
       - "drivers/input/touchscreen/Makefile"
@@ -65,28 +63,6 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 1
           submodules: recursive
-
-      - name: Cache pinned SynThink 5.4 Action 203 source archive
-        uses: actions/cache@v5
-        with:
-          path: ${{ runner.temp }}/SynThink-5.4-source.zip
-          key: synthink-5.4-source-38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9
-          save-always: true
-
-      - name: Import and port SynThink 5.4 Action 203 FTS driver
-        shell: bash
-        run: |
-          set -euo pipefail
-          SOURCE_ZIP="$RUNNER_TEMP/SynThink-5.4-source.zip"
-          SOURCE_URL="https://github.com/synarwars/SynThink-5.4/releases/download/source-5.4.302/SynThink-5.4-source.zip"
-          SOURCE_SHA256="38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9"
-          if [ ! -s "$SOURCE_ZIP" ]; then
-            curl --fail --location --retry 5 --retry-all-errors "$SOURCE_URL" -o "$SOURCE_ZIP"
-          fi
-          echo "$SOURCE_SHA256  $SOURCE_ZIP" | sha256sum -c -
-          python3 -m py_compile scripts/synthink/import_fts_touchscreen_54.py
-          python3 scripts/synthink/import_fts_touchscreen_54.py --source-zip "$SOURCE_ZIP" --kernel-root .
-          python3 scripts/synthink/check_beryllium_fts_port.py
 
       - name: Install build dependencies
         run: |
@@ -141,7 +117,7 @@ jobs:
           python3 scripts/synthink/prepare_kgsl_in_tree.py
           scripts/kconfig/merge_config.sh -m -O out arch/arm64/configs/defconfig arch/arm64/configs/synthink_beryllium.config
           make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" olddefconfig
-          python3 scripts/synthink/check_beryllium_boot_config.py out/.config --panel-variant both
+          python3 scripts/synthink/check_beryllium_boot_config.py out/.config --panel-variant nvt
           grep -qx 'CONFIG_KSU=y' out/.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
           grep -qx 'CONFIG_SECURITY_SELINUX=y' out/.config
@@ -156,7 +132,6 @@ jobs:
           grep -qx 'CONFIG_CORESIGHT=y' out/.config
           grep -qx 'CONFIG_QCOM_KGSL_CORESIGHT=y' out/.config
           grep -qx 'CONFIG_DRM_PANEL_NOVATEK_NT36672A=y' out/.config
-          grep -qx 'CONFIG_DRM_PANEL_EBBG_FT8719=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y' out/.config
           ! grep -q '^CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y' out/.config
           grep -qx 'CONFIG_SCSI_UFS_QCOM=y' out/.config
@@ -165,7 +140,7 @@ jobs:
           grep -qx 'CONFIG_PSTORE_RAM=y' out/.config
           grep -qx 'CONFIG_PSTORE_CONSOLE=y' out/.config
 
-      - name: Build kernel and all ten NVT/FTS board DTBs
+      - name: Build kernel and five NVT/Tianma board DTBs
         shell: bash
         run: |
           set -euo pipefail
@@ -181,10 +156,6 @@ jobs:
             make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" "qcom/$dtb.dtb"
             test -s "out/arch/arm64/boot/dts/qcom/$dtb.dtb"
           done
-          for dtb in sdm845-xiaomi-beryllium-p0-v2-ebbg sdm845-xiaomi-beryllium-p0-v2-1-ebbg sdm845-xiaomi-beryllium-p1-v2-1-ebbg sdm845-xiaomi-beryllium-p2-v2-1-ebbg sdm845-xiaomi-beryllium-mp-v2-1-ebbg; do
-            make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" "qcom/$dtb.dtb"
-            test -s "out/arch/arm64/boot/dts/qcom/$dtb.dtb"
-          done
           KERNELRELEASE="$(make -s O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" kernelrelease)"
           case "$KERNELRELEASE" in 6.18.70|6.18.70-*) ;; *) echo "Unexpected kernel version: $KERNELRELEASE"; exit 1 ;; esac
 
@@ -192,15 +163,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 scripts/synthink/validate_beryllium_ten_dtbs.py out/arch/arm64/boot/dts/qcom
+          python3 scripts/synthink/validate_beryllium_ten_dtbs.py out/arch/arm64/boot/dts/qcom --panel nvt
           grep -qx 'CONFIG_DRM_PANEL_EBBG_FT8719=y' out/.config
-          grep -qx 'CONFIG_TOUCHSCREEN_EDT_FT5X06=y' out/.config
-          grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
           grep -qx 'CONFIG_DRM_PANEL_NOVATEK_NT36672A=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y' out/.config
 
-          # Two AnyKernel3 packages: NVT and FTS. Each payload is one
-          # root Image.gz-dtb containing five concatenated board DTBs.
+          # One AnyKernel3 package for the installed NVT/Tianma panel.
+          # Its root Image.gz-dtb contains exactly five Beryllium board DTBs.
           mkdir -p out/anykernel-base out/packages
           git clone --filter=blob:none https://github.com/osm0sis/AnyKernel3.git out/anykernel-upstream
           git -C out/anykernel-upstream checkout 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
@@ -253,7 +222,7 @@ jobs:
             test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_recovery_failure_evidence[.]sh$')" -eq 1
             test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_runtime_evidence[.]sh$')" -eq 1
             unzip -t "$archive"
-            echo "PASS two-variant Chimera layout: $archive"
+            echo "PASS single NVT/Tianma Chimera layout: $archive"
             unzip -l "$archive"
           done
       - name: Upload the single five-DTB recovery ZIP
