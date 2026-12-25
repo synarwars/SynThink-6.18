@@ -56,62 +56,62 @@ jobs:
               if len(matches) != 1:
                   raise SystemExit("Missing or duplicate NVT/Tianma ZIP")
               archive = matches[0]
-                  subprocess.run(["unzip", "-t", str(archive)], check=True, stdout=subprocess.DEVNULL)
-                  names = subprocess.check_output(["unzip", "-Z1", str(archive)], text=True).splitlines()
-                  if names.count("Image.gz-dtb") != 1:
-                      raise SystemExit(f"{panel}: expected exactly one root Image.gz-dtb")
-                  if "Image.gz" in names or any(n.startswith("dtbs/") or n.endswith(".dtb") for n in names):
-                      raise SystemExit(f"{panel}: standalone kernel or DTB folder/file found")
-                  for required in ("anykernel.sh", "banner", "BUILD-REPORT.txt", "SHA256SUMS", "LICENSE",
-                                   "META-INF/com/google/android/update-binary",
-                                   "META-INF/com/google/android/updater-script",
-                                   "tools/ak3-core.sh", "tools/busybox", "tools/magiskboot",
-                                   "tools/collect_recovery_failure_evidence.sh", "tools/collect_runtime_evidence.sh"):
-                      if required not in names:
-                          raise SystemExit(f"{panel}: missing {required}")
-                  if any(("restore" in n.lower() or "rollback" in n.lower() or "previous.boot" in n.lower() or "stock.boot" in n.lower()) for n in names):
-                      raise SystemExit(f"{panel}: forbidden restore/rollback utility found in ZIP")
-                  stage = td / panel
-                  stage.mkdir()
-                  subprocess.run(["unzip", "-q", str(archive), "-d", str(stage)], check=True)
-                  subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=stage, check=True)
-                  script = (stage / "anykernel.sh").read_text()
-                  if "dump_boot;" not in script or "write_boot;" not in script or 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' not in script:
-                      raise SystemExit(f"{panel}: AnyKernel or KGSL handoff contract missing")
-                  if any(token in script.lower() for token in ("backup_dir", "boot-before-synthink", "restore_previous_boot", "restore-previous-boot")):
-                      raise SystemExit(f"{panel}: installer still contains boot snapshot/restore logic")
-                  payload = (stage / "Image.gz-dtb").read_bytes()
-                  dec = zlib.decompressobj(31)
-                  kernel = dec.decompress(payload)
-                  tail = dec.unused_data
-                  offset, found = 0, []
-                  for variant, (board, rev) in expected.items():
-                      if offset + 40 > len(tail) or tail[offset:offset+4] != bytes.fromhex("d00dfeed"):
-                          raise SystemExit(f"{panel}: DTB {variant} missing or malformed at offset {offset}")
-                      size = struct.unpack(">I", tail[offset+4:offset+8])[0]
-                      if size < 40 or offset + size > len(tail):
-                          raise SystemExit(f"{panel}: invalid FDT totalsize {size}")
-                      dtb = stage / f"{variant}.dtb"
-                      dtb.write_bytes(tail[offset:offset+size])
-                      offset += size
-                      def fdt(node, prop, typ="s"):
-                          return subprocess.check_output(["fdtget","-t",typ,str(dtb),node,prop],text=True).split()
-                      if int(fdt("/","qcom,board-id","u")[0]) != board:
-                          raise SystemExit(f"{panel}/{variant}: board id mismatch")
-                      if int(fdt("/","qcom,msm-id","u")[1]) != rev:
-                          raise SystemExit(f"{panel}/{variant}: MSM revision mismatch")
-                      dts = subprocess.check_output(["dtc","-I","dtb","-O","dts",str(dtb)],text=True)
-                      required = ("xiaomi,beryllium-tianma", "novatek,NVT-ts") if panel == "nvt" else ("xiaomi,beryllium-ebbg", "focaltech,ft8719")
-                      if any(token not in dts for token in required):
-                          raise SystemExit(f"{panel}/{variant}: wrong panel/touchscreen binding")
-                      found.append({"variant":variant,"board_id":board,"msm_revision":rev,"dtb_bytes":size})
-                  if len(found) != 5 or offset != len(tail):
-                      raise SystemExit(f"{panel}: expected exactly five FDTs, parsed {len(found)}")
-                  report = (stage / "BUILD-REPORT.txt").read_text()
-                  if f"touchscreen_variant={panel}" not in report or "bootanimation_verified=false" not in report:
-                      raise SystemExit(f"{panel}: build report mismatch")
-                  reports[panel] = {"zip":archive.name,"sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
-                                    "kernel_bytes":len(kernel),"dtbs":found}
+              subprocess.run(["unzip", "-t", str(archive)], check=True, stdout=subprocess.DEVNULL)
+              names = subprocess.check_output(["unzip", "-Z1", str(archive)], text=True).splitlines()
+              if names.count("Image.gz-dtb") != 1:
+                  raise SystemExit(f"{panel}: expected exactly one root Image.gz-dtb")
+              if "Image.gz" in names or any(n.startswith("dtbs/") or n.endswith(".dtb") for n in names):
+                  raise SystemExit(f"{panel}: standalone kernel or DTB folder/file found")
+              for required in ("anykernel.sh", "banner", "BUILD-REPORT.txt", "SHA256SUMS", "LICENSE",
+                               "META-INF/com/google/android/update-binary",
+                               "META-INF/com/google/android/updater-script",
+                               "tools/ak3-core.sh", "tools/busybox", "tools/magiskboot",
+                               "tools/collect_recovery_failure_evidence.sh", "tools/collect_runtime_evidence.sh"):
+                  if required not in names:
+                      raise SystemExit(f"{panel}: missing {required}")
+              if any(("restore" in n.lower() or "rollback" in n.lower() or "previous.boot" in n.lower() or "stock.boot" in n.lower()) for n in names):
+                  raise SystemExit(f"{panel}: forbidden restore/rollback utility found in ZIP")
+              stage = td / panel
+              stage.mkdir()
+              subprocess.run(["unzip", "-q", str(archive), "-d", str(stage)], check=True)
+              subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=stage, check=True)
+              script = (stage / "anykernel.sh").read_text()
+              if "dump_boot;" not in script or "write_boot;" not in script or 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' not in script:
+                  raise SystemExit(f"{panel}: AnyKernel or KGSL handoff contract missing")
+              if any(token in script.lower() for token in ("backup_dir", "boot-before-synthink", "restore_previous_boot", "restore-previous-boot")):
+                  raise SystemExit(f"{panel}: installer still contains boot snapshot/restore logic")
+              payload = (stage / "Image.gz-dtb").read_bytes()
+              dec = zlib.decompressobj(31)
+              kernel = dec.decompress(payload)
+              tail = dec.unused_data
+              offset, found = 0, []
+              for variant, (board, rev) in expected.items():
+                  if offset + 40 > len(tail) or tail[offset:offset+4] != bytes.fromhex("d00dfeed"):
+                      raise SystemExit(f"{panel}: DTB {variant} missing or malformed at offset {offset}")
+                  size = struct.unpack(">I", tail[offset+4:offset+8])[0]
+                  if size < 40 or offset + size > len(tail):
+                      raise SystemExit(f"{panel}: invalid FDT totalsize {size}")
+                  dtb = stage / f"{variant}.dtb"
+                  dtb.write_bytes(tail[offset:offset+size])
+                  offset += size
+                  def fdt(node, prop, typ="s"):
+                      return subprocess.check_output(["fdtget","-t",typ,str(dtb),node,prop],text=True).split()
+                  if int(fdt("/","qcom,board-id","u")[0]) != board:
+                      raise SystemExit(f"{panel}/{variant}: board id mismatch")
+                  if int(fdt("/","qcom,msm-id","u")[1]) != rev:
+                      raise SystemExit(f"{panel}/{variant}: MSM revision mismatch")
+                  dts = subprocess.check_output(["dtc","-I","dtb","-O","dts",str(dtb)],text=True)
+                  required = ("xiaomi,beryllium-tianma", "novatek,NVT-ts") if panel == "nvt" else ("xiaomi,beryllium-ebbg", "focaltech,ft8719")
+                  if any(token not in dts for token in required):
+                      raise SystemExit(f"{panel}/{variant}: wrong panel/touchscreen binding")
+                  found.append({"variant":variant,"board_id":board,"msm_revision":rev,"dtb_bytes":size})
+              if len(found) != 5 or offset != len(tail):
+                  raise SystemExit(f"{panel}: expected exactly five FDTs, parsed {len(found)}")
+              report = (stage / "BUILD-REPORT.txt").read_text()
+              if f"touchscreen_variant={panel}" not in report or "bootanimation_verified=false" not in report:
+                  raise SystemExit(f"{panel}: build report mismatch")
+              reports[panel] = {"zip":archive.name,"sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
+                                "kernel_bytes":len(kernel),"dtbs":found}
           result = {"result":"PASS","zip_layout":"one root Image.gz-dtb; no Image.gz; no dtbs/; no standalone .dtb",
                     "package_count":1,"board_dtb_count":5,"packages":reports,
                     "physical_boot_verified":False,"flash_approval":False}
