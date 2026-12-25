@@ -58,8 +58,8 @@ esac
             sysfs.mkdir(parents=True)
             connector = root / "sys/class/drm/card0-DSI-1"
             connector.mkdir(parents=True)
-            (connector / "status").write_text("connected\\n", encoding="utf-8")
-            (connector / "modes").write_text("1080x2246\\n", encoding="utf-8")
+            (connector / "status").write_text("connected\n", encoding="utf-8")
+            (connector / "modes").write_text("1080x2246\n", encoding="utf-8")
             platform_devices = root / "sys/bus/platform/devices"
             platform_devices.mkdir(parents=True)
             drivers = root / "sys/bus/platform/drivers/kgsl-3d0"
