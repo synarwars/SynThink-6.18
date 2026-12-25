@@ -406,3 +406,16 @@ The latest archive contract is **one flashable ZIP with five root-level .dtb fil
 - Five root DTB names: sdm845-xiaomi-beryllium-p0-v2-tianma.dtb, sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb, sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb, sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb, sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb.
 - BakaSU remains pinned to fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd. Source/preboot gate #383 passed; runtime gate #19 passed parser tests but remains blocked because no physical runtime evidence directory exists.
 - The kernel/ZIP remains **NOT APPROVED TO FLASH** until a complete build, archive acceptance audit and physical boot-to-HOME evidence all pass.
+
+
+## Re-audit update — 2026-12-25 04:02 UTC
+
+- The NVT/NT36xxx driver still had legacy `of_get_named_gpio_flags`/GPIO-number operations. Commit `33db5734fe34234417be0b8e6d9cc328f9998d7c` ports it to Linux 6.18 GPIO descriptors (`devm_gpiod_get`, `gpiod_to_irq`, `gpiod_set_value_cansleep`) and adds standard `reset-gpios`/`irq-gpios` properties to all five Tianma DTBs. The matching source/DTB validators were updated.
+- Standalone NVT five-board DTB audit #39 (run `51720641545`) passed the five NVT/Tianma DTB compile and board/MSM/panel/touch checks. Later audit #46 is running against the latest package workflow.
+- The archive contract now explicitly includes one flashable ZIP, root `Image.gz-dtb`, and exactly five root-level NVT/Tianma `.dtb` files. The five standalone files are byte-compared against the five appended FDTs. No `dtbs/` or `DTB/` directory, no second ZIP, and no restore/rollback tools are allowed. The current package gate validates the exact five filenames and one-ZIP count.
+- BakaSU submodule is pinned to requested commit `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`; the kernel config enables built-in `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`. Manager APK remains separate from the kernel ZIP.
+- Production remains NVT/Tianma only because the observed Beryllium panel is Tianma/NT36672A with NVT touch. FTS/EBBG Action #203 is not in this production kernel or five-DTB ZIP; its Linux 6.18 port is not yet validated. Do not describe this package as universal FTS support.
+- Latest production Build #471 (run `51721261696`, commit `6d44b277`) and follow-up Build #472 (run `51721350630`, commit `9218a833`) have not yet completed kernel compilation/package acceptance. Build #471 was in LLVM installation when last checked; #472 is queued with non-cancelling concurrency to prevent follow-up commits cancelling the active build.
+- Runtime acceptance #19 (run `51720840634`) passed collector/parser regression tests, including the AOSP `BootAnimation done` completion line, but correctly returns BLOCKED because `device-evidence/runtime/` is absent. No real 6.18.70 boot has proved DSI connected at 1080x2246, bootanimation completion, SurfaceFlinger, HOME foreground, KGSL/HWC/gralloc, or touch input.
+
+Release status: **NOT APPROVED TO FLASH** until a full kernel build, exact one-ZIP/five-root-DTB acceptance audit, and physical boot-to-HOME evidence all pass.
