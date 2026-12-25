@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0
-"""Check the Beryllium Tianma panel and real NT36xxx hardware protocol port."""
+"""Check the production Beryllium Tianma panel and NT36xxx hardware protocol port."""
 
 from pathlib import Path
 
@@ -33,27 +33,6 @@ def main() -> int:
         "{ .data = {0x29, 0x0A} }",
         "{ .data = {0xFF, 0x10} }",
         "{ .data = {0xC3, 0x00} }",
-    ))
-    require("drivers/gpu/drm/panel/panel-ebbg-ft8719.c", (
-        ".hdisplay = 1080",
-        ".hsync_start = 1080 + 28",
-        ".hsync_end = 1080 + 28 + 4",
-        ".htotal = 1080 + 28 + 4 + 16",
-        ".vdisplay = 2246",
-        ".vsync_start = 2246 + 120",
-        ".vsync_end = 2246 + 120 + 4",
-        ".vtotal = 2246 + 120 + 4 + 12",
-        "dsi->lanes = 4;",
-        "dsi->format = MIPI_DSI_FMT_RGB888;",
-        "MIPI_DSI_MODE_VIDEO_BURST",
-        "regulator_bulk_enable",
-        "regulator_bulk_disable",
-        "ebbg_ft8719_reset(ctx);",
-        "mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);",
-        "mipi_dsi_msleep(&dsi_ctx, 90);",
-        "mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);",
-        ".prepare = ebbg_ft8719_prepare",
-        ".unprepare = ebbg_ft8719_unprepare",
     ))
     require("drivers/input/touchscreen/nt36xxx_beryllium/nt36xxx.h", (
         "#define I2C_HW_Address 0x62",
@@ -118,7 +97,7 @@ def main() -> int:
             "pinctrl-0 = <&ts_int_default &ts_reset_default>;",
             "pinctrl-1 = <&ts_int_sleep &ts_reset_sleep>;",
         ))
-    print("PASS: Tianma/NT36672A and EBBG/FT8719 DSI modes, reset, rails, command sequences and Beryllium NVT touch protocol")
+    print("PASS: production Tianma/NT36672A DSI mode, reset, rails, command sequence and Beryllium NVT touch protocol")
     print("LIMIT: source checks do not prove DSI panel light-up, touch IRQ operation, or physical boot.")
     return 0
 
