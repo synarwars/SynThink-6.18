@@ -140,8 +140,9 @@ def convert_proc_ops(path: Path) -> None:
         r"static\\s+const\\s+struct\\s+file_operations\\s+([A-Za-z0-9_]+)",
         text,
     )
-    if remaining != ["tpdbg_operations"]:
-        raise SystemExit(f"{path.name}: unexpected file_operations remain: {remaining}")
+    expected = ["tpdbg_operations"] if path.name == "focaltech_core.c" else []
+    if remaining != expected:
+        raise SystemExit(f"{path.name}: unexpected file_operations remain: {remaining}; expected {expected}")
     path.write_text(text, encoding="utf-8")
 
 def patch_driver(driver: Path) -> None:
