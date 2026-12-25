@@ -371,3 +371,12 @@ This section supersedes the earlier 03:55 note that described standalone root-le
 - Source checks cover MDP root-clock retention, DPU resource/INTF discovery, SDM845 DPU v4 raw line-counter drain before display IOMMU attach, DSI/10nm PHY configuration, Tianma NT36672A power/reset/DCS sequence and NVT touch bindings.
 - These checks are source-level only. No actual 6.18.70 phone capture proves DSI connected at 1080x2246, HWC/gralloc, SurfaceFlinger, BootAnimation completion, touch, or HOME in the foreground.
 - Release status remains **BLOCKED / NOT APPROVED TO FLASH** until the current full kernel build and exact one-ZIP audit pass, and real device evidence passes both boot-to-HOME and GPU/display runtime validators.
+
+## NT36672A display-clock and bootanimation reference — 2026-12-25
+
+- Rechecked the clock concern against the original upstream Poco F1 Tianma NT36672A panel-driver patch: its DRM mode uses `.clock = 161331` with the same 1080x2246 active area and 40/20/44 horizontal plus 15/2/8 vertical porch timings as the current 6.18 driver.
+- That upstream patch explicitly documents a 200 ms panel reset interval as necessary to get Android bootanimation reliably. The current 6.18 panel power-on path retains the 200 ms reset phases.
+- The older ROM diagnostic string `1080x2246x60x147160` has not been proven to report the DRM pixel clock. It must not be copied into `drm_display_mode.clock` merely because it appears as the final diagnostic field. Changing 161331 without identifying that field would risk making the 60 Hz mode inconsistent with the validated geometry.
+- Decision: keep the upstream-aligned 161331 kHz DRM mode and 200 ms reset sequence. Record the 147160 field's exact meaning as unresolved until a source-level trace or live clock capture identifies it. This is a measurement-semantics review item, not evidence that the current DRM mode is wrong.
+- Reference: https://lkml.indiana.edu/2008.3/04473.html (original Novatek NT36672A driver patch for Poco F1/Tianma; mode clock and bootanimation reset timing).
+- This remains source-level evidence only. DSI panel light-up, backlight, SurfaceFlinger, bootanimation completion and HOME still require a physical Beryllium boot capture.
