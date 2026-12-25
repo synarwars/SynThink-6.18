@@ -34,7 +34,7 @@ It does not patch the existing ramdisk command line, add debug flags, change vbm
 
 The known device panel path is Tianma NT36672A over SDM845 DSI/10nm PHY and MSM DPU, with NVT touchscreen. Static source checks cover the panel node, supplies/reset/backlight, DSI mode, DPU resource and bootloader-splash handoff, and MDP clock-parent retention.
 
-The user has reported that the 6.18 device still reaches a black screen after the POCO logo and does not show bootanimation/HOME. The earlier 6.18 artifact's package installer also patched `msm.skip_gpu=1` and verbose DRM/logging command-line flags, unlike SynThinkV1. The new SynThinkV1-style installer removes those installer-side command-line edits to eliminate that variable. This is a diagnostic reduction, not proof that the kernel display path is fixed.
+The user has reported that the 6.18 device still reaches a black screen after the POCO logo and does not show bootanimation/HOME. The earlier 6.18 artifact added `msm.skip_gpu=1` plus verbose DRM/logging flags and carried five extra standalone DTB copies. The new package removes the loose DTBs, build-report/checksum/banner extras, and debug-only command-line flags. It retains only `msm.skip_gpu=1` because the KGSL/DRM ownership regression tests require this guard to keep DRM DPU/DSI active while preventing DRM MSM from also claiming Adreno. This is a diagnostic reduction, not proof that the kernel display path is fixed.
 
 No physical 6.18.70 runtime evidence currently proves a connected DSI connector at 1080x2246, completed BootAnimation, `sys.boot_completed=1`, or HOME resumed in foreground. Therefore the ZIP must remain **TEST / NOT APPROVED TO FLASH** until the rebuilt package passes acceptance and the device is proven to boot through HOME.
 
