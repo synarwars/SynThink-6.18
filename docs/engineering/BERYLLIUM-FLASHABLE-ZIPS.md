@@ -15,25 +15,17 @@ Mapping is taken directly from the two compiled DTS variants:
 
 **NVT ZIP = Tianma DTB. FTS ZIP = EBBG DTB.** Do not cross-flash these variants. The currently recorded handset panel is Tianma, so the NVT package is the matching candidate if that panel remains installed.
 
-## Installer behavior and rollback
+## Installer behavior
 
-Both packages use the pinned osm0sis AnyKernel3 core revision `41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`. The active installer is `scripts/synthink/anykernel.sh` (the older device-specific templates are not used by the workflow). Each ZIP:
+Both packages use the pinned osm0sis AnyKernel3 core revision `41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`. The active installer is `scripts/synthink/anykernel.sh`. Each ZIP:
 - identifies the target as `beryllium`;
 - targets `/dev/block/bootdevice/by-name/boot` only;
-- requires writable internal storage, `blockdev`, and `sha256sum` before any boot write;
-- verifies the boot partition is the known 64 MiB Beryllium boot partition;
-- snapshots the exact current boot partition to `/sdcard/SynThink-backups/boot-before-SynThink-6.18.70-[timestamp].img`, records a SHA-256 sidecar, and refuses to flash if the snapshot size/checksum cannot be produced;
+- requires the diagnostic storage path to be available for read-only evidence collectors;
 - repacks the existing boot image with the selected `Image.gz-dtb`, retaining the ROM ramdisk and boot metadata;
 - adds diagnostic cmdline tokens `msm.skip_gpu=1 drm.debug=0x1ff loglevel=8 ignore_loglevel`;
-- writes the boot partition only; it does not directly write the vbmeta, dtbo, vendor_boot, system, or vendor partitions.
+- writes the boot partition only; it does not directly write vbmeta, dtbo, vendor_boot, system, or vendor partitions.
 
-Each ZIP contains `tools/restore_previous_boot.sh`. During installation it is copied to `/sdcard/SynThink-backups/restore-previous-boot.sh`. If the kernel fails to boot, return to TWRP/OrangeFox and run:
-
-```sh
-sh /sdcard/SynThink-backups/restore-previous-boot.sh
-```
-
-This is a **manual rollback to the exact boot image that was installed immediately before SynThink**. It is not a factory-stock restore unless the previous boot image happened to be factory stock. The helper requires root, checks the live boot partition size against the snapshot, requires and validates its SHA-256 sidecar before writing, then reads back and byte-compares the restored partition. Keep the phone in recovery if read-back verification fails.
+**Explicit packaging decision:** neither ZIP includes a previous-boot restore utility, a boot snapshot, a rollback command, or a factory-stock boot image. The installer does not create or copy any such file. The user must independently keep a known-good recovery/boot image before flashing. Removing the rollback helper also removes the automated in-package recovery path; do not imply otherwise.
 
 ## CI release checks
 
@@ -127,3 +119,10 @@ Then pull `/data/local/tmp/synthink-usb-runtime` over ADB. If ADB never enumerat
 - Per user instruction, the previous-boot snapshot and restore utility are removed. The source helper `scripts/synthink/restore_previous_boot.sh` is deleted; installer no longer creates a boot snapshot, copies a restore helper, or prints a restore command. ZIP packaging and acceptance now fail if any restore/rollback/previous-boot tool appears.
 - Two flashable packages remain the only intended outputs: NVT/Tianma and FTS/EBBG. Each must contain one root `Image.gz-dtb` with exactly five appended board DTBs, no standalone `Image.gz`, no `dtbs/` directory, and no loose `.dtb` files.
 - Build #402 did not produce an accepted artifact. New compile, both ZIP acceptance checks and ten-DTB identity audit must pass on the same main commit. The user's physical result remains POCO splash then black screen; bootanimation and HOME are not verified and flash approval remains false.
+
+
+## Current correction — 2026-12-25
+
+- Previous historical sections describing `restore_previous_boot.sh`, a boot snapshot, or a rollback command are superseded by the explicit packaging decision above. The source helper has been deleted; both AnyKernel installers and the ZIP workflow reject restore/rollback/backup entries.
+- Build #402 failed while compiling `drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c`: the local identifier `current` expanded to the arm64 `current` macro (`get_current()`), producing `-Wstrict-prototypes` and conflicting-type errors. The DPU code now uses `line_count_now`; the display regression checker was updated to assert that identifier. A fresh build is required to verify this correction.
+- The previous boot-to-black-screen failure remains unresolved at hardware level. No bootanimation, HOME, or flash approval is claimed.
