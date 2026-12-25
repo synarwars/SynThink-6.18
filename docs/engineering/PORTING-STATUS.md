@@ -1888,3 +1888,13 @@ CI #158 (run `51250663526`) stopped before compiler setup because the preparatio
 - [ ] KGSL remains experiment-only: compile/link is not proof of runtime ownership, firmware/GMU/SQE/ZAP, vendor KGSL ABI or GPU HAL.
 - [ ] No confirmed physical bootanimation or HOME on 6.18. Logo-only boot is failure.
 - [ ] Continue on `main` only; no new branches and no separate dtbo.img upload requirement.
+
+
+## Active FTS import blocker — 2026-12-25
+
+- [x] Reproduced latest Build #414 failure on commit `7f8d97ade831ca30b3f730a4ebf3242e2771829a`: the pinned SynThink 5.4 Action #203 source archive checksum passes, but the Linux 6.18 FTS importer stops at its downstream DRM-notifier guard before toolchain installation or kernel compilation.
+- [x] Updated the importer to print every exact residual downstream notifier token with source line and text instead of the previous generic error. Commit: `336198aaf97c9694b38360e4284683073c024f99`.
+- [ ] The new diagnostic-triggered CI run must identify the remaining source construct. Do not remove notifier handling or weaken the guard until that exact source context is reviewed and converted to the mainline FB notifier contract.
+- [ ] Build, ten DTBs, ZIP acceptance, and KGSL link checks remain blocked/skipped until the importer and FTS port checker pass.
+- [ ] Packaging still violates the requested single-ZIP contract: the current workflow explicitly creates two packages (NVT and FTS). Do not mark packaging complete or flash-ready.
+- [ ] No device runtime evidence proves bootanimation or HOME. Keep all artifacts TEST/not approved; restore/rollback functionality must remain absent.
