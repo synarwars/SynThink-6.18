@@ -447,3 +447,26 @@ Release status: **NOT APPROVED TO FLASH** until a full kernel build, exact one-Z
 - Restore/previous-boot functionality is absent from the production installer. The installer only dumps the current boot for AnyKernel repack, patches command-line diagnostics/GPU ownership, then writes the kernel while retaining the ROM ramdisk; it does not save a rollback image or offer a restore action. Archive acceptance rejects restore/rollback-named entries.
 - BakaSU is pinned to the exact requested Manual Hook commit and configured built-in; Manager APK is not copied into the kernel ZIP.
 - Release remains **NOT APPROVED TO FLASH**. The full build/ZIP gate and physical boot-to-HOME/HWC evidence remain mandatory.
+
+
+## User-requested SynThinkV1 5.4 ZIP format and black-screen re-audit — 2026-12-25
+
+### Reference package inspected
+- Downloaded and inspected the actual SynThinkV1 5.4 NVT build artifact from Actions run `50889024901`, artifact `17477304536`. Its flashable archive is `SynThinkV1-NVT-OC805.zip`.
+- The reference ZIP has one root `Image.gz-dtb`, root `anykernel.sh`, root `kernel_name`, `META-INF/com/google/android/update-binary` + `updater-script`, standard `modules/`, `ramdisk/`, `patch/` placeholders, and the full AnyKernel3 `tools/` set including `ak3-core.sh` and `magiskboot`.
+- The 6.18 package workflow is now rebuilt to this layout: **one flashable ZIP** named `SynThink-6.18.70-Beryllium-NVT-AnyKernel3.zip`; the five board FDTs are appended to the one root `Image.gz-dtb` only. There are no loose root-level `.dtb` files, no `dtbs/` or `DTB/` directory, no separate ZIP per board, no banner/build report/SHA file in the flashable ZIP.
+- Retained only the two read-only diagnostic collectors under `tools/`; they collect evidence and do not back up or restore boot. All restore/rollback/previous-boot utilities remain excluded.
+- Installer matches the A-only Beryllium AnyKernel3 target and the SynThinkV1 identity/metadata. It keeps the `msm.skip_gpu=1` boot argument because this 6.18 design assigns the Adreno device to built-in KGSL while DRM MSM owns DPU/DSI. This is not a GPU-off flag; it prevents DRM MSM from also claiming the GPU. Installer verifies that the argument was persisted before `write_boot`.
+- ZIP acceptance was aligned to the actual required KGSL single-owner boot argument and now checks the SynThinkV1 root layout, update-binary, updater-script, AnyKernel3 core/tools, placeholders, no loose DTBs, and no restore utilities.
+
+### Display-path comparison against the black-screen history
+- Prior 5.4 black-screen investigation found the downstream SDE display node needed four clocks: `mux_byte_clk0`, `mux_pixel_clk0`, `src_byte_clk0`, `src_pixel_clk0`. That exact four-clock property belongs to the downstream SDE binding and must not be copied verbatim into the Linux 6.18 upstream DRM DSI host.
+- Linux 6.18 SDM845 upstream DSI0 uses its own six clock names: `byte`, `byte_intf`, `pixel`, `core`, `iface`, `bus`, with byte/pixel PLL parents from `mdss_dsi0_phy` and the SDM845 10nm PHY. New static checks now verify all six clock sources/names, both assigned PLL parents, PHY linkage, Beryllium MDSS/DSI0/PHY enabled states, four data lanes, reciprocal DSI0-to-panel endpoints, and Tianma NT36672A enabled on all five board DTS files.
+- The mainline panel path is `panel-novatek-nt36672a.c`: it requests `vddio`, `vddpos`, `vddneg`, reset GPIO and backlight; it runs the Tianma reset sequence, DCS init, exit-sleep and display-on. The Beryllium common DTS supplies these resources and each NVT/Tianma board DTS enables the panel.
+- Static source verification is not a physical screen-on test. The previously shared video attachment is not present in the currently accessible files, so the current report uses the user's statement that the phone still blackscreens plus the earlier recorded symptom, not a fresh frame-by-frame inspection.
+
+### Latest validation boundary
+- Preboot readiness #391 (run `51806719451`, commit `dad1c39d`) passed the full source regression suite, production/experiment boundary, BakaSU Manual Hook, NVT touchscreen sequence and read-only collector checks.
+- The recovery workflow YAML was rebuilt cleanly in commit `35d0d773`; Build #489 (run `51806819752`) and five-DTB audit #53 (run `51806819778`) are running. No completed kernel build or flashable ZIP exists yet for this layout.
+- The display DSI static audit is run in the full kernel workflow before packaging. Physical DSI connector, bootanimation completion, SurfaceFlinger/HWC/gralloc, KGSL bind and foreground HOME evidence are still absent.
+- **Do not flash yet.** Build #489 must compile, package and upload; the separate ZIP acceptance workflow must pass; and an actual Beryllium session must prove the display reaches bootanimation and HOME before release approval.
