@@ -90,3 +90,14 @@ Do not flash the current experimental packages. The DPU quiescence source change
 - Source regression checker now verifies active-line proof, disable ordering, stable drain, v4 semantics, and MDP clock parent retention.
 - Preboot #285 at commit `b053846330` failed because it ran an older version of the new checker that expected two line-counter reads; the implementation was subsequently strengthened to require the active-progress read before disable and the drain read after disable. The next preboot run #287 and build #342 at commit `cd741af0a4` are pending; no fresh artifact is yet accepted.
 - Physical status remains failed: POCO logo then black screen. Neither bootanimation nor HOME is verified.
+
+
+## Superseding implementation check — 2026-12-25
+
+- Build #402 failed in the DPU translation unit at the local identifier `current`: the kernel's `current` macro expands to `get_current()`, producing a conflicting function declaration under Clang. The line-counter local is renamed to `line_count_now`; this is a compile fix, not a display runtime pass.
+- The display-handoff path remains ordered as DPU RM/INTF discovery, proof that an active line counter advances, timing-engine disable, five stable raw line-count samples, disabled-state confirmation, then display IOMMU attach. SDM845 DPU v4 status is not treated as a frame-drain signal.
+- The MDP root clock still uses no-init-park plus a critical CCF reference to preserve its bootloader-selected parent across unused-clock cleanup. Hardware PLL/GDSC behavior remains unverified.
+- The visible display path still has separate unverified stages: DSI host, 10nm PHY, Tianma NT36672A or EBBG FT8719 panel reset/bias/DCS/backlight, DRM connector/modeset, KGSL Adreno 630 with GMU/SQE/ZAP firmware, vendor HWC/gralloc, SurfaceFlinger and Android bootanimation/HOME. Runtime evidence is required; CI cannot certify these.
+- Per user instruction, the previous-boot snapshot and restore utility are removed. The source helper `scripts/synthink/restore_previous_boot.sh` is deleted; installer no longer creates a boot snapshot, copies a restore helper, or prints a restore command. ZIP packaging and acceptance now fail if any restore/rollback/previous-boot tool appears.
+- Two flashable packages remain the only intended outputs: NVT/Tianma and FTS/EBBG. Each must contain one root `Image.gz-dtb` with exactly five appended board DTBs, no standalone `Image.gz`, no `dtbs/` directory, and no loose `.dtb` files.
+- Build #402 did not produce an accepted artifact. New compile, both ZIP acceptance checks and ten-DTB identity audit must pass on the same main commit. The user's physical result remains POCO splash then black screen; bootanimation and HOME are not verified and flash approval remains false.
