@@ -285,3 +285,11 @@ Release status: **BLOCKED — not flash-approved**.
 - BakaSU remains configured as built-in KSU + Manual Hook in the production config, but runtime root/manager behavior has not been tested on a 6.18.70 device.
 - Restore/previous-boot functionality remains excluded; source and ZIP acceptance checks reject restore/rollback artifacts.
 - Release status remains **NOT APPROVED TO FLASH** until Build #436 and the ZIP acceptance audit pass, and a real POCO F1 session proves DSI-connected 1080x2246 output, completed bootanimation and foreground HOME.
+
+## Follow-up hardening — NVT-only build graph
+
+- The production artifact is specifically the user's known-installed NVT/Tianma configuration. The current recovery workflow does not import the Action #203 FTS driver; the production config safety checker explicitly rejects `CONFIG_TOUCHSCREEN_FTS_MI=y`.
+- Added a second post-`olddefconfig` assertion that fails if `CONFIG_TOUCHSCREEN_FTS_MI=y` is enabled. This prevents an unvalidated legacy FTS notifier from entering the NVT-only build by an accidental Kconfig dependency.
+- Added `docs/engineering/**` to the workflow path filter so engineering audit changes can trigger a fresh end-to-end CI run.
+- The old Build #421 FTS compile errors remain documented as a historical failure of that revision. They are not addressed by pretending the FTS port works; this NVT/Tianma artifact excludes FTS by design. A separate FTS-capable package must wait for a genuine Linux 6.18 display/power notifier implementation and its own validation.
+- This change does not change the DPU/DSI/panel implementation. Bootanimation and HOME remain unverified until the rebuilt image boots on the actual Beryllium device and the runtime validator captures successful Android boot completion.
