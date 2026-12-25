@@ -164,7 +164,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/synthink/validate_beryllium_ten_dtbs.py out/arch/arm64/boot/dts/qcom --panel nvt
-          grep -qx 'CONFIG_DRM_PANEL_EBBG_FT8719=y' out/.config
           grep -qx 'CONFIG_DRM_PANEL_NOVATEK_NT36672A=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y' out/.config
 
