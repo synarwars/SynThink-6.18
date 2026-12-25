@@ -29,4 +29,6 @@ PATCH_VBMETA_FLAG=auto;
 
 ui_print "Installing SynThink 6.18.70 for POCO F1 (beryllium)";
 dump_boot;
+patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1";
+grep -R -q "msm.skip_gpu=1" "$SPLITIMG" || abort "Could not set KGSL single-owner cmdline; no boot write attempted.";
 write_boot;
