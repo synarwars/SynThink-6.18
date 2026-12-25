@@ -182,6 +182,8 @@ jobs:
           cp scripts/synthink/anykernel.sh out/anykernel-base/anykernel.sh
           cp scripts/synthink/collect_recovery_failure_evidence.sh out/anykernel-base/tools/collect_recovery_failure_evidence.sh
           cp scripts/synthink/collect_runtime_evidence.sh out/anykernel-base/tools/collect_runtime_evidence.sh
+          cp scripts/synthink/collect_recovery_failure_evidence.sh out/anykernel-base/tools/collect_recovery_failure_evidence.sh
+          cp scripts/synthink/collect_runtime_evidence.sh out/anykernel-base/tools/collect_runtime_evidence.sh
           chmod 0755 out/anykernel-base/anykernel.sh out/anykernel-base/tools/collect_recovery_failure_evidence.sh out/anykernel-base/tools/collect_runtime_evidence.sh
           sh -n out/anykernel-base/tools/collect_recovery_failure_evidence.sh
           sh -n out/anykernel-base/tools/collect_runtime_evidence.sh
@@ -205,7 +207,57 @@ jobs:
           ! unzip -Z1 "$archive" | grep -Eq '(^|/)[^/]+[.]dtb$|(^|/)dtbs/|(^|/)Image[.]gz$'
           test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^tools/ak3-core[.]sh$')" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c '^tools/magiskboot$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/magiskboot          test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_recovery_failure_evidence[.]sh$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_runtime_evidence[.]sh$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^modules/system/lib/modules/placeholder$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^ramdisk/placeholder$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^patch/placeholder$')" -eq 1
+          ! unzip -Z1 "$archive" | grep -Eiq 'restore|rollback|previous.boot|stock.boot|BUILD-REPORT|SHA256SUMS'
+          unzip -t "$archive"
+          unzip -l "$archive"
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+      - name: Upload the single five-DTB recovery ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_recovery_failure_evidence[.]sh          test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_recovery_failure_evidence[.]sh$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_runtime_evidence[.]sh$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^modules/system/lib/modules/placeholder$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^ramdisk/placeholder$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^patch/placeholder$')" -eq 1
+          ! unzip -Z1 "$archive" | grep -Eiq 'restore|rollback|previous.boot|stock.boot|BUILD-REPORT|SHA256SUMS'
+          unzip -t "$archive"
+          unzip -l "$archive"
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+      - name: Upload the single five-DTB recovery ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_runtime_evidence[.]sh          test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_recovery_failure_evidence[.]sh$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_runtime_evidence[.]sh$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^modules/system/lib/modules/placeholder$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^ramdisk/placeholder$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^patch/placeholder$')" -eq 1
+          ! unzip -Z1 "$archive" | grep -Eiq 'restore|rollback|previous.boot|stock.boot|BUILD-REPORT|SHA256SUMS'
+          unzip -t "$archive"
+          unzip -l "$archive"
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+      - name: Upload the single five-DTB recovery ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_recovery_failure_evidence[.]sh$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_runtime_evidence[.]sh$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^modules/system/lib/modules/placeholder$')" -eq 1
