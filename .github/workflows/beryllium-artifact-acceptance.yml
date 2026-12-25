@@ -60,13 +60,6 @@ jobs:
               names = subprocess.check_output(["unzip", "-Z1", str(archive)], text=True).splitlines()
               if names.count("Image.gz-dtb") != 1:
                   raise SystemExit(f"{panel}: expected exactly one root Image.gz-dtb")
-              expected_dtb_files = {
-                  "p0-v2": "sdm845-xiaomi-beryllium-p0-v2-tianma.dtb",
-                  "p0-v2.1": "sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb",
-                  "p1-v2.1": "sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb",
-                  "p2-v2.1": "sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb",
-                  "mp-v2.1": "sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb",
-              }
               standalone_dtbs = [n for n in names if n.endswith(".dtb")]
               if standalone_dtbs:
                   raise SystemExit(f"{panel}: DTBs must exist only appended to Image.gz-dtb; standalone files found: {standalone_dtbs}")
