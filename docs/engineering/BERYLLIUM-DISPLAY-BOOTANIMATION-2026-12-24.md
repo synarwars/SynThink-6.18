@@ -341,3 +341,11 @@ Release status: **BLOCKED — not flash-approved**.
 - Standalone NVT five-DTB compile audit #35 passed, and preboot #381 passed. These do not replace the full kernel build or flashable ZIP acceptance.
 - Runtime evidence directory is still absent. DSI connector status/mode, bootanimation completion, SurfaceFlinger, foreground HOME and touch must be proven on the physical POCO F1 before flash approval.
 - Status remains **NOT APPROVED TO FLASH** until Build #455 and its ZIP acceptance audit pass and the physical boot-to-HOME gate passes.
+
+
+## Packaging and BakaSU reference confirmation — 2026-12-25
+
+- The production ZIP now carries exactly five NVT/Tianma `.dtb` files at the ZIP root (no subdirectory) **and** the same five FDTs appended to the single `Image.gz-dtb` used by AnyKernel. The acceptance audit checks the exact five root filenames, rejects nested DTBs, and byte-compares each root DTB with its corresponding appended FDT. This matches the requested one-ZIP/five-root-DTB layout.
+- The kernel submodule is now pinned to the requested BakaSU reference `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`; the build workflow checks that exact SHA before building. The previous pointer `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac` was seven commits behind and lacked the `linux/eventpoll.h` include added by the requested reference.
+- Build runs #447–#460 were cancelled or failed while the packaging workflow and submodule pin were being corrected; none produced an approved artifact. The current Build #462 (run `51720840684`, commit `3c9101bfc9e9dc3054005183f6413bb4c6f7e329`) checks out the corrected main revision and is in progress. The separate NVT five-DTB compile audit #39 succeeded on the preceding source revision; Build #462 must still compile the kernel and package the exact ZIP.
+- Runtime acceptance #19 is running its collector/parser regression checks, but there is still no uploaded physical runtime evidence directory. The source-level DPU/DSI/Tianma and KGSL ownership checks do not prove that the phone reaches bootanimation or HOME.
