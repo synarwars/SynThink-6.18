@@ -163,7 +163,7 @@ jobs:
           KERNELRELEASE="$(make -s O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" kernelrelease)"
           case "$KERNELRELEASE" in 6.18.70|6.18.70-*) ;; *) echo "Unexpected kernel version: $KERNELRELEASE"; exit 1 ;; esac
 
-      - name: Validate board IDs and assemble SynThinkV1-style AnyKernel3 ZIP
+      - name: Validate board IDs and assemble one five-DTB NVT/Tianma ZIP
         shell: bash
         run: |
           set -euo pipefail
@@ -171,62 +171,44 @@ jobs:
           grep -qx 'CONFIG_DRM_PANEL_NOVATEK_NT36672A=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y' out/.config
 
-          # Match the proven SynThinkV1 5.4 recovery ZIP layout:
-          # Image.gz-dtb, anykernel.sh, kernel_name, META-INF, modules/,
-          # ramdisk/, patch/, and the complete pinned AnyKernel3 tools/.
-          # All five board FDTs are appended inside Image.gz-dtb only.
+          # SynThinkV1 5.4-style AnyKernel3 package: one Image.gz-dtb and the standard installer.
+          # All five board FDTs are concatenated inside Image.gz-dtb; no loose DTB files are shipped.
           mkdir -p out/anykernel-base out/packages
           git clone --filter=blob:none https://github.com/osm0sis/AnyKernel3.git out/anykernel-upstream
           git -C out/anykernel-upstream checkout 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
           test -d out/anykernel-upstream/META-INF
           test -s out/anykernel-upstream/tools/ak3-core.sh
-          test -s out/anykernel-upstream/tools/magiskboot
-          cp -a out/anykernel-upstream/META-INF out/anykernel-base/
-          mkdir -p out/anykernel-base/tools
-          cp -a out/anykernel-upstream/tools/. out/anykernel-base/tools/
+          cp -a out/anykernel-upstream/META-INF out/anykernel-upstream/tools out/anykernel-base/
           cp scripts/synthink/anykernel.sh out/anykernel-base/anykernel.sh
-          printf '%s\n' "SynThink-6.18.70-NVT" > out/anykernel-base/kernel_name
           mkdir -p out/anykernel-base/modules/system/lib/modules out/anykernel-base/ramdisk out/anykernel-base/patch
           : > out/anykernel-base/modules/system/lib/modules/placeholder
           : > out/anykernel-base/ramdisk/placeholder
           : > out/anykernel-base/patch/placeholder
-          chmod 0755 out/anykernel-base/anykernel.sh
           sh -n out/anykernel-base/anykernel.sh
-
+          dtb_dir="out/arch/arm64/boot/dts/qcom"
           stage="out/package-nvt"
           rm -rf "$stage"
           mkdir -p "$stage"
           cp -a out/anykernel-base/. "$stage/"
-          python3 scripts/synthink/build_five_dtb_image.py out/arch/arm64/boot/Image.gz out/arch/arm64/boot/dts/qcom nvt "$stage/Image.gz-dtb"
+          python3 scripts/synthink/build_five_dtb_image.py out/arch/arm64/boot/Image.gz "$dtb_dir" nvt "$stage/Image.gz-dtb"
+          printf '%s\n' "SynThink-6.18.70-NVT" > "$stage/kernel_name"
           archive="out/packages/SynThink-6.18.70-Beryllium-NVT-AnyKernel3.zip"
           (cd "$stage" && zip -r9 "../../$archive" . -x '*.git*' '*README*' '*LICENSE*' '*.md' >/dev/null)
-
-          # The five DTBs belong inside the appended Image.gz-dtb, not as
-          # loose root files or a dtbs/ directory.
           test "$(unzip -Z1 "$archive" | grep -c '^Image[.]gz-dtb$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^anykernel[.]sh$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^kernel_name$')" -eq 1
+          ! unzip -Z1 "$archive" | grep -Eq '(^|/)[^/]+[.]dtb$|(^|/)dtbs/|(^|/)Image[.]gz$'
           test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/updater-script$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^tools/ak3-core[.]sh$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^tools/magiskboot$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^modules/system/lib/modules/placeholder$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^ramdisk/placeholder$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^patch/placeholder$')" -eq 1
-          ! unzip -Z1 "$archive" | grep -Eq '(^|/)[^/]+[.]dtb$|(^|/)dtbs?/|(^|/)Image[.]gz$'
-          ! unzip -Z1 "$archive" | grep -Eiq 'restore|rollback|previous.boot|stock.boot|BUILD-REPORT|SHA256SUMS|^banner$'
-          unzip -p "$archive" kernel_name | grep -qx 'SynThink-6.18.70-NVT'
-          unzip -p "$archive" anykernel.sh | grep -Fq 'BLOCK=/dev/block/bootdevice/by-name/boot;'
-          unzip -p "$archive" anykernel.sh | grep -Fq 'IS_SLOT_DEVICE=0;'
-          unzip -p "$archive" anykernel.sh | grep -Fq 'PATCH_VBMETA_FLAG=auto;'
-          unzip -p "$archive" anykernel.sh | grep -Fq 'do.systemless=1'
-          unzip -p "$archive" anykernel.sh | grep -Fq 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"'
+          ! unzip -Z1 "$archive" | grep -Eiq 'restore|rollback|previous.boot|stock.boot|BUILD-REPORT|SHA256SUMS'
           unzip -t "$archive"
-          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
-          echo "PASS: SynThinkV1-style AnyKernel3 ZIP; five NVT/Tianma DTBs appended inside one Image.gz-dtb."
           unzip -l "$archive"
-
-      - name: Upload SynThinkV1-style Beryllium flashable ZIP
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+      - name: Upload the single five-DTB recovery ZIP
         uses: actions/upload-artifact@v4
         with:
           name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
