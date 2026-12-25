@@ -68,7 +68,6 @@ jobs:
                                "META-INF/com/google/android/update-binary",
                                "META-INF/com/google/android/updater-script",
                                "tools/ak3-core.sh", "tools/busybox", "tools/magiskboot",
-                               "tools/collect_recovery_failure_evidence.sh", "tools/collect_runtime_evidence.sh",
                                "modules/system/lib/modules/placeholder",
                                "ramdisk/placeholder", "patch/placeholder",
                                "tools/collect_recovery_failure_evidence.sh",
