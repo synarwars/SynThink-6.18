@@ -217,27 +217,7 @@ jobs:
             (cd "$stage" && zip -qr "../../$archive" .)
             test "$(unzip -Z1 "$archive" | grep -c '^Image[.]gz-dtb$')" -eq 1
             ! unzip -Z1 "$archive" | grep -Eq '(^|/)Image[.]gz$|^dtbs/'
-            ! unzip -Z1 "$archive" | grep -Eq '(^|/)Image[.]gz$|^dtbs/|(^|/)[^/]+[.]dtb
-            test "$(unzip -Z1 "$archive" | grep -c '^banner$')" -eq 1
-            test "$(unzip -Z1 "$archive" | grep -c '^anykernel[.]sh$')" -eq 1
-            test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1
-            test "$(unzip -Z1 "$archive" | grep -c '^tools/magiskboot$')" -eq 1
-            ! unzip -Z1 "$archive" | grep -Eiq 'restore|rollback|previous.boot|stock.boot'
-            test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_recovery_failure_evidence[.]sh$')" -eq 1
-            test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_runtime_evidence[.]sh$')" -eq 1
-            unzip -t "$archive"
-            echo "PASS single NVT/Tianma Chimera layout: $archive"
-            unzip -l "$archive"
-          done
-          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
-      - name: Upload the single five-DTB recovery ZIP
-        uses: actions/upload-artifact@v4
-        with:
-          name: SynThink-6.18.70-Beryllium-Single-NVT-Tianma-Five-DTB-TEST-ZIP
-          path: out/packages/*.zip
-          if-no-files-found: error
-          retention-days: 14
-
+            ! unzip -Z1 "$archive" | grep -Eq '(^|/)Image[.]gz$|^dtbs/|(^|/)[^/]+[.]dtb$'
             test "$(unzip -Z1 "$archive" | grep -c '^banner$')" -eq 1
             test "$(unzip -Z1 "$archive" | grep -c '^anykernel[.]sh$')" -eq 1
             test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1
