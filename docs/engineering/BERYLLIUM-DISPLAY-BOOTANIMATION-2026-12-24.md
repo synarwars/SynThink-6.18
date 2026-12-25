@@ -293,3 +293,9 @@ Release status: **BLOCKED — not flash-approved**.
 - Added `docs/engineering/**` to the workflow path filter so engineering audit changes can trigger a fresh end-to-end CI run.
 - The old Build #421 FTS compile errors remain documented as a historical failure of that revision. They are not addressed by pretending the FTS port works; this NVT/Tianma artifact excludes FTS by design. A separate FTS-capable package must wait for a genuine Linux 6.18 display/power notifier implementation and its own validation.
 - This change does not change the DPU/DSI/panel implementation. Bootanimation and HOME remain unverified until the rebuilt image boots on the actual Beryllium device and the runtime validator captures successful Android boot completion.
+
+
+### Orphan FTS Kconfig reference found in Build #439
+- Build #439 (run `51719543735`, commit `1a4d971`) passed dependency installation, LLVM installation, all source regression tests and source preflight, then stopped during `olddefconfig`: `drivers/input/touchscreen/Kconfig:1434` still sourced missing `drivers/input/touchscreen/focaltech_touch_mi/Kconfig`.
+- The matching stale `obj-$(CONFIG_TOUCHSCREEN_FTS_MI) += focaltech_touch_mi/` entry also remained in the touchscreen Makefile. Both orphan integration lines have now been removed on main (Kconfig commit `7d18198d`, Makefile commit `6a0a0452`). This aligns the root build graph with the explicitly NVT-only production config; it does not remove or alter the NVT/NT36xxx driver.
+- Build #440 and its preboot checks must validate the Kconfig cleanup. Kernel compilation, five DTB compilation, ZIP creation and package audit remain unproven until that new run completes.
