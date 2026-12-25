@@ -146,6 +146,24 @@ dumpsys SurfaceFlinger 2>/dev/null \
   [ "$found" -eq 1 ] || echo "dsi_connector=missing"
 } > "$OUT/drm-connectors.txt"
 
+# Capture actual panel backlight state. A connected DSI panel with no WLED
+# brightness can still look completely black to the user.
+{
+  found=0
+  for backlight in "${SYS_ROOT:-/sys}/class/backlight/"*; do
+    [ -d "$backlight" ] || continue
+    found=1
+    echo "backlight_device=${backlight##*/}"
+    for attr in brightness actual_brightness max_brightness bl_power type; do
+      [ -r "$backlight/$attr" ] || continue
+      printf '%s=' "$attr"
+      tr -d '\\n' < "$backlight/$attr"
+      echo
+    done
+  done
+  [ "$found" -eq 1 ] || echo "backlight_device=missing"
+} > "$OUT/backlight.txt"
+
 # Only BootAnimation-related lines are retained; this avoids exporting
 # unrelated app notifications, messages, or other user logcat content.
 logcat -b all -d -v brief -t 50000 2>/dev/null \
