@@ -205,3 +205,12 @@ Release status: **BLOCKED — not flash-approved**.
 - Fresh Build #416 and dependent audits must pass before claiming the FTS driver compiles. The new commit has not yet been validated by CI at the time of this note.
 - Packaging remains noncompliant with the one-ZIP requirement: the current workflow still emits separate NVT and FTS ZIPs and assembles ten panel-specific DTBs across them. Do not flash either output as the requested final package. The package workflow must be consolidated to one ZIP with the requested five-board DTB payload.
 - No device runtime evidence exists for bootanimation completion or HOME on 6.18.70. The current candidate remains not approved for flashing.
+
+
+## Single-package correction — 2026-12-25 (main)
+
+- The recovery workflow now emits only one archive: `SynThink-6.18.70-Beryllium-nvt-5DTB-AnyKernel3-TEST.zip`, with the five Tianma/NVT board DTBs appended to one root `Image.gz-dtb`. It no longer loops over NVT and FTS to create two separate archives.
+- The package selection is deliberately Tianma/NVT because the known-good Beryllium display evidence identifies the installed panel as Tianma NT36672A and the previously observed touch device as NVT. This single package does not claim EBBG/FTS-panel DTB coverage.
+- The ten-DTB compile/identity audit can still validate both source DTB families, but the requested flashable artifact is one ZIP with exactly five board DTBs. The ZIP acceptance workflow has been changed to require exactly one NVT archive and parse exactly five FDTs.
+- Workflow and acceptance edits are committed on main, but the revised package contract has not yet completed a fresh Actions run. Do not flash until the new build and ZIP acceptance pass.
+- FTS source portability is a separate source/build gate. The targeted notifier conversion was committed; Build #419 was already queued against an intermediate revision and must be inspected separately. No 6.18 physical boot, bootanimation, or HOME success is claimed.
