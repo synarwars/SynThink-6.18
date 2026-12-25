@@ -28,7 +28,6 @@ on:
       - "drivers/iommu/arm/arm-smmu/**"
       - "drivers/clk/qcom/gcc-sdm845.c"
       - "scripts/synthink/**"
-      - "docs/engineering/**"
       - "scripts/synthink/anykernel.sh"
       - "KernelSU/**"
       - "fs/open.c"
