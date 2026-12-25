@@ -419,3 +419,12 @@ The latest archive contract is **one flashable ZIP with five root-level .dtb fil
 - Runtime acceptance #19 (run `51720840634`) passed collector/parser regression tests, including the AOSP `BootAnimation done` completion line, but correctly returns BLOCKED because `device-evidence/runtime/` is absent. No real 6.18.70 boot has proved DSI connected at 1080x2246, bootanimation completion, SurfaceFlinger, HOME foreground, KGSL/HWC/gralloc, or touch input.
 
 Release status: **NOT APPROVED TO FLASH** until a full kernel build, exact one-ZIP/five-root-DTB acceptance audit, and physical boot-to-HOME evidence all pass.
+
+## Build #471 and final package contract — 2026-12-25
+
+- Build #471 (run `51721261696`, commit `6d44b27724f0dc7efcd9c3f02edafa811b5578b2`) passed checkout, LLVM 23.1.8 installation, source regression checks and Android 13 Beryllium configuration. The full kernel plus five-board DTB compile is in progress; ZIP assembly and upload have not started.
+- The package layout is one flashable ZIP with five root-level NVT/Tianma `.dtb` files and the same five FDTs appended to `Image.gz-dtb`. There is no `dtbs/` directory, separate `Image.gz`, second FTS/EBBG panel set, or restore/rollback tool. The acceptance workflow compares each root DTB byte-for-byte with its appended copy.
+- Preboot readiness #383 passed source/config, BakaSU Manual Hook, NVT touch, panel, DPU handoff and MDP clock-preservation checks. These remain source-level checks.
+- Boot/AVB audit #85 passed its unit tests but reports stock boot/vbmeta images and candidate boot image are absent from the checkout; structural AVB and repack gates remain blocked.
+- Runtime boot-to-HOME #19 passed collector/parser regression tests and correctly returned BLOCKED because no real `device-evidence/runtime/` capture exists. Therefore bootanimation completion, active display, HWC/gralloc, KGSL firmware and foreground HOME remain unverified on hardware.
+- No flash approval until the build and ZIP acceptance audit pass and a real Beryllium 6.18.70 boot capture reaches completed bootanimation and HOME.
