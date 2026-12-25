@@ -96,7 +96,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(clang --version | sed -n '1p' | grep -o 'clang version [0-9.]*' | awk '{print $3}')" = "$LLVM_VERSION"
-          test "$(git -C KernelSU rev-parse HEAD)" = "5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac"
+          test "$(git -C KernelSU rev-parse HEAD)" = "fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd"
           test "$(git -C drivers/gpu/kgsl rev-parse HEAD)" = "9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473"
           python3 scripts/synthink/check_beryllium_config_safety.py
           python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
@@ -234,6 +234,7 @@ jobs:
               sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb | sort)"
             actual_dtbs="$(unzip -Z1 "$archive" | grep -E '^[^/]+[.]dtb$' | sort)"
             test "$actual_dtbs" = "$expected_dtbs"
+            ! unzip -Z1 "$archive" | grep -Eq '(^|/)Image[.]gz$|^dtbs/|/[^/]+[.]dtb$'
             test "$(unzip -Z1 "$archive" | grep -c '^banner$')" -eq 1
             test "$(unzip -Z1 "$archive" | grep -c '^anykernel[.]sh$')" -eq 1
             test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1
@@ -245,6 +246,7 @@ jobs:
             echo "PASS single NVT/Tianma Chimera layout: $archive"
             unzip -l "$archive"
           done
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
       - name: Upload the single five-DTB recovery ZIP
         uses: actions/upload-artifact@v4
         with:
