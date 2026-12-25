@@ -470,3 +470,20 @@ Release status: **NOT APPROVED TO FLASH** until a full kernel build, exact one-Z
 - The recovery workflow YAML was rebuilt cleanly in commit `35d0d773`; Build #489 (run `51806819752`) and five-DTB audit #53 (run `51806819778`) are running. No completed kernel build or flashable ZIP exists yet for this layout.
 - The display DSI static audit is run in the full kernel workflow before packaging. Physical DSI connector, bootanimation completion, SurfaceFlinger/HWC/gralloc, KGSL bind and foreground HOME evidence are still absent.
 - **Do not flash yet.** Build #489 must compile, package and upload; the separate ZIP acceptance workflow must pass; and an actual Beryllium session must prove the display reaches bootanimation and HOME before release approval.
+
+
+## SynThinkV1 5.4 package comparison and black-screen recheck — 2026-12-25 15:30 UTC
+
+### Actual ZIP comparison
+- Downloaded and inspected the real SynThinkV1 NVT artifact from Actions run #92 (repo `SynThinkV1-5.4`, artifact `SynThinkV1-nvt-beryllium-build`). Its flashable ZIP contains one `Image.gz-dtb`, `anykernel.sh`, `kernel_name`, AnyKernel3 `META-INF/` and `tools/`, plus the standard empty `modules/`, `ramdisk/` and `patch/` paths. Its installer uses AnyKernel3 `dump_boot` followed by `write_boot`.
+- Downloaded and inspected the actual SynThink 6.18 Build #472 artifact. It was not in the SynThinkV1 layout: it contained five loose root-level `.dtb` copies, `BUILD-REPORT.txt`, `SHA256SUMS`, `banner`, and a custom installer with multiple boot-command-line edits.
+- The current package workflow is now being rebuilt to match the SynThinkV1 layout: one root `Image.gz-dtb` with exactly five concatenated FDTs inside it; root `anykernel.sh` and `kernel_name`; AnyKernel3 `META-INF/` and `tools/`; standard `modules/`, `ramdisk/`, `patch/` staging paths. No loose DTB copies, no DTB directory, no build report/checksum/banner, no second ZIP, and no restore/rollback utility.
+- The installer retains exactly one kernel-specific command-line guard, `msm.skip_gpu=1`. This is not a debug flag: the source regression checks establish that DRM MSM must retain DPU/DSI components while the GPU is reserved for built-in KGSL. The installer no longer adds `drm.debug`, `loglevel`, or `ignore_loglevel`. It retains the V1-style AnyKernel `dump_boot` / `write_boot` flow and copies only the read-only diagnostic scripts to shared storage.
+- The one-ZIP acceptance gate now parses the five appended FDTs directly from `Image.gz-dtb`, verifies all board/MSM IDs and Tianma/NVT bindings, rejects any loose `.dtb` or `dtbs/` directory, checks the A-only boot target and KGSL guard, and rejects restore/rollback files.
+
+### CI status and boot boundary
+- Preboot source readiness #390 (run `51806647938`) passed after restoring the required KGSL single-owner guard and read-only diagnostic references in the installer.
+- The intermediate revisions that removed `msm.skip_gpu=1` failed the existing source safety/regression suite. That guard is restored and must not be removed from the 6.18 installer unless the DRM/KGSL ownership design is changed and revalidated.
+- The corrected production Build #489 (run `51806819752`, commit `35d0d773`) is queued/pending. Independent five-DTB audit #53 (run `51806819778`) is in progress. The older #486/#487/#488 attempts refer to superseded intermediate revisions and are not release evidence.
+- The reported black screen after the POCO logo remains unresolved. No current physical runtime capture proves the DSI connector is connected at 1080x2246, BootAnimation completes, SurfaceFlinger stays running, `sys.boot_completed=1`, or HOME is resumed. The package layout correction removes extra installer behavior and loose payload duplication; it does not by itself prove or guarantee a display-driver fix.
+- Release remains **NOT APPROVED TO FLASH** until the new Build #489 and package acceptance pass, followed by a real POCO F1 test reaching bootanimation and HOME.
