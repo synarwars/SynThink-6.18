@@ -26,7 +26,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
-          name: SynThink-6.18.70-Beryllium-Single-NVT-Tianma-Five-DTB-TEST-ZIP
+          name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
           path: incoming
 
       - name: Verify one Chimera-layout ZIP and five board DTBs
@@ -60,36 +60,37 @@ jobs:
               names = subprocess.check_output(["unzip", "-Z1", str(archive)], text=True).splitlines()
               if names.count("Image.gz-dtb") != 1:
                   raise SystemExit(f"{panel}: expected exactly one root Image.gz-dtb")
-              expected_dtb_files = {
-                  "p0-v2": "sdm845-xiaomi-beryllium-p0-v2-tianma.dtb",
-                  "p0-v2.1": "sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb",
-                  "p1-v2.1": "sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb",
-                  "p2-v2.1": "sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb",
-                  "mp-v2.1": "sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb",
-              }
-              root_dtbs = sorted(n for n in names if n.endswith(".dtb") and "/" not in n)
-              if root_dtbs != sorted(expected_dtb_files.values()):
-                  raise SystemExit(f"{panel}: ZIP must contain exactly five root-level DTB files; found {root_dtbs}")
-              if "Image.gz" in names or any(n.startswith("dtbs/") or (n.endswith(".dtb") and "/" in n) for n in names):
-                  raise SystemExit(f"{panel}: separate Image.gz or forbidden DTB directory found")
-              for required in ("anykernel.sh", "banner", "BUILD-REPORT.txt", "SHA256SUMS", "LICENSE",
+              if any(n.endswith(".dtb") or n.startswith("dtbs/") for n in names):
+                  raise SystemExit(f"{panel}: SynThinkV1 layout forbids loose DTB files/directories; FDTs belong only inside Image.gz-dtb")
+              if "Image.gz" in names:
+                  raise SystemExit(f"{panel}: separate Image.gz is forbidden")
+              for required in ("anykernel.sh", "kernel_name",
                                "META-INF/com/google/android/update-binary",
                                "META-INF/com/google/android/updater-script",
                                "tools/ak3-core.sh", "tools/busybox", "tools/magiskboot",
-                               "tools/collect_recovery_failure_evidence.sh", "tools/collect_runtime_evidence.sh"):
+                               "modules/system/lib/modules/placeholder",
+                               "ramdisk/placeholder", "patch/placeholder"):
                   if required not in names:
-                      raise SystemExit(f"{panel}: missing {required}")
+                      raise SystemExit(f"{panel}: missing SynThinkV1-layout item {required}")
+              forbidden = ("BUILD-REPORT.txt", "SHA256SUMS", "LICENSE", "banner")
+              if any(n in names for n in forbidden):
+                  raise SystemExit(f"{panel}: non-SynThinkV1 package extras found")
               if any(("restore" in n.lower() or "rollback" in n.lower() or "previous.boot" in n.lower() or "stock.boot" in n.lower()) for n in names):
                   raise SystemExit(f"{panel}: forbidden restore/rollback utility found in ZIP")
               stage = td / panel
               stage.mkdir()
               subprocess.run(["unzip", "-q", str(archive), "-d", str(stage)], check=True)
-              subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=stage, check=True)
               script = (stage / "anykernel.sh").read_text()
-              if "dump_boot;" not in script or "write_boot;" not in script or 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' not in script:
-                  raise SystemExit(f"{panel}: AnyKernel or KGSL handoff contract missing")
-              if any(token in script.lower() for token in ("backup_dir", "boot-before-synthink", "restore_previous_boot", "restore-previous-boot")):
-                  raise SystemExit(f"{panel}: installer still contains boot snapshot/restore logic")
+              if "dump_boot;" not in script or "write_boot;" not in script:
+                  raise SystemExit(f"{panel}: SynThinkV1 dump_boot/write_boot installer flow missing")
+              if "patch_cmdline" in script or "msm.skip_gpu=" in script or "drm.debug=" in script:
+                  raise SystemExit(f"{panel}: installer modifies boot cmdline; expected SynThinkV1 simple flow")
+              if "BLOCK=/dev/block/bootdevice/by-name/boot;" not in script or "IS_SLOT_DEVICE=0;" not in script:
+                  raise SystemExit(f"{panel}: wrong Beryllium A-only boot partition target")
+              if "device.name1=beryllium" not in script or "kernel.string=SynThink 6.18.70 by @synarwars" not in script:
+                  raise SystemExit(f"{panel}: installer identity/device properties mismatch")
+              if (stage / "kernel_name").read_text().strip() != "SynThink-6.18.70-NVT":
+                  raise SystemExit(f"{panel}: kernel_name metadata mismatch")
               payload = (stage / "Image.gz-dtb").read_bytes()
               dec = zlib.decompressobj(31)
               kernel = dec.decompress(payload)
@@ -101,10 +102,8 @@ jobs:
                   size = struct.unpack(">I", tail[offset+4:offset+8])[0]
                   if size < 40 or offset + size > len(tail):
                       raise SystemExit(f"{panel}: invalid FDT totalsize {size}")
-                  dtb = stage / expected_dtb_files[variant]
-                  if dtb.read_bytes() != tail[offset:offset+size]:
-                      raise SystemExit(f"{panel}/{variant}: root DTB differs from appended Image.gz-dtb payload")
-                  offset += size
+                  dtb = td / f"{variant}.dtb"
+                  dtb.write_bytes(tail[offset:offset+size])
                   def fdt(node, prop, typ="s"):
                       return subprocess.check_output(["fdtget","-t",typ,str(dtb),node,prop],text=True).split()
                   if int(fdt("/","qcom,board-id","u")[0]) != board:
@@ -112,19 +111,17 @@ jobs:
                   if int(fdt("/","qcom,msm-id","u")[1]) != rev:
                       raise SystemExit(f"{panel}/{variant}: MSM revision mismatch")
                   dts = subprocess.check_output(["dtc","-I","dtb","-O","dts",str(dtb)],text=True)
-                  required = ("xiaomi,beryllium-tianma", "novatek,NVT-ts") if panel == "nvt" else ("xiaomi,beryllium-ebbg", "focaltech,ft8719")
+                  required = ("xiaomi,beryllium-tianma", "novatek,NVT-ts")
                   if any(token not in dts for token in required):
                       raise SystemExit(f"{panel}/{variant}: wrong panel/touchscreen binding")
                   found.append({"variant":variant,"board_id":board,"msm_revision":rev,"dtb_bytes":size})
+                  offset += size
               if len(found) != 5 or offset != len(tail):
                   raise SystemExit(f"{panel}: expected exactly five FDTs, parsed {len(found)}")
-              report = (stage / "BUILD-REPORT.txt").read_text()
-              if f"touchscreen_variant={panel}" not in report or "bootanimation_verified=false" not in report:
-                  raise SystemExit(f"{panel}: build report mismatch")
               reports[panel] = {"zip":archive.name,"sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
                                 "kernel_bytes":len(kernel),"dtbs":found}
-          result = {"result":"PASS","zip_layout":"one root Image.gz-dtb plus exactly five root-level .dtb files; no Image.gz; no dtbs/",
-                    "package_count":1,"board_dtb_count":5,"packages":reports,
+          result = {"result":"PASS","zip_layout":"SynThinkV1-style AnyKernel3: one Image.gz-dtb containing exactly five appended FDTs; no loose DTBs or dtbs directory",
+                    "package_count":1,"appended_fdt_count":5,"packages":reports,
                     "physical_boot_verified":False,"flash_approval":False}
           Path("recovery-zip-audit.json").write_text(json.dumps(result,indent=2)+"\n")
           print(json.dumps(result,indent=2))
