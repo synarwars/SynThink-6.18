@@ -196,6 +196,14 @@ jobs:
             mkdir -p "$stage"
             cp -a out/anykernel-base/. "$stage/"
             python3 scripts/synthink/build_five_dtb_image.py out/arch/arm64/boot/Image.gz "$dtb_dir" "$panel" "$stage/Image.gz-dtb"
+            for dtb in \
+              sdm845-xiaomi-beryllium-p0-v2-tianma \
+              sdm845-xiaomi-beryllium-p0-v2.1-tianma \
+              sdm845-xiaomi-beryllium-p1-v2.1-tianma \
+              sdm845-xiaomi-beryllium-p2-v2.1-tianma \
+              sdm845-xiaomi-beryllium-mp-v2.1-tianma; do
+              cp "$dtb_dir/$dtb.dtb" "$stage/$dtb.dtb"
+            done
             {
               echo "device=POCO F1 / beryllium / SDM845"
               echo "kernel=6.18.70-SynThink"
@@ -203,7 +211,7 @@ jobs:
               echo "board_variants=p0-v2,p0-v2.1,p1-v2.1,p2-v2.1,mp-v2.1"
               echo "dtb_selection=Qualcomm bootloader selects matching board-id/MSM revision from five concatenated FDTs"
               echo "installer=AnyKernel3 pinned at 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
-              echo "payload=one root Image.gz-dtb; no standalone Image.gz and no dtbs directory"
+              echo "payload=one root Image.gz-dtb plus exactly five root DTB files; no dtbs directory"
               echo "ramdisk=preserved from currently installed ROM boot image"
               echo "gpu=Qualcomm KGSL built-in; installer sets msm.skip_gpu=1"
               echo "avb=vbmeta flags unchanged; no vbmeta partition write"
@@ -213,11 +221,38 @@ jobs:
               echo "bootanimation_verified=false"
               echo "home_verified=false"
             } > "$stage/BUILD-REPORT.txt"
-            (cd "$stage" && sha256sum Image.gz-dtb banner anykernel.sh tools/collect_recovery_failure_evidence.sh tools/collect_runtime_evidence.sh > SHA256SUMS)
+            (cd "$stage" && sha256sum Image.gz-dtb *.dtb banner anykernel.sh tools/collect_recovery_failure_evidence.sh tools/collect_runtime_evidence.sh > SHA256SUMS)
             archive="out/packages/SynThink-6.18.70-Beryllium-$panel-5DTB-AnyKernel3-TEST.zip"
             (cd "$stage" && zip -qr "../../$archive" .)
             test "$(unzip -Z1 "$archive" | grep -c '^Image[.]gz-dtb$')" -eq 1
-            ! unzip -Z1 "$archive" | grep -Eq '(^|/)Image[.]gz$|^dtbs/|[.]dtb$'
+            ! unzip -Z1 "$archive" | grep -Eq '(^|/)Image[.]gz$|^dtbs/'
+            expected_dtbs="$(printf '%s\\n' \
+              sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb \
+              sdm845-xiaomi-beryllium-p0-v2-tianma.dtb \
+              sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb \
+              sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb \
+              sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb | sort)"
+            actual_dtbs="$(unzip -Z1 "$archive" | grep -E '^[^/]+[.]dtb
+            test "$(unzip -Z1 "$archive" | grep -c '^banner$')" -eq 1
+            test "$(unzip -Z1 "$archive" | grep -c '^anykernel[.]sh$')" -eq 1
+            test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1
+            test "$(unzip -Z1 "$archive" | grep -c '^tools/magiskboot$')" -eq 1
+            ! unzip -Z1 "$archive" | grep -Eiq 'restore|rollback|previous.boot|stock.boot'
+            test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_recovery_failure_evidence[.]sh$')" -eq 1
+            test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_runtime_evidence[.]sh$')" -eq 1
+            unzip -t "$archive"
+            echo "PASS single NVT/Tianma Chimera layout: $archive"
+            unzip -l "$archive"
+          done
+      - name: Upload the single five-DTB recovery ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-Single-NVT-Tianma-Five-DTB-TEST-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+ | sort)"
+            test "$actual_dtbs" = "$expected_dtbs"
             test "$(unzip -Z1 "$archive" | grep -c '^banner$')" -eq 1
             test "$(unzip -Z1 "$archive" | grep -c '^anykernel[.]sh$')" -eq 1
             test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1

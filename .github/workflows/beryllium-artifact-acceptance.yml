@@ -112,7 +112,7 @@ jobs:
                   raise SystemExit(f"{panel}: build report mismatch")
               reports[panel] = {"zip":archive.name,"sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
                                 "kernel_bytes":len(kernel),"dtbs":found}
-          result = {"result":"PASS","zip_layout":"one root Image.gz-dtb; no Image.gz; no dtbs/; no standalone .dtb",
+          result = {"result":"PASS","zip_layout":"one root Image.gz-dtb plus exactly five root-level .dtb files; no Image.gz; no dtbs/",
                     "package_count":1,"board_dtb_count":5,"packages":reports,
                     "physical_boot_verified":False,"flash_approval":False}
           Path("recovery-zip-audit.json").write_text(json.dumps(result,indent=2)+"\n")
