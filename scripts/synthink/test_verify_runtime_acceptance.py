@@ -75,6 +75,12 @@ class RuntimeAcceptanceTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.RuntimeEvidenceError, "does not match resolved HOME"):
             MODULE.verify_runtime_evidence(data)
 
+    def test_accepts_aosp_bootanimation_done_log(self):
+        data = fixture()
+        data["logcat.txt"] = "I BootAnimation: BootAnimation start\\nI BootAnimation: BootAnimation done\\n"
+        report = MODULE.verify_runtime_evidence(data)
+        self.assertTrue(report["checks"]["bootanimation_observed_and_stopped"])
+
     def test_rejects_bootanimation_without_completion_evidence(self):
         data = fixture()
         data["logcat.txt"] = "I BootAnimation: start animation\\n"
