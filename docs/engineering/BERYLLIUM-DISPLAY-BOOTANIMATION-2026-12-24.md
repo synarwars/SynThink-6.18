@@ -330,3 +330,14 @@ Release status: **BLOCKED — not flash-approved**.
 - KGSL SDM845 compile/link candidate #89 (run `51719867502`) passed source tests and LLVM install; experiment configuration/build is still running. This is compile/link evidence only, not runtime GPU certification.
 - The most recent source tree has no `device-evidence/runtime/` files. Physical boot acceptance therefore remains blocked; DSI connector connected + 1080x2246, bootanimation completion and foreground HOME must be captured from an actual 6.18.70 device session.
 - Do not flash until Build #446 and the one-ZIP acceptance audit pass and the physical boot-to-HOME gate is satisfied.
+
+
+### Package format and latest CI — 2026-12-25 03:55 UTC
+- The final archive contract has been clarified to match the requested layout: exactly one flashable ZIP containing root `Image.gz-dtb` plus five root-level NVT/Tianma `.dtb` files. No `dtbs/` or `DTB/` directory, no separate panel ZIP, and no restore/rollback tools.
+- The five root DTB filenames are `sdm845-xiaomi-beryllium-p0-v2-tianma.dtb`, `p0-v2.1-tianma.dtb`, `p1-v2.1-tianma.dtb`, `p2-v2.1-tianma.dtb`, and `mp-v2.1-tianma.dtb` (with the common prefix). Each root DTB is also appended byte-for-byte to the root `Image.gz-dtb` in Qualcomm board/MSM selection order. The package acceptance workflow verifies both copies are identical, all five board/MSM IDs, panel/touch bindings, exact one-ZIP count and absence of nested DTB directories or restore utilities.
+- The package validation shell block briefly became malformed during this change; workflow runs #447–#453 failed before any kernel work. The validation block was repaired in commits `16d9dbe6` and `5791f1f9`. Do not treat those intermediate workflow failures as a completed build or artifact.
+- BakaSU submodule now points to the requested Manual Hook reference commit `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`; the production workflow checks this exact SHA.
+- Build #446 (run `51719924584`) was cancelled when package-format changes superseded it; it did not complete kernel compilation. Latest corrected Build #455 (run `51720378876`, commit `5791f1f9`) is running from a clean checkout. No compile/package result is available yet.
+- Standalone NVT five-DTB compile audit #35 passed, and preboot #381 passed. These do not replace the full kernel build or flashable ZIP acceptance.
+- Runtime evidence directory is still absent. DSI connector status/mode, bootanimation completion, SurfaceFlinger, foreground HOME and touch must be proven on the physical POCO F1 before flash approval.
+- Status remains **NOT APPROVED TO FLASH** until Build #455 and its ZIP acceptance audit pass and the physical boot-to-HOME gate passes.
