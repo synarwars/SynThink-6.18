@@ -153,3 +153,17 @@ Audited the current `main` source after commit `73dfe19e9c29f2d450867a44277053d1
 5. Only then reconsider flash approval. Source presence and a green CI preflight are not substitutes for physical boot-to-HOME proof.
 
 Release status: **BLOCKED — not flash-approved**.
+
+
+## Follow-up source audit — 2026-12-25 (Linux 6.18 FTS build correction)
+
+- Latest confirmed build failure (#409, commit `be9aeb93c7`) was not a DPU/display compile failure. It stopped in the dynamically imported SynThink 5.4 Action #203 FTS source at `focaltech_core.c`.
+- Exact compile defects from the job log: missing explicit pinctrl consumer and OF-GPIO declarations; downstream DRM blank notifier payload/constants left after the earlier notifier conversion; and the importer had converted a debugfs `file_operations` table into `proc_ops`, while Linux 6.18 `debugfs_create_file()` requires `file_operations`.
+- [x] Updated `scripts/synthink/import_fts_touchscreen_54.py` to include `linux/pinctrl/consumer.h` and `linux/of_gpio.h`, convert the FTS blank-notifier payload/action and blank states to mainline FB notifier semantics, and preserve `tpdbg_operations` as `file_operations` for debugfs while converting procfs tables to `proc_ops`.
+- [x] Updated `scripts/synthink/check_beryllium_fts_port.py` to explicitly verify those header, FB-notifier, and debugfs/procfs distinctions. This closes the false-positive source-check gap that allowed #409 to pass its FTS preflight before compilation.
+- [ ] The exact importer changes are being tested by build #412 on main commit `a40fec309045282119160b0e30bda8615fd0873e`. Do not count them as fixed until that job compiles the FTS translation unit and finishes kernel + ten-DTB build.
+- [ ] Build #412 has not yet produced ZIPs; its downstream ZIP acceptance and ten-DTB identity workflows have not run. Earlier acceptance runs were skipped because the parent build failed.
+- [x] Rechecked runtime acceptance requirements: the boot-to-HOME validator requires a real Beryllium session running 6.18.70, `sys.boot_completed=1`, SurfaceFlinger running, bootanimation observed and stopped, completed animation evidence in logcat, resolved HOME equal to the resumed foreground activity, an active/connected SurfaceFlinger display, HWC/composer and gralloc/allocator identification, and a touchscreen input device. A separate GPU/display validator requires KGSL device/sysfs/driver binding, DRM card, HWC/gralloc, Adreno EGL/GSL and GMU/SQE/ZAP firmware evidence.
+- [ ] No `device-evidence/runtime/` capture is present in this repository at this audit. Thus physical bootanimation completion, working HOME display, and touch are not proven. The known device result remains POCO splash then black screen.
+- [ ] Display source checks remain source-level only: DPU resource/INTF discovery and bootloader scanout quiescence before display IOMMU attach; SDM845 DPU v4 raw line-counter drain; MDP RCG live-parent preservation; then DSI host/10nm PHY, panel reset/bias/DCS/backlight, DRM modeset, SurfaceFlinger/HWC/gralloc and Adreno acceleration. Hardware timing, selected panel, vendor HAL ABI and full Android presentation still require device evidence.
+- [x] Main-only policy maintained; no extra branch created.
