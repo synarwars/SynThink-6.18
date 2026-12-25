@@ -114,7 +114,8 @@ def main() -> int:
     panel_driver = (ROOT / "drivers/gpu/drm/panel/panel-novatek-nt36672a.c").read_text()
     config = (ROOT / "arch/arm64/configs/synthink_beryllium.config").read_text()
     wled_driver = ROOT / "drivers/video/backlight/qcom-wled.c"
-    require("CONFIG_BACKLIGHT_QCOM_WLED=y" in config and "CONFIG_REGULATOR_QCOM_SPMI=y" in config,
+    require("CONFIG_BACKLIGHT_QCOM_WLED=y" in config and "CONFIG_REGULATOR_QCOM_SPMI=y" in config and
+            "CONFIG_MFD_SPMI_PMIC=y" in config,
             "PMI8998 WLED backlight and Qualcomm SPMI regulator must be built in")
     require(wled_driver.is_file() and "config BACKLIGHT_QCOM_WLED" in (ROOT / "drivers/video/backlight/Kconfig").read_text(),
             "Qualcomm WLED backlight driver/Kconfig is missing")
