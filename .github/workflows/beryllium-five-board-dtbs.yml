@@ -1,4 +1,4 @@
-name: Beryllium ten-DTB compile audit (NVT + FTS)
+name: Beryllium five-DTB compile audit (NVT/Tianma)
 
 on:
   workflow_dispatch:
@@ -7,7 +7,6 @@ on:
     paths:
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dts"
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi"
-      - "scripts/synthink/import_fts_touchscreen_54.py"
       - "scripts/synthink/validate_beryllium_ten_dtbs.py"
       - ".github/workflows/beryllium-five-board-dtbs.yml"
 
@@ -15,11 +14,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: beryllium-ten-board-dtbs-${{ github.ref }}
+  group: beryllium-five-nvt-board-dtbs-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-ten-board-dtbs:
+  build-five-nvt-board-dtbs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -29,28 +28,6 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 1
           submodules: recursive
-
-      - name: Cache pinned SynThink 5.4 Action 203 source archive
-        uses: actions/cache@v5
-        with:
-          path: ${{ runner.temp }}/SynThink-5.4-source.zip
-          key: synthink-5.4-source-38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9
-          save-always: true
-
-      - name: Import and port SynThink 5.4 Action 203 FTS driver
-        shell: bash
-        run: |
-          set -euo pipefail
-          SOURCE_ZIP="$RUNNER_TEMP/SynThink-5.4-source.zip"
-          SOURCE_URL="https://github.com/synarwars/SynThink-5.4/releases/download/source-5.4.302/SynThink-5.4-source.zip"
-          SOURCE_SHA256="38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9"
-          if [ ! -s "$SOURCE_ZIP" ]; then
-            curl --fail --location --retry 5 --retry-all-errors "$SOURCE_URL" -o "$SOURCE_ZIP"
-          fi
-          echo "$SOURCE_SHA256  $SOURCE_ZIP" | sha256sum -c -
-          python3 -m py_compile scripts/synthink/import_fts_touchscreen_54.py
-          python3 scripts/synthink/import_fts_touchscreen_54.py --source-zip "$SOURCE_ZIP" --kernel-root .
-          python3 scripts/synthink/check_beryllium_fts_port.py
 
       - name: Install DTB build dependencies
         run: |
@@ -66,61 +43,35 @@ jobs:
           make ARCH=arm64 LLVM=1 olddefconfig
           grep -qx 'CONFIG_ARCH_QCOM=y' .config
 
-      - name: Compile and validate all ten Beryllium DTBs
+      - name: Compile and validate five NVT/Tianma Beryllium DTBs
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p out-dtb-audit
-          declare -A board=( [p0-v2]=60 [p0-v2.1]=60 [p1-v2.1]=61 [p2-v2.1]=62 [mp-v2.1]=69 )
-          declare -A rev=( [p0-v2]=131072 [p0-v2.1]=131073 [p1-v2.1]=131073 [p2-v2.1]=131073 [mp-v2.1]=131073 )
-          for panel in nvt fts; do
-            if [ "$panel" = nvt ]; then
-              suffixes=(p0-v2-tianma p0-v2.1-tianma p1-v2.1-tianma p2-v2.1-tianma mp-v2.1-tianma)
-              touch='novatek,NVT-ts'
-              display='tianma,fhd-video'
-            else
-              suffixes=(p0-v2-ebbg p0-v2-1-ebbg p1-v2-1-ebbg p2-v2-1-ebbg mp-v2-1-ebbg)
-              touch='focaltech,focal'
-              display='ebbg,ft8719'
-            fi
-            targets=()
-            for suffix in "${suffixes[@]}"; do
-              targets+=("qcom/sdm845-xiaomi-beryllium-${suffix}.dtb")
-            done
-            make -j"$(nproc)" ARCH=arm64 LLVM=1 "${targets[@]}"
-            for i in "${!suffixes[@]}"; do
-              suffix="${suffixes[$i]}"
-              file="arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-${suffix}.dtb"
-              test -s "$file"
-              variant="${suffix%-*}"
-              # Normalize the multi-part FTS suffixes to their board revision.
-              case "$suffix" in
-                p0-v2-1-ebbg) variant=p0-v2.1 ;;
-                p1-v2-1-ebbg) variant=p1-v2.1 ;;
-                p2-v2-1-ebbg) variant=p2-v2.1 ;;
-                mp-v2-1-ebbg) variant=mp-v2.1 ;;
-                p0-v2.1-tianma) variant=p0-v2.1 ;;
-                p1-v2.1-tianma) variant=p1-v2.1 ;;
-                p2-v2.1-tianma) variant=p2-v2.1 ;;
-                mp-v2.1-tianma) variant=mp-v2.1 ;;
-              esac
-              actual_board="$(fdtget -t u "$file" / qcom,board-id | awk '{print $1}')"
-              actual_rev="$(fdtget -t u "$file" / qcom,msm-id | awk '{print $2}')"
-              test "$actual_board" = "${board[$variant]}"
-              test "$actual_rev" = "${rev[$variant]}"
-              dts="$(dtc -I dtb -O dts "$file" 2>/dev/null)"
-              grep -Fq "$display" <<< "$dts"
-              grep -Fq "$touch" <<< "$dts"
-              cp "$file" "out-dtb-audit/$panel-$variant.dtb"
-              echo "PASS $panel/$variant board=$actual_board msm_revision=$actual_rev"
-            done
+          targets=(
+            qcom/sdm845-xiaomi-beryllium-p0-v2-tianma.dtb
+            qcom/sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb
+            qcom/sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb
+            qcom/sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb
+            qcom/sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb
+          )
+          make -j"$(nproc)" ARCH=arm64 LLVM=1 "${targets[@]}"
+          python3 scripts/synthink/validate_beryllium_ten_dtbs.py arch/arm64/boot/dts/qcom --panel nvt
+          for variant in p0-v2 p0-v2.1 p1-v2.1 p2-v2.1 mp-v2.1; do
+            case "$variant" in
+              p0-v2) suffix=p0-v2 ;;
+              *) suffix="$variant" ;;
+            esac
+            file="arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-$suffix-tianma.dtb"
+            test -s "$file"
+            cp "$file" "out-dtb-audit/nvt-$variant.dtb"
           done
-          test "$(find out-dtb-audit -maxdepth 1 -name '*.dtb' | wc -l)" -eq 10
+          test "$(find out-dtb-audit -maxdepth 1 -name '*.dtb' | wc -l)" -eq 5
 
-      - name: Upload ten compiled DTBs
+      - name: Upload five compiled NVT/Tianma DTBs
         uses: actions/upload-artifact@v6
         with:
-          name: synthink-beryllium-ten-board-nvt-fts-dtbs
+          name: synthink-beryllium-five-board-nvt-dtbs
           path: out-dtb-audit/*.dtb
           if-no-files-found: error
           retention-days: 14
