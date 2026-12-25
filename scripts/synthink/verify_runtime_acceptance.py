@@ -62,11 +62,10 @@ def verify_runtime_evidence(evidence: dict[str, str]) -> dict:
     if not re.search(r"\b6\.18\.70(?:[-+.\s]|$)", kernel):
         raise RuntimeEvidenceError(f"running kernel must be 6.18.70, got {kernel!r}")
 
-    # Keep boot-to-HOME acceptance independent from KGSL bring-up. The
-    # production config currently keeps downstream KGSL disabled pending
-    # vendor ABI/firmware validation; requiring KGSL here would make the
-    # basic Android boot gate contradictory and hide whether display/HOME work.
-    # GPU/KGSL receives a separate runtime acceptance gate before release.
+    # Keep boot-to-HOME acceptance independent from GPU acceleration. The
+    # kernel config includes built-in KGSL, while the installer sets
+    # msm.skip_gpu=1 so DRM MSM does not claim the shared Adreno node.
+    # KGSL probe, firmware and vendor ABI are evaluated by a separate gate.
 
     boot_completed = prop(properties, "sys.boot_completed")
     surfaceflinger_state = prop(properties, "init.svc.surfaceflinger")
