@@ -78,9 +78,11 @@ jobs:
                                    "META-INF/com/google/android/update-binary",
                                    "META-INF/com/google/android/updater-script",
                                    "tools/ak3-core.sh", "tools/busybox", "tools/magiskboot",
-                                   "tools/restore_stock_boot.sh"):
+                                   "tools/collect_recovery_failure_evidence.sh", "tools/collect_runtime_evidence.sh"):
                       if required not in names:
                           raise SystemExit(f"{panel}: missing {required}")
+                  if any(("restore" in n.lower() or "rollback" in n.lower() or "previous.boot" in n.lower() or "stock.boot" in n.lower()) for n in names):
+                      raise SystemExit(f"{panel}: forbidden restore/rollback utility found in ZIP")
                   stage = td / panel
                   stage.mkdir()
                   subprocess.run(["unzip", "-q", str(archive), "-d", str(stage)], check=True)
