@@ -10,7 +10,7 @@ from pathlib import Path
 
 REQUIRED_FILES = (
     "getprop.txt", "uname.txt", "activity.txt", "home-resolver.txt",
-    "surfaceflinger.txt", "display-stack.txt", "drm-connectors.txt", "logcat.txt", "dmesg.txt", "input-devices.txt",
+    "surfaceflinger.txt", "display-stack.txt", "drm-connectors.txt", "backlight.txt", "logcat.txt", "dmesg.txt", "input-devices.txt",
 )
 
 
@@ -110,6 +110,23 @@ def verify_runtime_evidence(evidence: dict[str, str]) -> dict:
     if not re.search(r"(?s)connector=card[0-9]+-DSI-[0-9]+.*?mode=1080x2246(?:[-@].*)?$", connectors, re.I | re.M):
         raise RuntimeEvidenceError("connected DSI connector does not advertise the expected 1080x2246 panel mode")
 
+    backlight = evidence["backlight.txt"]
+    active_backlight = False
+    for section in re.split(r"(?m)^backlight_device=", backlight)[1:]:
+        values = dict(re.findall(r"(?m)^(brightness|actual_brightness|max_brightness|bl_power)=([0-9]+)\\s*$", section))
+        try:
+            brightness = int(values.get("brightness", "0"))
+            maximum = int(values.get("max_brightness", "0"))
+            actual = int(values.get("actual_brightness", str(brightness)))
+            power = int(values.get("bl_power", "0"))
+        except ValueError:
+            continue
+        if brightness > 0 and maximum > 0 and actual > 0 and power == 0:
+            active_backlight = True
+            break
+    if not active_backlight:
+        raise RuntimeEvidenceError("no active panel backlight with nonzero brightness/max_brightness and bl_power=0 is proven")
+
     display_stack = evidence["display-stack.txt"]
     if not re.search(r"hwcomposer[.]sdm845[.]so|graphics[.]composer", display_stack, re.I):
         raise RuntimeEvidenceError("display HAL/composer is not identified in display-stack.txt")
@@ -144,6 +161,7 @@ def verify_runtime_evidence(evidence: dict[str, str]) -> dict:
             "display_dump_present": True,
             "dsi_connector_connected": True,
             "dsi_mode_1080x2246": True,
+            "panel_backlight_active": True,
             "vendor_display_hal_and_allocator_identified": True,
             "touchscreen_identified": True,
             "fatal_kernel_diagnostic_found": False,
