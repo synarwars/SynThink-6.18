@@ -34,7 +34,6 @@ def verify(production: Path, experiment: Path) -> dict:
         "CONFIG_DRM_MSM": "y",
         "CONFIG_NVMEM_QCOM_QFPROM": "y",
         "CONFIG_BACKLIGHT_CLASS_DEVICE": "y",
-        "CONFIG_TOUCHSCREEN_FTS_MI": "y",
         "CONFIG_FB": "y",
         "CONFIG_KSU": "y",
         "CONFIG_KSU_MANUAL_HOOK": "y",
@@ -52,44 +51,12 @@ def verify(production: Path, experiment: Path) -> dict:
     for key in ("CONFIG_DRM_MSM", "CONFIG_KSU", "CONFIG_KSU_MANUAL_HOOK"):
         if exp.get(key, "n") != "y":
             raise ValueError(f"KGSL reference config must preserve {key}=y")
-    fts_import = Path(__file__).with_name("import_fts_touchscreen_54.py")
-    if not fts_import.is_file():
-        raise ValueError("SynThink 5.4 Action #203 FTS import/port script is missing")
-    fts_import_source = fts_import.read_text(encoding="utf-8")
-    if "38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9" not in fts_import_source:
-        raise ValueError("FTS import must pin the exact SynThink 5.4 source archive used by Action #203")
-    touchscreen_kconfig = Path("drivers/input/touchscreen/Kconfig").read_text(encoding="utf-8")
-    touchscreen_makefile = Path("drivers/input/touchscreen/Makefile").read_text(encoding="utf-8")
-    edt_source = Path("drivers/input/touchscreen/edt-ft5x06.c").read_text(encoding="utf-8")
-    if 'source "drivers/input/touchscreen/focaltech_touch_mi/Kconfig"' not in touchscreen_kconfig:
-        raise ValueError("FocalTech MI Kconfig import point is missing")
-    if "obj-$(CONFIG_TOUCHSCREEN_FTS_MI)" not in touchscreen_makefile:
-        raise ValueError("FocalTech MI Makefile import point is missing")
-    if '"focaltech,ft8719"' in edt_source:
-        raise ValueError("generic EDT driver must not steal the FTS FT8719 node from SynThink 5.4 FocalTech")
-    common_dts = Path("arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi").read_text(encoding="utf-8")
-    for label, fragments in {
-        "fts_int_active:": ('pins = "gpio31";', "bias-pull-up;", "input-enable;"),
-        "fts_reset_active:": ('pins = "gpio32";', "bias-pull-up;", "output-high;"),
-        "fts_int_suspend:": ('pins = "gpio31";', "bias-pull-down;", "input-enable;"),
-        "fts_reset_suspend:": ('pins = "gpio32";', "bias-pull-down;", "output-low;"),
-    }.items():
-        start = common_dts.find(label)
-        end = common_dts.find("\n\t};", start)
-        if start < 0 or end < 0:
-            raise ValueError(f"missing FTS pinctrl state: {label}")
-        state = common_dts[start:end]
-        missing = [fragment for fragment in fragments if fragment not in state]
-        if missing:
-            raise ValueError(f"{label}: incorrect FTS pinctrl electrical state: {missing}")
-    for path in Path("arch/arm64/boot/dts/qcom").glob("sdm845-xiaomi-beryllium-*-ebbg.dts"):
-        source = path.read_text(encoding="utf-8")
-        if 'compatible = "focaltech,focal";' not in source:
-            raise ValueError(f"{path.name}: FTS must bind to the SynThink 5.4 FocalTech driver")
-        for prop in ("focaltech,reset-gpio", "focaltech,irq-gpio", "focaltech,display-coords",
-                     "vddio-supply", "lab-supply", "ibb-supply"):
-            if prop not in source:
-                raise ValueError(f"{path.name}: missing SynThink 5.4 FTS property {prop}")
+    if prod.get("CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM", "n") != "y":
+        raise ValueError("production build must use the Beryllium NVT/NT36xxx driver at hardware I2C 0x62")
+    if prod.get("CONFIG_TOUCHSCREEN_FTS_MI", "n") == "y":
+        raise ValueError("production NVT/Tianma package must not compile the unvalidated FTS notifier driver")
+    if prod.get("CONFIG_DRM_PANEL_EBBG_FT8719", "n") == "y":
+        raise ValueError("production package is NVT/Tianma only; EBBG/FTS panel is not validated for this artifact")
     installer = Path(__file__).with_name("anykernel.sh").read_text(encoding="utf-8")
     if 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' not in installer:
         raise ValueError("recovery installer must set msm.skip_gpu=1 so KGSL owns the shared Adreno node")
@@ -128,7 +95,7 @@ def verify(production: Path, experiment: Path) -> dict:
         "experiment": str(experiment),
         "experiment_kgsl": "enabled for compile/link CI only",
         "bakasu_manual_hook": prod["CONFIG_KSU_MANUAL_HOOK"],
-        "release_decision": "KGSL is enabled in the test ZIP; verify GMU/ZAP/SQE firmware, KGSL probe, GPU HAL, bootanimation and HOME on device; no restore helper or boot snapshot is packaged",
+        "release_decision": "NVT/Tianma-only test ZIP; verify GMU/ZAP/SQE firmware, KGSL probe, GPU HAL, bootanimation and HOME on device; FTS is not built into this artifact; no restore helper or boot snapshot is packaged",
     }
 
 
