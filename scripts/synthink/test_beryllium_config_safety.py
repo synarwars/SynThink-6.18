@@ -60,6 +60,19 @@ class BerylliumConfigSafetyTests(unittest.TestCase):
         finally:
             installer.write_text(original)
 
+    def test_rejects_any_previous_boot_restore_or_snapshot_logic(self):
+        installer = SCRIPT.with_name("anykernel.sh")
+        original = installer.read_text()
+        try:
+            installer.write_text(original + "\\nBACKUP_DIR=/sdcard/SynThink-backups\\n")
+            with self.assertRaisesRegex(ValueError, "must not create boot snapshots"):
+                verify(PRODUCTION, EXPERIMENT)
+        finally:
+            installer.write_text(original)
+
+    def test_restore_helper_source_must_not_exist(self):
+        self.assertFalse(SCRIPT.with_name("restore_previous_boot.sh").exists())
+
     def test_rejects_experiment_without_kgsl_upstream(self):
         experiment = EXPERIMENT.read_text().replace("CONFIG_QCOM_KGSL_UPSTREAM=y\n", "")
         with tempfile.TemporaryDirectory() as tmp:
