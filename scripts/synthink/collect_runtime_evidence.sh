@@ -157,7 +157,7 @@ dumpsys SurfaceFlinger 2>/dev/null \
     for attr in brightness actual_brightness max_brightness bl_power type; do
       [ -r "$backlight/$attr" ] || continue
       printf '%s=' "$attr"
-      tr -d '\\n' < "$backlight/$attr"
+      cat "$backlight/$attr"
       echo
     done
   done
@@ -186,7 +186,7 @@ logcat -b all -d -v brief -t 50000 2>/dev/null \
 
 echo "Evidence directory: $OUT"
 for file in getprop.txt uname.txt activity.txt home-resolver.txt \
-  surfaceflinger.txt display-stack.txt drm-connectors.txt logcat.txt dmesg.txt input-devices.txt \
+  surfaceflinger.txt display-stack.txt drm-connectors.txt backlight.txt logcat.txt dmesg.txt input-devices.txt \
   kernel-cmdline.txt gpu.txt; do
   if [ ! -s "$OUT/$file" ]; then
     echo "WARNING: $file is empty; runtime acceptance will reject this capture."
