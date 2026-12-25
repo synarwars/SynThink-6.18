@@ -498,3 +498,13 @@ Release status: **NOT APPROVED TO FLASH** until a full kernel build, exact one-Z
 - Installer command line is limited to the single required `msm.skip_gpu=1` KGSL/DRM ownership guard. The old verbose `drm.debug`, `loglevel`, and `ignore_loglevel` flags are removed. Recovery/runtime diagnostic collectors are copied best-effort; inability to mount `/sdcard` no longer aborts kernel installation.
 - The repository still contains no `device-evidence/runtime/` capture. The reported black screen after the POCO logo remains unresolved; no physical DSI-connected 1080x2246, completed BootAnimation, or HOME evidence exists.
 - Release remains **NOT APPROVED TO FLASH** until a full build and package acceptance pass, followed by a real device boot through bootanimation to HOME.
+
+
+### Locally repacked SynThinkV1-style test ZIP — 2026-12-25 15:29 UTC
+- Created `SynThink-6.18.70-Beryllium-NVT-AnyKernel3-REPACKED-TEST.zip` from the successful Build #472 `Image.gz-dtb` payload and the current SynThinkV1-style AnyKernel3 installer. This is a packaging-only repack, not a new kernel compile.
+- The compared GitHub tree between Build #472 commit `9218a833` and current main contains no kernel source or production config changes; only packaging/installer, workflow, documentation and display-checker changes. The compressed kernel + five-DTB image is therefore the same tested binary payload as Build #472.
+- ZIP layout checks passed locally: one root `Image.gz-dtb`, `anykernel.sh`, `kernel_name`, AnyKernel3 `META-INF/` and `tools/`, and empty standard `modules/`, `ramdisk/`, `patch/` paths. No loose `.dtb`, no `dtbs/` directory, no `BUILD-REPORT.txt`, `SHA256SUMS`, `banner`, or restore/rollback files.
+- ZIP CRC/integrity and shell syntax checks passed. The appended FDT parser found exactly five FDTs and byte-matched each against the five standalone FDT copies from the already CI-accepted Build #472 artifact. The prior package acceptance #472 also verified those exact five FDT board/MSM IDs and Tianma/NVT bindings.
+- Test ZIP SHA-256: `1d32947c69f1ad930973264a0a8c5a7e67bacb108e7c535b672686f58ccda332`. Its `Image.gz-dtb` SHA-256 is `ec8ccfe19843f0e4710e1ad370cf08eea9df1cce0a5983d80c455e71f199f0c4`.
+- The installer uses the V1-style `dump_boot` / `write_boot` sequence and only the required `msm.skip_gpu=1` KGSL single-owner guard. It does not add debug logging arguments or include a restore function.
+- This repack does **not** fix or certify the black screen: it uses the same kernel binary that was previously built. It is a TEST ZIP for package-layout/installer comparison only. Build #486 remains in kernel compilation; Build #490 is queued for a fresh full build using the final best-effort diagnostic-copy installer.
