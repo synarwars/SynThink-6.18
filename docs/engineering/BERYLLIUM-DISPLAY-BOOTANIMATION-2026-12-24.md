@@ -487,3 +487,14 @@ Release status: **NOT APPROVED TO FLASH** until a full kernel build, exact one-Z
 - The corrected production Build #489 (run `51806819752`, commit `35d0d773`) is queued/pending. Independent five-DTB audit #53 (run `51806819778`) is in progress. The older #486/#487/#488 attempts refer to superseded intermediate revisions and are not release evidence.
 - The reported black screen after the POCO logo remains unresolved. No current physical runtime capture proves the DSI connector is connected at 1080x2246, BootAnimation completes, SurfaceFlinger stays running, `sys.boot_completed=1`, or HOME is resumed. The package layout correction removes extra installer behavior and loose payload duplication; it does not by itself prove or guarantee a display-driver fix.
 - Release remains **NOT APPROVED TO FLASH** until the new Build #489 and package acceptance pass, followed by a real POCO F1 test reaching bootanimation and HOME.
+
+
+### Package/CI recheck after V1 layout conversion — 2026-12-25 15:27 UTC
+- The independent five-board NVT/Tianma compile audit #53 (run `51806819778`) passed workflow YAML parsing, ARM64 Qualcomm configuration, all five DTB compiles, identity/panel/touch checks and artifact upload.
+- Preboot #391 (run `51806719451`) passed the source regression suite and production config checks with the KGSL ownership guard restored.
+- Production Build #486 (run `51806719462`, commit `dad1c39`) passed LLVM 23.1.8 installation, all source regression tests, and Android 13 Beryllium `olddefconfig`; kernel and five-DTB compilation is still in progress. Its package recipe is already the SynThinkV1-style single-image layout.
+- Build #489 was cancelled by the next commit before it produced an artifact. Build #490 (run `51806962682`, commit `b02c7e56`) is pending with the final best-effort diagnostic-copy installer revision. Do not treat pending/cancelled runs as a flashable artifact.
+- The final package contract has no loose DTB files: only one root `Image.gz-dtb` with exactly five appended FDTs, plus SynThinkV1-style AnyKernel3 files and the `kernel_name`. No report/checksum/banner extras, no restore function, and no second panel ZIP.
+- Installer command line is limited to the single required `msm.skip_gpu=1` KGSL/DRM ownership guard. The old verbose `drm.debug`, `loglevel`, and `ignore_loglevel` flags are removed. Recovery/runtime diagnostic collectors are copied best-effort; inability to mount `/sdcard` no longer aborts kernel installation.
+- The repository still contains no `device-evidence/runtime/` capture. The reported black screen after the POCO logo remains unresolved; no physical DSI-connected 1080x2246, completed BootAnimation, or HOME evidence exists.
+- Release remains **NOT APPROVED TO FLASH** until a full build and package acceptance pass, followed by a real device boot through bootanimation to HOME.
