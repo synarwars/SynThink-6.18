@@ -137,7 +137,7 @@ def convert_proc_ops(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     text = convert_proc_ops_text(text, path.name)
     remaining = re.findall(
-        r"static\\s+const\\s+struct\\s+file_operations\\s+([A-Za-z0-9_]+)",
+        r"static\s+const\s+struct\s+file_operations\s+([A-Za-z0-9_]+)",
         text,
     )
     expected = ["tpdbg_operations"] if path.name == "focaltech_core.c" else []
@@ -153,12 +153,12 @@ def patch_driver(driver: Path) -> None:
     # Linux 6.18 no longer gets pinctrl/of-GPIO declarations transitively
     # from downstream headers; include the owning mainline interfaces.
     required_headers = (
-        "#include <linux/pinctrl/consumer.h>\\n",
-        "#include <linux/of_gpio.h>\\n",
+        "#include <linux/pinctrl/consumer.h>\n",
+        "#include <linux/of_gpio.h>\n",
     )
     missing_headers = [header for header in required_headers if header.strip() not in core]
     if missing_headers:
-        first_include = re.search(r"(?m)^#include\\s+", core)
+        first_include = re.search(r"(?m)^#include\s+", core)
         if not first_include:
             raise SystemExit("FTS core has no include block for Linux 6.18 API headers")
         core = core[:first_include.start()] + "".join(missing_headers) + core[first_include.start():]
@@ -276,7 +276,7 @@ def patch_driver(driver: Path) -> None:
         for legacy in ("get_fs(", "set_fs(", "vfs_read(", "drm_register_client", "drm_unregister_client", "struct drm_notify_data", "DRM_EVENT_BLANK", "DRM_BLANK_"):
             if legacy in text:
                 raise SystemExit(f"{name}: unsupported Linux 6.18 API remains: {legacy}")
-    if not re.search(r"static\\s+const\\s+struct\\s+file_operations\\s+tpdbg_operations", core):
+    if not re.search(r"static\s+const\s+struct\s+file_operations\s+tpdbg_operations", core):
         raise SystemExit("debugfs tpdbg_operations must retain struct file_operations on Linux 6.18")
     if "debugfs_create_file(" not in core or "&tpdbg_operations" not in core:
         raise SystemExit("debugfs operations type is not wired to debugfs_create_file")
