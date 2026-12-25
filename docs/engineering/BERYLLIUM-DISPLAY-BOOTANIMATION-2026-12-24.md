@@ -260,3 +260,28 @@ Release status: **BLOCKED — not flash-approved**.
 - The main-branch `KernelSU` gitlink currently pins `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`, and the workflow asserts that exact SHA.
 - The requested reference SHA `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd` is a different commit; its visible commit change is manager translation updates, not the kernel-side Manual Hook implementation. Do not claim the gitlink equals the requested reference SHA.
 - The production config does set `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`; the exact requested reference-vs-kernel-submodule relationship still needs an explicit source/ancestry audit before claiming exact commit parity.
+
+
+## Re-audit and production scope correction — 2026-12-25
+
+### Build #421 failure and response
+- Build #421 (run `51708872283`, commit `51d82c3`) passed source import, pinned LLVM installation, source regression checks and kernel configuration, then failed compiling the imported FTS driver. Exact compiler errors:
+  - `focaltech_core.c:1638`: `of_get_named_gpio_flags()` is no longer declared by Linux 6.18 `include/linux/of_gpio.h`; only `of_get_named_gpio()` is exposed.
+  - `focaltech_core.c:1926`: `FB_EVENT_BLANK` is not defined in Linux 6.18 `include/linux/fb.h`; mainline has no equivalent legacy blank event in this header.
+- Do not describe the Action #203 FTS driver as Linux 6.18 build-validated. It is not part of the current production artifact.
+- The production hardware target is the device-confirmed Tianma NT36672A + NVT/NT36xxx path. The production config now explicitly disables EBBG FT8719 and generic EDT FT5x06, and no longer imports/builds the unvalidated FTS MI driver. The FTS source/DTBs remain separate research material, not production support.
+- Production recovery workflow now compiles the five NVT/Tianma DTBs only, validates their board/MSM identity, and assembles one NVT ZIP. The package is one root `Image.gz-dtb` whose payload is a gzip kernel followed by exactly five concatenated FDTs; no `dtbs/` directory or standalone `.dtb` files are packaged. The acceptance workflow requires exactly one ZIP and parses exactly five FDTs.
+- Current board tuples: P0 v2 (60/131072), P0 v2.1 (60/131073), P1 v2.1 (61/131073), P2 v2.1 (62/131073), MP v2.1 (69/131073).
+
+### Display-to-HOME chain audit
+- Static source gates cover: Beryllium DTB panel node and supplies/reset/backlight; NVT I2C 0x62, IRQ/reset GPIO and pinctrl; Tianma NT36672A 1080x2246 DSI video mode and DCS initialization; MSM DRM + SDM845 DPU; DSI host + 10nm PHY; DPU bootloader-splash quiescence using the SDM845 v4 raw line counter before display IOMMU attach; and the MDP root RCG/parent clock hold across `clk_disable_unused()`.
+- Runtime evidence collection now records actual `card*-DSI-*` connector status and modes in `drm-connectors.txt`. Runtime acceptance requires a connected DSI connector advertising 1080x2246, active SurfaceFlinger display, HWC and gralloc identification, BootAnimation start/completion evidence and stopped bootanim service, `sys.boot_completed=1`, and the resolved HOME activity actually resumed in foreground.
+- The runtime validator is evidence-based: source checks do not prove panel light-up or bootanimation/HOME. The runtime workflow correctly blocks when `device-evidence/runtime/` is absent. No physical 6.18.70 boot-to-HOME evidence has been supplied or accepted yet.
+
+### Current CI and release boundary
+- Production Build #436 (run `51719417425`, commit `563af1e`) is the first build after removing the unbuildable FTS driver from the NVT production path. It must finish kernel compilation, five NVT DTBs, single-ZIP assembly and upload.
+- Preboot source readiness #373 (run `51719417444`) and boot/AVB audit #80 (run `51719417420`) are still running at this note.
+- Runtime boot-to-HOME #14 (run `51719417463`) is not physical boot evidence; it runs the fail-closed evidence gate. The latest runtime workflow also requires `drm-connectors.txt`.
+- BakaSU remains configured as built-in KSU + Manual Hook in the production config, but runtime root/manager behavior has not been tested on a 6.18.70 device.
+- Restore/previous-boot functionality remains excluded; source and ZIP acceptance checks reject restore/rollback artifacts.
+- Release status remains **NOT APPROVED TO FLASH** until Build #436 and the ZIP acceptance audit pass, and a real POCO F1 session proves DSI-connected 1080x2246 output, completed bootanimation and foreground HOME.
