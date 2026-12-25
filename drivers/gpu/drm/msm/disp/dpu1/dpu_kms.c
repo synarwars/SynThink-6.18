@@ -1211,7 +1211,7 @@ static int dpu_kms_hw_init(struct msm_kms *kms)
 	for (i = 0; i < ARRAY_SIZE(dpu_kms->rm.hw_intf); i++) {
 		struct dpu_hw_intf *intf = dpu_kms->rm.hw_intf[i];
 		struct dpu_hw_intf_status status = { };
-		u32 previous, current;
+		u32 previous, line_count_now;
 		int stable_samples = 0, elapsed;
 
 		if (!intf)
@@ -1236,8 +1236,8 @@ static int dpu_kms_hw_init(struct msm_kms *kms)
 
 		previous = intf->ops.get_line_count(intf);
 		msleep(1);
-		current = intf->ops.get_line_count(intf);
-		if (current == previous) {
+		line_count_now = intf->ops.get_line_count(intf);
+		if (line_count_now == previous) {
 			DPU_ERROR("INTF%d timing enabled but line counter is not advancing\n",
 				  intf->idx - INTF_0);
 			rc = -EIO;
@@ -1250,12 +1250,12 @@ static int dpu_kms_hw_init(struct msm_kms *kms)
 
 		for (elapsed = 0; elapsed < 100; elapsed++) {
 			msleep(1);
-			current = intf->ops.get_line_count(intf);
-			if (current == previous)
+			line_count_now = intf->ops.get_line_count(intf);
+			if (line_count_now == previous)
 				stable_samples++;
 			else
 				stable_samples = 0;
-			previous = current;
+			previous = line_count_now;
 
 			if (stable_samples >= 5)
 				break;
