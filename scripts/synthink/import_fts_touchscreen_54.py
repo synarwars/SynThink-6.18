@@ -186,8 +186,27 @@ def patch_driver(driver: Path) -> None:
     core = core.replace("evdata->event == DRM_EVENT_BLANK", "event == FB_EVENT_BLANK")
     core = core.replace("DRM_BLANK_UNBLANK", "FB_BLANK_UNBLANK")
     core = core.replace("DRM_BLANK_POWERDOWN", "FB_BLANK_POWERDOWN")
-    if any(token in core for token in ("drm/drm_notifier.h", "drm_register_client", "drm_unregister_client", "struct drm_notify_data", "DRM_EVENT_BLANK", "DRM_BLANK_")):
-        raise SystemExit("FTS core still references downstream DRM notifier API")
+    forbidden_notifier_tokens = (
+        "drm/drm_notifier.h",
+        "drm_register_client",
+        "drm_unregister_client",
+        "struct drm_notify_data",
+        "DRM_EVENT_BLANK",
+        "DRM_BLANK_",
+    )
+    remaining_notifier_tokens = [
+        token for token in forbidden_notifier_tokens if token in core
+    ]
+    if remaining_notifier_tokens:
+        locations = []
+        for token in remaining_notifier_tokens:
+            for line_number, line in enumerate(core.splitlines(), 1):
+                if token in line:
+                    locations.append(f"{token!r} at focaltech_core.c:{line_number}: {line.strip()}")
+        raise SystemExit(
+            "FTS core still references downstream DRM notifier API; "
+            "exact remaining references:\\n  " + "\\n  ".join(locations)
+        )
 
     core = replace_once(
         core,
