@@ -123,6 +123,29 @@ dumpsys SurfaceFlinger 2>/dev/null \
   done
 } > "$OUT/display-stack.txt"
 
+# Capture the live DRM DSI connector and mode. This catches a kernel that
+# reaches Android services while the physical panel remains disconnected.
+{
+  found=0
+  for connector in "${SYS_ROOT:-/sys}/class/drm"/card*-DSI-*; do
+    [ -d "$connector" ] || continue
+    found=1
+    echo "connector=${connector##*/}"
+    if [ -r "$connector/status" ]; then
+      printf 'status='
+      cat "$connector/status"
+    else
+      echo "status=missing"
+    fi
+    if [ -r "$connector/modes" ]; then
+      sed 's/^/mode=/' "$connector/modes"
+    else
+      echo "mode=missing"
+    fi
+  done
+  [ "$found" -eq 1 ] || echo "dsi_connector=missing"
+} > "$OUT/drm-connectors.txt"
+
 # Only BootAnimation-related lines are retained; this avoids exporting
 # unrelated app notifications, messages, or other user logcat content.
 logcat -b all -d -v brief -t 50000 2>/dev/null \
@@ -145,7 +168,7 @@ logcat -b all -d -v brief -t 50000 2>/dev/null \
 
 echo "Evidence directory: $OUT"
 for file in getprop.txt uname.txt activity.txt home-resolver.txt \
-  surfaceflinger.txt display-stack.txt logcat.txt dmesg.txt input-devices.txt \
+  surfaceflinger.txt display-stack.txt drm-connectors.txt logcat.txt dmesg.txt input-devices.txt \
   kernel-cmdline.txt gpu.txt; do
   if [ ! -s "$OUT/$file" ]; then
     echo "WARNING: $file is empty; runtime acceptance will reject this capture."
