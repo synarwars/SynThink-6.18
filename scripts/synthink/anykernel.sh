@@ -33,9 +33,12 @@ ui_print "Installing SynThink 6.18.70 for POCO F1 (beryllium)";
 
 # These collectors only read logs/properties; they cannot restore or write boot.
 for tool in collect_recovery_failure_evidence.sh collect_runtime_evidence.sh; do
-    [ -s "$AKHOME/tools/$tool" ] || abort "Diagnostic tool is missing: $tool";
-    cp "$AKHOME/tools/$tool" /sdcard/"$tool" || abort "Cannot copy diagnostic tool: $tool";
-    chmod 0755 /sdcard/"$tool";
+    if [ -s "$AKHOME/tools/$tool" ] && [ -d /sdcard ] && cp "$AKHOME/tools/$tool" /sdcard/"$tool"; then
+        chmod 0755 /sdcard/"$tool";
+        ui_print "Diagnostic tool copied: $tool";
+    else
+        ui_print "Diagnostic tool not copied (shared storage unavailable): $tool";
+    fi;
 done;
 
 dump_boot;
