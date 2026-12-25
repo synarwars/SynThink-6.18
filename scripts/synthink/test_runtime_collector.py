@@ -56,6 +56,13 @@ esac
             (dev / "dri/card0").write_text("")
             sysfs = root / "sys/class/kgsl/kgsl-3d0"
             sysfs.mkdir(parents=True)
+            backlight = root / "sys/class/backlight/pmi8998-wled"
+            backlight.mkdir(parents=True)
+            (backlight / "brightness").write_text("2048\\n")
+            (backlight / "actual_brightness").write_text("2048\\n")
+            (backlight / "max_brightness").write_text("4095\\n")
+            (backlight / "bl_power").write_text("0\\n")
+
             connector = root / "sys/class/drm/card0-DSI-1"
             connector.mkdir(parents=True)
             (connector / "status").write_text("connected\n", encoding="utf-8")
@@ -108,11 +115,13 @@ esac
                 sorted(p.name for p in output.iterdir() if p.is_file()),
                 sorted([
                     "getprop.txt", "uname.txt", "activity.txt", "home-resolver.txt",
-                    "surfaceflinger.txt", "display-stack.txt", "drm-connectors.txt", "logcat.txt", "dmesg.txt", "input-devices.txt",
+                    "surfaceflinger.txt", "display-stack.txt", "drm-connectors.txt", "backlight.txt", "logcat.txt", "dmesg.txt", "input-devices.txt",
                     "kernel-cmdline.txt", "gpu.txt",
                 ]),
             )
             self.assertIn("msm.skip_gpu=1", (output / "kernel-cmdline.txt").read_text())
+            self.assertIn("backlight_device=pmi8998-wled", (output / "backlight.txt").read_text())
+            self.assertIn("brightness=2048", (output / "backlight.txt").read_text())
             display = (output / "display-stack.txt").read_text()
             self.assertIn("hwcomposer.sdm845.so", display)
             self.assertIn("DRM_IOCTL_MSM_GEM_NEW", display)
