@@ -112,6 +112,10 @@ def convert_proc_ops_text(text: str, label: str) -> str:
     )
 
     def convert(match: re.Match[str]) -> str:
+        # debugfs_create_file() still consumes struct file_operations in
+        # Linux 6.18; only procfs registrations use struct proc_ops.
+        if "tpdbg_operations" in match.group("name"):
+            return match.group(0)
         body = match.group("body")
         body = body.replace("\t.owner = THIS_MODULE,\n", "")
         for old, new in (
@@ -132,14 +136,25 @@ def convert_proc_ops_text(text: str, label: str) -> str:
 def convert_proc_ops(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     text = convert_proc_ops_text(text, path.name)
-    if "struct file_operations" in text:
-        raise SystemExit(f"{path.name}: legacy file_operations remains")
+    remaining = re.findall(
+        r"static\\s+const\\s+struct\\s+file_operations\\s+([A-Za-z0-9_]+)",
+        text,
+    )
+    if remaining != ["tpdbg_operations"]:
+        raise SystemExit(f"{path.name}: unexpected file_operations remain: {remaining}")
     path.write_text(text, encoding="utf-8")
 
 def patch_driver(driver: Path) -> None:
     core_path = driver / "focaltech_core.c"
     core = core_path.read_text(encoding="utf-8")
     core = apply_optional_avdd(core)
+
+    # Linux 6.18 no longer gets pinctrl/of-GPIO declarations transitively
+    # from downstream headers; include the owning mainline interfaces.
+    include_anchor = '#include "focaltech_core.h"\\n'
+    for header in ("#include <linux/pinctrl/consumer.h>\\n", "#include <linux/of_gpio.h>\\n"):
+        if header.strip() not in core:
+            core = replace_once(core, include_anchor, include_anchor + header, "FTS mainline header " + header.strip())
 
     core = replace_once(
         core,
@@ -157,7 +172,14 @@ def patch_driver(driver: Path) -> None:
     core = core.replace("#ifdef CONFIG_DRM_PANEL", "#ifdef CONFIG_FB")
     core = core.replace("drm_register_client(", "fb_register_client(")
     core = core.replace("drm_unregister_client(", "fb_unregister_client(")
-    if "drm/drm_notifier.h" in core or "drm_register_client" in core or "drm_unregister_client" in core:
+    # Translate downstream DRM blank-event payload to the mainline FB notifier
+    # callback contract. fb_event keeps the data pointer; event is the callback
+    # action argument rather than a member of the payload structure.
+    core = core.replace("struct drm_notify_data", "struct fb_event")
+    core = core.replace("evdata->event == DRM_EVENT_BLANK", "event == FB_EVENT_BLANK")
+    core = core.replace("DRM_BLANK_UNBLANK", "FB_BLANK_UNBLANK")
+    core = core.replace("DRM_BLANK_POWERDOWN", "FB_BLANK_POWERDOWN")
+    if any(token in core for token in ("drm/drm_notifier.h", "drm_register_client", "drm_unregister_client", "struct drm_notify_data", "DRM_EVENT_BLANK", "DRM_BLANK_")):
         raise SystemExit("FTS core still references downstream DRM notifier API")
 
     core = replace_once(
@@ -244,9 +266,13 @@ def patch_driver(driver: Path) -> None:
 
     for name in ("focaltech_core.c", "focaltech_flash.c", "focaltech_ex_fun.c"):
         text = (driver / name).read_text(encoding="utf-8")
-        for legacy in ("get_fs(", "set_fs(", "vfs_read(", "struct file_operations", "drm_register_client", "drm_unregister_client"):
+        for legacy in ("get_fs(", "set_fs(", "vfs_read(", "drm_register_client", "drm_unregister_client", "struct drm_notify_data", "DRM_EVENT_BLANK", "DRM_BLANK_"):
             if legacy in text:
                 raise SystemExit(f"{name}: unsupported Linux 6.18 API remains: {legacy}")
+    if not re.search(r"static\\s+const\\s+struct\\s+file_operations\\s+tpdbg_operations", core):
+        raise SystemExit("debugfs tpdbg_operations must retain struct file_operations on Linux 6.18")
+    if "debugfs_create_file(" not in core or "&tpdbg_operations" not in core:
+        raise SystemExit("debugfs operations type is not wired to debugfs_create_file")
 
     if "static int fts_ts_probe(struct i2c_client *client," in core:
         raise SystemExit("FTS probe still has the removed I2C device-id argument")
