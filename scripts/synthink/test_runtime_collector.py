@@ -58,10 +58,10 @@ esac
             sysfs.mkdir(parents=True)
             backlight = root / "sys/class/backlight/pmi8998-wled"
             backlight.mkdir(parents=True)
-            (backlight / "brightness").write_text("2048\\n")
-            (backlight / "actual_brightness").write_text("2048\\n")
-            (backlight / "max_brightness").write_text("4095\\n")
-            (backlight / "bl_power").write_text("0\\n")
+            (backlight / "brightness").write_text("2048\n")
+            (backlight / "actual_brightness").write_text("2048\n")
+            (backlight / "max_brightness").write_text("4095\n")
+            (backlight / "bl_power").write_text("0\n")
 
             connector = root / "sys/class/drm/card0-DSI-1"
             connector.mkdir(parents=True)
