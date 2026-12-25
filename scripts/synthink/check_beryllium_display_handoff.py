@@ -110,6 +110,23 @@ def main() -> int:
                 'compatible = "tianma,fhd-video", "novatek,nt36672a";' in board_text and
                 'status = "okay";' in board_text,
                 f"{board_dts} does not enable the expected Tianma NT36672A panel")
+    panel_dts = (ROOT / "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi").read_text()
+    panel_driver = (ROOT / "drivers/gpu/drm/panel/panel-novatek-nt36672a.c").read_text()
+    config = (ROOT / "arch/arm64/configs/synthink_beryllium.config").read_text()
+    wled_driver = ROOT / "drivers/video/backlight/qcom-wled.c"
+    require("CONFIG_BACKLIGHT_QCOM_WLED=y" in config and "CONFIG_REGULATOR_QCOM_SPMI=y" in config,
+            "PMI8998 WLED backlight and Qualcomm SPMI regulator must be built in")
+    require(wled_driver.is_file() and "config BACKLIGHT_QCOM_WLED" in (ROOT / "drivers/video/backlight/Kconfig").read_text(),
+            "Qualcomm WLED backlight driver/Kconfig is missing")
+    wled_start = panel_dts.find("&pmi8998_wled {")
+    wled_end = panel_dts.find("\n};", wled_start)
+    require("backlight = <&pmi8998_wled>;" in panel_dts and wled_start >= 0 and wled_end > wled_start and
+            'status = "okay";' in panel_dts[wled_start:wled_end],
+            "Tianma panel must be connected to an enabled PMI8998 WLED backlight")
+    require("drm_panel_of_backlight(&pinfo->base)" in panel_driver and
+            'devm_gpiod_get(dev, "reset", GPIOD_OUT_LOW)' in panel_driver,
+            "NT36672A panel driver must acquire the DT backlight and reset GPIO")
+    print("PASS: PMI8998 WLED backlight is built in, enabled in DT and acquired by the Tianma panel driver.")
     print("PASS: SDM845 DSI0 has all six Linux 6.18 clocks, assigned byte/pixel PLL parents and 10nm PHY.")
     print("PASS: all five Beryllium NVT board DTBs enable the connected Tianma NT36672A panel.")
     print("PASS: DPU resource handles and bootloader INTF scanout are quiesced before display IOMMU attach.")
