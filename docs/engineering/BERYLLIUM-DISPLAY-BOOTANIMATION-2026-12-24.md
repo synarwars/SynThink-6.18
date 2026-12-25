@@ -349,3 +349,25 @@ Release status: **BLOCKED — not flash-approved**.
 - The kernel submodule is now pinned to the requested BakaSU reference `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`; the build workflow checks that exact SHA before building. The previous pointer `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac` was seven commits behind and lacked the `linux/eventpoll.h` include added by the requested reference.
 - Build runs #447–#460 were cancelled or failed while the packaging workflow and submodule pin were being corrected; none produced an approved artifact. The current Build #462 (run `51720840684`, commit `3c9101bfc9e9dc3054005183f6413bb4c6f7e329`) checks out the corrected main revision and is in progress. The separate NVT five-DTB compile audit #39 succeeded on the preceding source revision; Build #462 must still compile the kernel and package the exact ZIP.
 - Runtime acceptance #19 is running its collector/parser regression checks, but there is still no uploaded physical runtime evidence directory. The source-level DPU/DSI/Tianma and KGSL ownership checks do not prove that the phone reaches bootanimation or HOME.
+
+## Superseding package contract and current verification — 2026-12-25 04:00 UTC
+
+This section supersedes the earlier 03:55 note that described standalone root-level `.dtb` copies.
+
+### Exact flashable ZIP layout
+- The one flashable NVT/Tianma test ZIP contains one root `Image.gz-dtb`; that file is a gzip kernel followed by exactly five appended FDTs in Qualcomm board/MSM selection order.
+- The ZIP contains **no standalone `.dtb` files**, no `dtbs/` or `DTB/` directory, no second panel ZIP, and no restore/rollback helper. The installer/ZIP workflow now enforces this exact layout and checks exactly one output ZIP.
+- Five appended board variants: `p0-v2`, `p0-v2.1`, `p1-v2.1`, `p2-v2.1`, `mp-v2.1`. The acceptance workflow extracts the appended FDTs from `Image.gz-dtb` and checks board ID, MSM revision, panel and NVT bindings. It does not expect standalone DTB copies.
+
+### Current CI
+- Preboot source readiness #383 (run `51720840649`, commit `3c9101bfc9e9dc3054005183f6413bb4c6f7e329`) passed the complete Python regression suite, BakaSU Manual Hook/source checks, production-vs-experiment config boundary, NVT panel/touch sequencing, DPU handoff and collector syntax checks.
+- Runtime boot-to-HOME #19 (run `51720840634`, same commit) passed collector/parser regression tests, including AOSP `BootAnimation done` log handling. The physical-evidence step correctly returned BLOCKED because `device-evidence/runtime/` is absent. This is an intentional no-flash gate, not a source-test failure.
+- The separate NVT five-DTB compile audit #42 (run `51720962206`, commit `615763f00c720ff95670ff43ed2431b19bb965e9`) is running. YAML parsing and ARM64 configuration have passed; DTB compilation is in progress.
+- Production kernel/ZIP Build #466 (run `51720962125`, commit `615763f00c720ff95670ff43ed2431b19bb965e9`) is running from the corrected workflow. At note time, checkout completed and build dependencies were installing; LLVM verification, kernel compilation, DTB packaging, ZIP audit and upload remain pending.
+- BakaSU submodule pointer is exactly `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`; production workflow asserts this SHA. `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y` are required, and the kernel source checks the manual `setresuid` and `sys_read` call sites.
+- Production artifact remains NVT/Tianma-only, matching the known installed Tianma panel and NVT touchscreen. FTS is not built into this production variant; its legacy notifier port remains separate and must not be described as supported by this ZIP.
+
+### Display-to-HOME acceptance
+- Source checks cover MDP root-clock retention, DPU resource/INTF discovery, SDM845 DPU v4 raw line-counter drain before display IOMMU attach, DSI/10nm PHY configuration, Tianma NT36672A power/reset/DCS sequence and NVT touch bindings.
+- These checks are source-level only. No actual 6.18.70 phone capture proves DSI connected at 1080x2246, HWC/gralloc, SurfaceFlinger, BootAnimation completion, touch, or HOME in the foreground.
+- Release status remains **BLOCKED / NOT APPROVED TO FLASH** until the current full kernel build and exact one-ZIP audit pass, and real device evidence passes both boot-to-HOME and GPU/display runtime validators.
