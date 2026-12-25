@@ -22,6 +22,7 @@ def fixture():
         "home-resolver.txt": "com.example.home/.HomeActivity\n",
         "surfaceflinger.txt": "Display 0: name=Built-in Screen, state=ON\n",
         "drm-connectors.txt": "connector=card0-DSI-1\nstatus=connected\nmode=1080x2246\n",
+        "backlight.txt": "backlight_device=pmi8998-wled\nbrightness=2048\nactual_brightness=2048\nmax_brightness=4095\nbl_power=0\n",
         "display-stack.txt": "hwcomposer.sdm845.so gralloc.sdm845.so /dev/dri/card0\n",
         "logcat.txt": "I BootAnimation: boot animation finished\n",
         "dmesg.txt": "[ 1.0] Linux version 6.18.70\n",
@@ -97,6 +98,12 @@ class RuntimeAcceptanceTests(unittest.TestCase):
         data = fixture()
         data["display-stack.txt"] = "hwcomposer.sdm845.so only\\n"
         with self.assertRaisesRegex(MODULE.RuntimeEvidenceError, "display allocator/gralloc"):
+            MODULE.verify_runtime_evidence(data)
+
+    def test_rejects_panel_backlight_off(self):
+        data = fixture()
+        data["backlight.txt"] = "backlight_device=pmi8998-wled\nbrightness=0\nactual_brightness=0\nmax_brightness=4095\nbl_power=0\n"
+        with self.assertRaisesRegex(MODULE.RuntimeEvidenceError, "no active panel backlight"):
             MODULE.verify_runtime_evidence(data)
 
     def test_rejects_display_not_active(self):
