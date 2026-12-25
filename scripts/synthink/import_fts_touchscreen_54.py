@@ -205,7 +205,7 @@ def patch_driver(driver: Path) -> None:
                     locations.append(f"{token!r} at focaltech_core.c:{line_number}: {line.strip()}")
         raise SystemExit(
             "FTS core still references downstream DRM notifier API; "
-            "exact remaining references:\\n  " + "\\n  ".join(locations)
+            "remaining token names and source lines: " + repr(locations)
         )
 
     core = replace_once(
