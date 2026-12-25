@@ -1,8 +1,8 @@
-name: Beryllium NVT/FTS five-DTB recovery ZIP acceptance audit
+name: Beryllium single NVT/Tianma five-DTB recovery ZIP acceptance audit
 
 on:
   workflow_run:
-    workflows: ["Build SynThink 6.18 Beryllium NVT and FTS dual five-DTB bundles"]
+    workflows: ["Build SynThink 6.18 Beryllium single five-DTB recovery ZIP"]
     types: [completed]
     branches: [main]
 
@@ -20,16 +20,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Download the two NVT/FTS five-DTB ZIPs
+      - name: Download the single NVT/Tianma five-DTB ZIP
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
-          name: SynThink-6.18.70-Beryllium-NVT-FTS-Five-DTB-TEST-ZIPs
+          name: SynThink-6.18.70-Beryllium-Single-NVT-Tianma-Five-DTB-TEST-ZIP
           path: incoming
 
-      - name: Verify two Chimera-layout ZIPs and all ten board DTBs
+      - name: Verify one Chimera-layout ZIP and five board DTBs
         shell: bash
         run: |
           set -euo pipefail
@@ -45,29 +45,17 @@ jobs:
               "p2-v2.1": (62, 131073),
               "mp-v2.1": (69, 131073),
           }
-          files = {
-              "nvt": ["sdm845-xiaomi-beryllium-p0-v2-tianma.dtb",
-                      "sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb",
-                      "sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb",
-                      "sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb",
-                      "sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb"],
-              "fts": ["sdm845-xiaomi-beryllium-p0-v2-ebbg.dtb",
-                      "sdm845-xiaomi-beryllium-p0-v2-1-ebbg.dtb",
-                      "sdm845-xiaomi-beryllium-p1-v2-1-ebbg.dtb",
-                      "sdm845-xiaomi-beryllium-p2-v2-1-ebbg.dtb",
-                      "sdm845-xiaomi-beryllium-mp-v2-1-ebbg.dtb"],
-          }
           archives = list(Path("incoming").glob("*.zip"))
-          if len(archives) != 2:
-              raise SystemExit(f"Expected exactly two flashable ZIPs (NVT and FTS), found {len(archives)}")
+          if len(archives) != 1:
+              raise SystemExit(f"Expected exactly one flashable ZIP, found {len(archives)}")
           reports = {}
           with tempfile.TemporaryDirectory() as td:
               td = Path(td)
-              for panel in ("nvt", "fts"):
-                  matches = [p for p in archives if f"-{panel}-5DTB-" in p.name]
-                  if len(matches) != 1:
-                      raise SystemExit(f"Missing or duplicate {panel.upper()} ZIP")
-                  archive = matches[0]
+              panel = "nvt"
+              matches = [p for p in archives if "-nvt-5DTB-" in p.name]
+              if len(matches) != 1:
+                  raise SystemExit("Missing or duplicate NVT/Tianma ZIP")
+              archive = matches[0]
                   subprocess.run(["unzip", "-t", str(archive)], check=True, stdout=subprocess.DEVNULL)
                   names = subprocess.check_output(["unzip", "-Z1", str(archive)], text=True).splitlines()
                   if names.count("Image.gz-dtb") != 1:
@@ -125,7 +113,7 @@ jobs:
                   reports[panel] = {"zip":archive.name,"sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
                                     "kernel_bytes":len(kernel),"dtbs":found}
           result = {"result":"PASS","zip_layout":"one root Image.gz-dtb; no Image.gz; no dtbs/; no standalone .dtb",
-                    "package_count":2,"board_dtb_count":10,"packages":reports,
+                    "package_count":1,"board_dtb_count":5,"packages":reports,
                     "physical_boot_verified":False,"flash_approval":False}
           Path("recovery-zip-audit.json").write_text(json.dumps(result,indent=2)+"\n")
           print(json.dumps(result,indent=2))
@@ -135,7 +123,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-beryllium-nvt-fts-five-dtb-audit-${{ github.event.workflow_run.id }}
+          name: SynThink-beryllium-single-nvt-five-dtb-audit-${{ github.event.workflow_run.id }}
           path: recovery-zip-audit.json
           if-no-files-found: warn
           retention-days: 14
