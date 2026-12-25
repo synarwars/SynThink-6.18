@@ -9,6 +9,8 @@ on:
       - "device-evidence/runtime/**"
       - "scripts/synthink/verify_runtime_acceptance.py"
       - "scripts/synthink/test_verify_runtime_acceptance.py"
+      - "scripts/synthink/test_runtime_collector.py"
+      - "scripts/synthink/test_verify_gpu_display_runtime.py"
 
 permissions:
   contents: read
