@@ -21,7 +21,7 @@ def fixture():
         "activity.txt": "mResumedActivity: ActivityRecord{abc u0 com.example.home/.HomeActivity t1}\n",
         "home-resolver.txt": "com.example.home/.HomeActivity\n",
         "surfaceflinger.txt": "Display 0: name=Built-in Screen, state=ON\n",
-        "drm-connectors.txt": "connector=card0-DSI-1\\nstatus=connected\\nmode=1080x2246\\n",
+        "drm-connectors.txt": "connector=card0-DSI-1\nstatus=connected\nmode=1080x2246\n",
         "display-stack.txt": "hwcomposer.sdm845.so gralloc.sdm845.so /dev/dri/card0\n",
         "logcat.txt": "I BootAnimation: boot animation finished\n",
         "dmesg.txt": "[ 1.0] Linux version 6.18.70\n",
