@@ -185,6 +185,7 @@ def patch_driver(driver: Path) -> None:
     core = core.replace("struct drm_notify_data", "struct fb_event")
     core = core.replace("evdata->event == DRM_EVENT_BLANK", "event == FB_EVENT_BLANK")
     core = core.replace("event == DRM_EVENT_BLANK", "event == FB_EVENT_BLANK")
+    core = core.replace("event == DRM_EVENT_BLANK", "event == FB_EVENT_BLANK")
     core = core.replace("DRM_BLANK_UNBLANK", "FB_BLANK_UNBLANK")
     core = core.replace("DRM_BLANK_POWERDOWN", "FB_BLANK_POWERDOWN")
     forbidden_notifier_tokens = (
