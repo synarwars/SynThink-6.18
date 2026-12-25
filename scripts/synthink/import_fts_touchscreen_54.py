@@ -152,10 +152,16 @@ def patch_driver(driver: Path) -> None:
 
     # Linux 6.18 no longer gets pinctrl/of-GPIO declarations transitively
     # from downstream headers; include the owning mainline interfaces.
-    include_anchor = '#include "focaltech_core.h"\\n'
-    for header in ("#include <linux/pinctrl/consumer.h>\\n", "#include <linux/of_gpio.h>\\n"):
-        if header.strip() not in core:
-            core = replace_once(core, include_anchor, include_anchor + header, "FTS mainline header " + header.strip())
+    required_headers = (
+        "#include <linux/pinctrl/consumer.h>\\n",
+        "#include <linux/of_gpio.h>\\n",
+    )
+    missing_headers = [header for header in required_headers if header.strip() not in core]
+    if missing_headers:
+        first_include = re.search(r"(?m)^#include\\s+", core)
+        if not first_include:
+            raise SystemExit("FTS core has no include block for Linux 6.18 API headers")
+        core = core[:first_include.start()] + "".join(missing_headers) + core[first_include.start():]
 
     core = replace_once(
         core,
