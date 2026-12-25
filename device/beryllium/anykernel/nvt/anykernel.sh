@@ -31,11 +31,19 @@ ui_print "Installing SynThink 6.18.70 for POCO F1 (beryllium)";
 [ -e "$BLOCK" ] || abort "Boot partition not found: $BLOCK";
 [ -s "$AKHOME/Image.gz-dtb" ] || abort "Single root Image.gz-dtb payload is missing.";
 
-# These collectors only read logs/properties; they cannot restore or write boot.
+# Read-only collectors are optional to copy to /sdcard; never block the
+# actual kernel install if recovery has not mounted internal storage.
 for tool in collect_recovery_failure_evidence.sh collect_runtime_evidence.sh; do
-    [ -s "$AKHOME/tools/$tool" ] || abort "Diagnostic tool is missing: $tool";
-    cp "$AKHOME/tools/$tool" /sdcard/"$tool" || abort "Cannot copy diagnostic tool: $tool";
-    chmod 0755 /sdcard/"$tool";
+    [ -s "$AKHOME/tools/$tool" ] || abort "Diagnostic tool is missing from ZIP: $tool";
+    if [ -d /sdcard ]; then
+        if cp "$AKHOME/tools/$tool" /sdcard/"$tool"; then
+            chmod 0755 /sdcard/"$tool" || ui_print "WARNING: could not chmod /sdcard/$tool";
+        else
+            ui_print "WARNING: /sdcard unavailable; diagnostic tool remains inside ZIP: $tool";
+        fi
+    else
+        ui_print "WARNING: /sdcard is not mounted; diagnostic tool remains inside ZIP: $tool";
+    fi
 done;
 
 dump_boot;
