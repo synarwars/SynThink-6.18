@@ -299,3 +299,25 @@ Release status: **BLOCKED — not flash-approved**.
 - Build #439 (run `51719543735`, commit `1a4d971`) passed dependency installation, LLVM installation, all source regression tests and source preflight, then stopped during `olddefconfig`: `drivers/input/touchscreen/Kconfig:1434` still sourced missing `drivers/input/touchscreen/focaltech_touch_mi/Kconfig`.
 - The matching stale `obj-$(CONFIG_TOUCHSCREEN_FTS_MI) += focaltech_touch_mi/` entry also remained in the touchscreen Makefile. Both orphan integration lines have now been removed on main (Kconfig commit `7d18198d`, Makefile commit `6a0a0452`). This aligns the root build graph with the explicitly NVT-only production config; it does not remove or alter the NVT/NT36xxx driver.
 - Build #440 and its preboot checks must validate the Kconfig cleanup. Kernel compilation, five DTB compilation, ZIP creation and package audit remain unproven until that new run completes.
+
+
+## Re-audit status — 2026-12-25 03:50 UTC
+
+### Production graph and CI corrections
+- The current production artifact is NVT/Tianma only. The imported Action #203 FTS driver is explicitly excluded from the production config because its Linux 6.18 port failed compilation (\`of_get_named_gpio_flags\` undeclared; \`FB_EVENT_BLANK\` absent from mainline headers). Do not claim FTS/EBBG support in this artifact.
+- Build #439 (run \`51719543735\`, commit \`1a4d971\`) passed all 120 Python source tests, BakaSU hook audit, NT36xxx touchscreen checks, Tianma panel checks, DPU display-handoff checks, and five board-revision checks. It then failed at \`olddefconfig\` because the root touchscreen Kconfig still sourced the now-absent \`focaltech_touch_mi/Kconfig\`; the corresponding stale Makefile object entry also remained.
+- Both orphan references have now been removed: Kconfig commit \`7d18198db8156e1537c1b6d0fd307193f943e2f2\`, Makefile commit \`6a0a04521da1e396080ff0027451906f1ef2b8ae\`. This removes only the unvalidated FTS build edge; the production NT36xxx/NVT driver stays enabled.
+- Latest production Build #444 (run \`51719758490\`, commit \`15bedcae51d514fbe318df0cbc430f2c756abf99\`) is running after those corrections. It has checked out the exact main revision and is installing build dependencies; no kernel compile, DTB compile, ZIP or upload result is available yet.
+- Preboot source readiness #380 (run \`51719743192\`) is still running on the revision with the orphan references removed. Earlier preboot #377 passed before the Kconfig/Makefile cleanup.
+
+### Display and Android path re-check
+- Source inspection confirms the SDM845 DPU match selects the SDM845 DPU 4.0 catalog; its INTF_1 is DSI controller 0. The SDM845 DSI0 host maps at \`0xae94000\`, its PHY compatible is \`qcom,dsi-phy-10nm\`, and the Beryllium common DTS enables DSI0/PHY and links the four-lane endpoint to the panel.
+- The selected panel node matches \`tianma,fhd-video\`; the built-in NT36672A driver provides the 1080x2246 mode, DCS init sequence, reset GPIO, vddio/vddpos/vddneg rails and WLED backlight. The NVT touchscreen node is at I2C 0x62 with its reset/IRQ GPIO and pinctrl setup. These are source/config findings, not proof of electrical operation.
+- The DPU handoff code and its source checker pass: it creates DPU INTF resources, proves a live line counter, disables the bootloader splash timing engine, waits for stable raw SDM845 DPU v4 line-counter samples, then attaches the display IOMMU. The MDP root RCG is held through \`clk_disable_unused()\`. Hardware clock, PLL, IOMMU and panel light-up still need a physical boot.
+- \`msm.skip_gpu=1\` is not merely a ZIP string: \`adreno_device.c\` declares the \`skip_gpu\` module parameter and skips Adreno DRM driver registration when set; the installer patches this argument so KGSL is the single Adreno owner while DRM MSM retains DPU/DSI.
+- Runtime acceptance #17 (run \`51719702796\`) now passes the collector/parser regression tests, including DSI connector/mode fixtures, then correctly returns BLOCKED because \`device-evidence/runtime/\` is absent. There is still no real 6.18.70 device capture proving connected DSI at 1080x2246, completed bootanimation, SurfaceFlinger, foreground HOME and touch input.
+
+### Current decision
+- One test ZIP with a single root \`Image.gz-dtb\` containing exactly five NVT/Tianma DTBs remains the intended package. No \`dtbs/\` directory, separate panel ZIP, or restore/rollback utility is intended.
+- BakaSU built-in Manual Hook source/config audit passed in Build #439, but root/manager operation has not been verified on a running 6.18.70 device.
+- Status remains **NOT APPROVED TO FLASH** until Build #444 completes all compile/package stages, the single-ZIP acceptance audit passes, and the physical runtime gate proves bootanimation completion and HOME.
