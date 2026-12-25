@@ -186,3 +186,12 @@ Release status: **BLOCKED — not flash-approved**.
 - [ ] The package workflow must also be corrected to the user's specified final layout only after the panel/DTB selection contract is validated. The current installer includes no restore helper, and the workflow rejects restore/rollback entries.
 - [ ] No runtime evidence exists proving the 6.18.70 candidate reaches bootanimation completion or HOME. The previously reported device result remains POCO splash followed by black screen. Source audits and preboot gates are not physical boot proof.
 - Release status: **BLOCKED — not flash-approved**.
+
+
+## FTS notifier follow-up — 2026-12-25
+
+- Recovery Build #415 ran the pinned SynThink 5.4 Action #203 source importer and exposed the exact remaining downstream token: `event == DRM_EVENT_BLANK` at the FTS screen-blank callback. The prior conversion only covered `evdata->event == DRM_EVENT_BLANK`; this callback receives the notifier action as its separate `event` argument.
+- Targeted importer correction now maps that remaining action comparison to `event == FB_EVENT_BLANK`, matching the mainline framebuffer notifier callback contract. The FTS source checker also explicitly rejects any remaining `DRM_EVENT_BLANK` or `DRM_BLANK_` token.
+- This is a narrow source-port correction only. Build, DTB compilation, ZIP creation, package acceptance, and hardware boot are not yet validated.
+- Packaging remains a known requirement mismatch: current workflow still emits two panel-specific ZIPs. User requires exactly one flashable ZIP containing five DTBs directly in the archive; do not claim this is satisfied or produce a ten-DTB substitute.
+- Previous-boot restore/snapshot tools remain prohibited and must stay absent.
