@@ -99,7 +99,7 @@ Then pull `/data/local/tmp/synthink-usb-runtime` over ADB. If ADB never enumerat
 
 - DPU resource-manager INTF handles are initialized before display IOMMU attach. For each enabled timing engine, the handoff path proves the raw line counter is advancing, disables timing, then requires five stable 1 ms samples within 100 ms before allowing MMU attach. SDM845 DPU v4 does not use `get_status()` as a frame-completion poll.
 - `disp_cc_mdss_mdp_clk_src` now uses `clk_rcg2_shared_no_init_park_ops` with `CLK_IS_CRITICAL`: the initial bootloader-selected rate is not parked to XO at clock registration, and the CCF critical reference holds the RCG/selected parent across `clk_disable_unused()`. This is source-level reasoning; physical PLL/GDSC behavior remains to be tested.
-- The restore helper was renamed because it restores the pre-install boot snapshot, not necessarily factory stock. The ZIP includes the helper and prints the recovery command. Installer/restore shell syntax and source contracts are CI-gated.
+- Historical note superseded on 2026-12-25: the previous-boot restore helper and installer-created snapshot have been removed from source and package generation. Current ZIP acceptance rejects restore/rollback tools.
 - Despite source and ZIP validation, the phone's physical boot-to-bootanimation/HOME remains FAILED until the user confirms a successful device test.
 
 
@@ -107,7 +107,7 @@ Then pull `/data/local/tmp/synthink-usb-runtime` over ADB. If ADB never enumerat
 
 - The user-provided `arrowos.zip` was inspected from the Library. Its embedded `boot.img` is 67,092,480 bytes, SHA-256 `40aa0fc9aa015793eddc6153b32794bdc88004ea3b2507cfe40971d68c7c8682`, Android boot header v1/page size 4096, kernel component 22,779,258 bytes and ramdisk 1,364,576 bytes.
 - The existing `stock-boot-chain-manifest.json` records a different boot image hash (`daeabf584cbb0ee332927d84781feed61e5bb18fa76f607f8eb7272ee56064ff`) and kernel/ramdisk component sizes. These are not interchangeable images.
-- Therefore the ZIP's `restore_previous_boot.sh` must restore only the exact live boot partition snapshot captured immediately before SynThink installation. It must not claim to restore the ArrowOS package boot image or factory stock. The separate ArrowOS package boot.img is not embedded in the SynThink ZIP.
+- The ArrowOS package boot.img remains a separate user-supplied image; the current SynThink ZIP does not embed a restore utility or stock boot image.
 
 
 ## Superseding implementation check — 2026-12-25
