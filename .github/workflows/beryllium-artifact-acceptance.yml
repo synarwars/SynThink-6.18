@@ -60,10 +60,17 @@ jobs:
               names = subprocess.check_output(["unzip", "-Z1", str(archive)], text=True).splitlines()
               if names.count("Image.gz-dtb") != 1:
                   raise SystemExit(f"{panel}: expected exactly one root Image.gz-dtb")
-              standalone_dtbs = [n for n in names if n.endswith(".dtb")]
-              if standalone_dtbs:
-                  raise SystemExit(f"{panel}: DTBs must exist only appended to Image.gz-dtb; standalone files found: {standalone_dtbs}")
-              if "Image.gz" in names or any(n.startswith("dtbs/") for n in names):
+              expected_dtb_files = {
+                  "p0-v2": "sdm845-xiaomi-beryllium-p0-v2-tianma.dtb",
+                  "p0-v2.1": "sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb",
+                  "p1-v2.1": "sdm845-xiaomi-beryllium-p1-v2.1-tianma.dtb",
+                  "p2-v2.1": "sdm845-xiaomi-beryllium-p2-v2.1-tianma.dtb",
+                  "mp-v2.1": "sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb",
+              }
+              root_dtbs = sorted(n for n in names if n.endswith(".dtb") and "/" not in n)
+              if root_dtbs != sorted(expected_dtb_files.values()):
+                  raise SystemExit(f"{panel}: ZIP must contain exactly five root-level DTB files; found {root_dtbs}")
+              if "Image.gz" in names or any(n.startswith("dtbs/") or (n.endswith(".dtb") and "/" in n) for n in names):
                   raise SystemExit(f"{panel}: separate Image.gz or forbidden DTB directory found")
               for required in ("anykernel.sh", "banner", "BUILD-REPORT.txt", "SHA256SUMS", "LICENSE",
                                "META-INF/com/google/android/update-binary",
@@ -94,8 +101,9 @@ jobs:
                   size = struct.unpack(">I", tail[offset+4:offset+8])[0]
                   if size < 40 or offset + size > len(tail):
                       raise SystemExit(f"{panel}: invalid FDT totalsize {size}")
-                  dtb = td / f"{panel}-{variant}.dtb"
-                  dtb.write_bytes(tail[offset:offset+size])
+                  dtb = stage / expected_dtb_files[variant]
+                  if dtb.read_bytes() != tail[offset:offset+size]:
+                      raise SystemExit(f"{panel}/{variant}: root DTB differs from appended Image.gz-dtb payload")
                   offset += size
                   def fdt(node, prop, typ="s"):
                       return subprocess.check_output(["fdtget","-t",typ,str(dtb),node,prop],text=True).split()
@@ -115,7 +123,7 @@ jobs:
                   raise SystemExit(f"{panel}: build report mismatch")
               reports[panel] = {"zip":archive.name,"sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
                                 "kernel_bytes":len(kernel),"dtbs":found}
-          result = {"result":"PASS","zip_layout":"one root Image.gz-dtb containing exactly five appended FDTs; no standalone .dtb files, no Image.gz, no dtbs/",
+          result = {"result":"PASS","zip_layout":"one root Image.gz-dtb plus exactly five root-level .dtb files; no Image.gz; no dtbs/",
                     "package_count":1,"board_dtb_count":5,"packages":reports,
                     "physical_boot_verified":False,"flash_approval":False}
           Path("recovery-zip-audit.json").write_text(json.dumps(result,indent=2)+"\n")
