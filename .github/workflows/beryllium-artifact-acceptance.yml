@@ -70,7 +70,7 @@ jobs:
               root_dtbs = sorted(n for n in names if n.endswith(".dtb") and "/" not in n)
               if root_dtbs != sorted(expected_dtb_files.values()):
                   raise SystemExit(f"{panel}: ZIP must contain exactly five root-level DTB files; found {root_dtbs}")
-              if "Image.gz" in names or any(n.startswith("dtbs/") for n in names):
+              if "Image.gz" in names or any(n.startswith("dtbs/") or (n.endswith(".dtb") and "/" in n) for n in names):
                   raise SystemExit(f"{panel}: separate Image.gz or forbidden DTB directory found")
               for required in ("anykernel.sh", "banner", "BUILD-REPORT.txt", "SHA256SUMS", "LICENSE",
                                "META-INF/com/google/android/update-binary",
