@@ -195,3 +195,13 @@ Release status: **BLOCKED — not flash-approved**.
 - This is a narrow source-port correction only. Build, DTB compilation, ZIP creation, package acceptance, and hardware boot are not yet validated.
 - Packaging remains a known requirement mismatch: current workflow still emits two panel-specific ZIPs. User requires exactly one flashable ZIP containing five DTBs directly in the archive; do not claim this is satisfied or produce a ten-DTB substitute.
 - Previous-boot restore/snapshot tools remain prohibited and must stay absent.
+
+
+## FTS notifier correction — 2026-12-25 (main)
+
+- Recovery Build #415 (run 51708572643, commit 336198aaf97c9694b38360e4284683073c024f99) failed in the source import stage before LLVM installation, kernel compilation, DTB compilation, or ZIP packaging.
+- Exact remaining source reference was `event == DRM_EVENT_BLANK` at imported `focaltech_core.c:1926`. The earlier importer replacement only matched `evdata->event == DRM_EVENT_BLANK`, so it did not convert this actual callback expression.
+- Commit `1b480c94c4bdc0274449e0cb0727ab66a2220976` adds the exact `event == DRM_EVENT_BLANK` to `event == FB_EVENT_BLANK` conversion. This is a targeted API translation; it does not remove the notifier callback.
+- Fresh Build #416 and dependent audits must pass before claiming the FTS driver compiles. The new commit has not yet been validated by CI at the time of this note.
+- Packaging remains noncompliant with the one-ZIP requirement: the current workflow still emits separate NVT and FTS ZIPs and assembles ten panel-specific DTBs across them. Do not flash either output as the requested final package. The package workflow must be consolidated to one ZIP with the requested five-board DTB payload.
+- No device runtime evidence exists for bootanimation completion or HOME on 6.18.70. The current candidate remains not approved for flashing.
