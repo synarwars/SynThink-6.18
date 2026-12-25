@@ -68,6 +68,7 @@ jobs:
                                "META-INF/com/google/android/update-binary",
                                "META-INF/com/google/android/updater-script",
                                "tools/ak3-core.sh", "tools/busybox", "tools/magiskboot",
+                               "tools/collect_recovery_failure_evidence.sh", "tools/collect_runtime_evidence.sh",
                                "modules/system/lib/modules/placeholder",
                                "ramdisk/placeholder", "patch/placeholder"):
                   if required not in names:
@@ -83,7 +84,7 @@ jobs:
               script = (stage / "anykernel.sh").read_text()
               if "dump_boot;" not in script or "write_boot;" not in script:
                   raise SystemExit(f"{panel}: SynThinkV1 dump_boot/write_boot installer flow missing")
-              if 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1";' not in script:
+              if script.count("patch_cmdline") != 1 or 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1";' not in script:
                   raise SystemExit(f"{panel}: installer must reserve Adreno for built-in KGSL while keeping DRM DPU/DSI active")
               if "drm.debug=" in script or "loglevel=" in script or "ignore_loglevel" in script:
                   raise SystemExit(f"{panel}: installer contains temporary debug cmdline overrides")
