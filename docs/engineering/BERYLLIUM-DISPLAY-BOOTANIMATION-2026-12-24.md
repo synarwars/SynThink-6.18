@@ -321,3 +321,12 @@ Release status: **BLOCKED — not flash-approved**.
 - One test ZIP with a single root \`Image.gz-dtb\` containing exactly five NVT/Tianma DTBs remains the intended package. No \`dtbs/\` directory, separate panel ZIP, or restore/rollback utility is intended.
 - BakaSU built-in Manual Hook source/config audit passed in Build #439, but root/manager operation has not been verified on a running 6.18.70 device.
 - Status remains **NOT APPROVED TO FLASH** until Build #444 completes all compile/package stages, the single-ZIP acceptance audit passes, and the physical runtime gate proves bootanimation completion and HOME.
+
+
+### Latest recheck — 2026-12-25 03:52 UTC
+- Preboot readiness #381 (run `51719817159`, commit `33db5734`) passed the complete source regression suite, production/experiment config boundary, BakaSU Manual Hook checks, NVT touchscreen sequencing checks and runtime collector tests.
+- Standalone NVT five-DTB compile audit #35 (run `51719964502`, commit `0a97c751`) passed ARM64 Qualcomm DTB build, all five NVT/Tianma DTB validations and artifact upload.
+- Production Build #446 (run `51719924584`, commit `50c3fce7`) passed LLVM installation, source tests and kernel configuration; kernel plus five-DTB compilation is currently running. ZIP validation/assembly and upload have not started.
+- KGSL SDM845 compile/link candidate #89 (run `51719867502`) passed source tests and LLVM install; experiment configuration/build is still running. This is compile/link evidence only, not runtime GPU certification.
+- The most recent source tree has no `device-evidence/runtime/` files. Physical boot acceptance therefore remains blocked; DSI connector connected + 1080x2246, bootanimation completion and foreground HOME must be captured from an actual 6.18.70 device session.
+- Do not flash until Build #446 and the one-ZIP acceptance audit pass and the physical boot-to-HOME gate is satisfied.
