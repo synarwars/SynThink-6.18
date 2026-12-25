@@ -129,6 +129,8 @@ jobs:
           grep -qx 'CONFIG_DRM_MSM_DSI=y' out/.config
           grep -qx 'CONFIG_DRM_MSM_DSI_10NM_PHY=y' out/.config
           grep -qx 'CONFIG_FB=y' out/.config
+          grep -qx 'CONFIG_BACKLIGHT_QCOM_WLED=y' out/.config
+          grep -qx 'CONFIG_REGULATOR_QCOM_SPMI=y' out/.config
           grep -qx 'CONFIG_NVMEM_QCOM_QFPROM=y' out/.config
           grep -qx 'CONFIG_QCOM_KGSL=y' out/.config
           grep -qx 'CONFIG_QCOM_KGSL_UPSTREAM=y' out/.config
