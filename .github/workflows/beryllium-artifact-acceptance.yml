@@ -52,7 +52,7 @@ jobs:
           with tempfile.TemporaryDirectory() as td:
               td = Path(td)
               panel = "nvt"
-              matches = [p for p in archives if "-nvt-5DTB-" in p.name]
+              matches = [p for p in archives if p.name == "SynThink-6.18.70-Beryllium-NVT-AnyKernel3.zip"]
               if len(matches) != 1:
                   raise SystemExit("Missing or duplicate NVT/Tianma ZIP")
               archive = matches[0]
