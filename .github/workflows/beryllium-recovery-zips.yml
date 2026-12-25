@@ -193,17 +193,99 @@ jobs:
           mkdir -p "$stage"
           cp -a out/anykernel-base/. "$stage/"
           python3 scripts/synthink/build_five_dtb_image.py out/arch/arm64/boot/Image.gz "$dtb_dir" nvt "$stage/Image.gz-dtb"
-          printf '%s\\n' "SynThink-6.18.70-NVT" > "$stage/kernel_name"
+          printf '%s\n' "SynThink-6.18.70-NVT" > "$stage/kernel_name"
           archive="out/packages/SynThink-6.18.70-Beryllium-NVT-AnyKernel3.zip"
           (cd "$stage" && zip -r9 "../../$archive" . -x '*.git*' '*README*' '*LICENSE*' '*.md' >/dev/null)
           test "$(unzip -Z1 "$archive" | grep -c '^Image[.]gz-dtb$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^anykernel[.]sh$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^kernel_name$')" -eq 1
           ! unzip -Z1 "$archive" | grep -Eq '(^|/)[^/]+[.]dtb$|(^|/)dtbs/|(^|/)Image[.]gz$'
-          test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c '^tools/ak3-core[.]sh$')" -eq 1
-          test "$(unzip -Z1 "$archive" | grep -c '^tools/magiskboot$')" -eq 1
-          ! unzip -Z1 "$archive" | grep -Eiq 'restore|rollback|previous.boot|stock.boot|BUILD-REPORT|SHA256SUMS'
+          test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary          unzip -l "$archive"
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+      - name: Upload the single five-DTB recovery ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/updater-script          unzip -l "$archive"
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+      - name: Upload the single five-DTB recovery ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/ak3-core[.]sh          unzip -l "$archive"
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+      - name: Upload the single five-DTB recovery ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/magiskboot          unzip -l "$archive"
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+      - name: Upload the single five-DTB recovery ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^modules/system/lib/modules/placeholder          unzip -l "$archive"
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+      - name: Upload the single five-DTB recovery ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^ramdisk/placeholder          unzip -l "$archive"
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+      - name: Upload the single five-DTB recovery ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^patch/placeholder          unzip -l "$archive"
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+      - name: Upload the single five-DTB recovery ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 1
+          unzip -p "$archive" kernel_name | grep -qx 'SynThink-6.18.70-NVT'
+          unzip -p "$archive" anykernel.sh | grep -Fq 'BLOCK=/dev/block/bootdevice/by-name/boot;'
+          unzip -p "$archive" anykernel.sh | grep -Fq 'IS_SLOT_DEVICE=0;'
+          unzip -p "$archive" anykernel.sh | grep -Fq 'PATCH_VBMETA_FLAG=auto;'
+          unzip -p "$archive" anykernel.sh | grep -Fq 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"'
+          unzip -p "$archive" anykernel.sh | grep -Fq 'do.systemless=1'
+          ! unzip -Z1 "$archive" | grep -Eiq 'restore|rollback|previous.boot|stock.boot|BUILD-REPORT|SHA256SUMS|^banner          unzip -l "$archive"
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+      - name: Upload the single five-DTB recovery ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-NVT-AnyKernel3-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+
           unzip -t "$archive"
           unzip -l "$archive"
           test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
