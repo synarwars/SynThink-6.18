@@ -89,9 +89,9 @@ def main() -> int:
             "SDM845 DSI0 10nm PHY register/clock binding is incomplete")
 
     common_dts = (ROOT / "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi").read_text()
-    require('&mdss {\\n\\tstatus = "okay";' in common_dts and
-            '&mdss_dsi0 {\\n\\tstatus = "okay";' in common_dts and
-            '&mdss_dsi0_phy {\\n\\tstatus = "okay";' in common_dts,
+    require('&mdss {\n\tstatus = "okay";' in common_dts and
+            '&mdss_dsi0 {\n\tstatus = "okay";' in common_dts and
+            '&mdss_dsi0_phy {\n\tstatus = "okay";' in common_dts,
             "Beryllium MDSS, DSI0 host and 10nm PHY must all be enabled")
     require("remote-endpoint = <&panel_in_0>;" in common_dts and
             "remote-endpoint = <&mdss_dsi0_out>;" in common_dts and
