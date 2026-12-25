@@ -83,8 +83,10 @@ jobs:
               script = (stage / "anykernel.sh").read_text()
               if "dump_boot;" not in script or "write_boot;" not in script:
                   raise SystemExit(f"{panel}: SynThinkV1 dump_boot/write_boot installer flow missing")
-              if "patch_cmdline" in script or "msm.skip_gpu=" in script or "drm.debug=" in script:
-                  raise SystemExit(f"{panel}: installer modifies boot cmdline; expected SynThinkV1 simple flow")
+              if 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1";' not in script:
+                  raise SystemExit(f"{panel}: installer must reserve Adreno for built-in KGSL while keeping DRM DPU/DSI active")
+              if "drm.debug=" in script or "loglevel=" in script or "ignore_loglevel" in script:
+                  raise SystemExit(f"{panel}: installer contains temporary debug cmdline overrides")
               if "BLOCK=/dev/block/bootdevice/by-name/boot;" not in script or "IS_SLOT_DEVICE=0;" not in script:
                   raise SystemExit(f"{panel}: wrong Beryllium A-only boot partition target")
               if "device.name1=beryllium" not in script or "kernel.string=SynThink 6.18.70 by @synarwars" not in script:
