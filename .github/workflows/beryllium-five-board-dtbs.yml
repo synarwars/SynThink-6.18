@@ -9,6 +9,7 @@ on:
       - "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi"
       - "scripts/synthink/validate_beryllium_ten_dtbs.py"
       - ".github/workflows/beryllium-five-board-dtbs.yml"
+      - ".github/workflows/beryllium-recovery-zips.yml"
 
 permissions:
   contents: read
@@ -28,12 +29,26 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 1
           submodules: recursive
+      - name: Parse recovery workflow YAML
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import yaml
+          from pathlib import Path
+          path = Path(".github/workflows/beryllium-recovery-zips.yml")
+          data = yaml.safe_load(path.read_text(encoding="utf-8"))
+          if not isinstance(data, dict) or "jobs" not in data or "build" not in data["jobs"]:
+              raise SystemExit("Recovery workflow YAML did not parse to the expected build job")
+          print("PASS: recovery workflow YAML parses and defines jobs.build")
+          PY
+
 
       - name: Install DTB build dependencies
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends bc bison build-essential clang lld device-tree-compiler flex libssl-dev libelf-dev
+          sudo apt-get install -y --no-install-recommends bc bison build-essential clang lld device-tree-compiler flex libssl-dev libelf-dev python3-yaml
 
       - name: Configure ARM64 Qualcomm kernel
         run: |
