@@ -146,3 +146,11 @@
 - Per user instruction, the previous-boot snapshot and restore utility are removed. The source helper `scripts/synthink/restore_previous_boot.sh` is deleted; installer no longer creates a boot snapshot, copies a restore helper, or prints a restore command. ZIP packaging and acceptance now fail if any restore/rollback/previous-boot tool appears.
 - Two flashable packages remain the only intended outputs: NVT/Tianma and FTS/EBBG. Each must contain one root `Image.gz-dtb` with exactly five appended board DTBs, no standalone `Image.gz`, no `dtbs/` directory, and no loose `.dtb` files.
 - Build #402 did not produce an accepted artifact. New compile, both ZIP acceptance checks and ten-DTB identity audit must pass on the same main commit. The user's physical result remains POCO splash then black screen; bootanimation and HOME are not verified and flash approval remains false.
+
+
+## Current packaging and compile correction — 2026-12-25
+
+- The previous-boot restore helper is removed from source and both ZIPs. No installer boot snapshot or rollback command remains. The package audit explicitly rejects archive entries matching restore, rollback, previous-boot, or stock-boot names. This is an intentional user-requested removal; maintain an independent known-good recovery image before any future flash.
+- Build #402 failed during DPU compilation because `current` collided with the arm64 `current` macro. The local variable was renamed to `line_count_now`; the DPU display-handoff regression checker now expects the corrected identifier. A new build is mandatory before considering the source compile-valid.
+- Preboot #342 passed the source gate for its own commit, but that does not override the failed Build #402. The new main commit must pass preboot, kernel/ten-DTB compilation, and both NVT/FTS archive acceptance audits.
+- The user's known Tianma/NT36672A handset maps to NVT/Tianma. FTS/EBBG remains a separate hardware variant. Neither package is approved for flashing until CI and device boot-to-HOME evidence are complete.
