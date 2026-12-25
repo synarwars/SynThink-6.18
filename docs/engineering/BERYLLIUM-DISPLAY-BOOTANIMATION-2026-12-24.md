@@ -55,22 +55,18 @@ A black screen can arise in the DPU/DSI/panel path or later in Android graphics/
 - Installer sets `msm.skip_gpu=1` so DRM MSM does not also claim Adreno while KGSL is enabled. KGSL compile/link success does not prove the vendor Android GPU HAL can use the upstream KGSL ABI or that GMU/SQE/ZAP firmware starts.
 - Bootanimation is a SurfaceFlinger/HWC graphics workload, not a kernel panel test. It requires both a functioning DPU/DSI/panel path and working Android graphics/userspace. The runtime acceptance gate still requires a completed bootanimation message, active display, and foreground HOME.
 
-## Recovery ZIP rollback tool correction
+## Recovery ZIP utility policy — supersedes prior rollback notes
 
-- The prior `restore_stock_boot.sh` name was inaccurate. The installer snapshots the exact boot partition present immediately before installation; that image may be Chimera or another kernel and is not guaranteed factory-stock.
-- The tool is now named `tools/restore_previous_boot.sh` in the ZIP and is copied to `/sdcard/SynThink-backups/restore-previous-boot.sh`.
-- Run it manually from the TWRP/OrangeFox recovery terminal:
-  `sh /sdcard/SynThink-backups/restore-previous-boot.sh`
-- It checks root, boot partition existence/size, snapshot size, SHA-256 sidecar, then writes and byte-compares a read-back copy before reporting success.
-- It is a recovery-terminal rollback helper, not an automatic recovery menu item and not a factory-ROM image downloader.
-- Both ZIPs now also package `tools/collect_recovery_failure_evidence.sh` and `tools/collect_runtime_evidence.sh`; the installer copies them into `/sdcard/SynThink-backups/` and prints their commands. The first is run from recovery after a failed boot to copy previous-boot pstore/last_kmsg; the second is run from a rooted Android shell to record SurfaceFlinger, bootanimation, display HAL, DRM/KGSL nodes, vendor HWC/gralloc interface markers and Adreno firmware filenames. They are read-only.
-- Installer now requires `blockdev` and `sha256sum`, validates the 64 MiB boot partition, saves and hashes the pre-install boot, and prints the exact recovery command before writing the candidate kernel.
+- The previous-boot restore helper and the installer-created boot snapshot have been removed by explicit user request.
+- Neither NVT nor FTS ZIP may contain a restore/rollback/previous-boot/stock-boot utility. The installer must not create a boot snapshot, copy a restore helper, or print a rollback command.
+- The two read-only diagnostic collectors remain separate: one for recovery pstore/last_kmsg evidence after a failed boot, and one for Android runtime display/GPU evidence after Android starts. They are not restore tools.
+- Because the in-package rollback path was deliberately removed, preserve an independently verified recovery image before any future flash. Do not describe the SynThink ZIP as self-restoring.
 
 ## Acceptance gates
 
 - [x] Two package variants only: NVT and FTS.
 - [x] Each package layout contract: one root `Image.gz-dtb` containing five appended DTBs; no `dtbs/`, standalone `.dtb`, or separate `Image.gz`.
-- [x] ZIP includes AnyKernel3 tools and the previous-boot restore helper.
+- [x] ZIP includes AnyKernel3 tools; no previous-boot restore helper or boot snapshot is included.
 - [x] Build #325, preboot #268, ten-DTB identity audit #327, ZIP acceptance #344, KGSL link #44 passed on the earlier commit `dd9e26adc5`; later display/rollback commits require fresh CI.
 - [ ] Compile and all source tests after DPU v4 handoff change.
 - [ ] MDP root-clock parent lifetime fix and regression gate.
