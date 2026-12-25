@@ -82,7 +82,7 @@ def verify_runtime_evidence(evidence: dict[str, str]) -> dict:
         )
     if not re.search(r"bootanimation|BootAnimation", evidence["logcat.txt"], re.I):
         raise RuntimeEvidenceError("logcat contains no BootAnimation/bootanimation evidence")
-    if not re.search(r"boot animation finished|bootanimation.*(?:finished|complete)", evidence["logcat.txt"], re.I):
+    if not re.search(r"(?:BootAnimation|bootanimation).*(?:done|finished|complete)|boot animation (?:done|finished|complete)", evidence["logcat.txt"], re.I):
         raise RuntimeEvidenceError("logcat does not prove BootAnimation completed")
 
     resolved = re.search(
