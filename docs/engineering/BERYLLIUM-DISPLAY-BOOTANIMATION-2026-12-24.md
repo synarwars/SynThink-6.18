@@ -532,3 +532,8 @@ Release status: **NOT APPROVED TO FLASH** until a full kernel build, exact one-Z
 - Full Build #508 (run `51808119322`, commit `9e69e538`) has passed LLVM 23.1.8 install, source regression suite including the six-clock DSI/10nm PHY/PMI8998 WLED static audit, and Android 13 Beryllium olddefconfig/config gates. Kernel and five board DTBs are compiling now; package assembly/upload have not started.
 - Runtime boot-to-HOME #25 passed collector/parser regression tests, then correctly blocked because no real device evidence was supplied. The missing physical evidence is not a code test failure.
 - Current package ZIP is still not available. Only Build #508's eventual artifact plus the separate ZIP acceptance PASS can be considered a flashable candidate. Physical black-screen closure still requires a POCO F1 boot with nonzero PMI8998 WLED brightness, DSI connected 1080x2246, bootanimation completion and HOME foreground.
+
+
+### Installer robustness refinement — 2026-12-25
+- The two read-only evidence collectors remain inside `tools/` in the flashable ZIP. Copying them to `/sdcard` during recovery is now best-effort only; an unmounted `/sdcard` produces a warning and cannot abort the kernel installation. Missing collectors inside the ZIP still abort before boot write.
+- This installer-only refinement supersedes Build #508; Build #509 (run `51808844214`, commit `fad69131`) is the current full build candidate. Build #508 is an earlier package-script revision and must not be used if a newer Build #509 artifact becomes available.
