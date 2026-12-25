@@ -89,6 +89,10 @@ jobs:
                   raise SystemExit(f"{panel}: installer must reserve Adreno for built-in KGSL while keeping DRM DPU/DSI active")
               if "drm.debug=" in script or "loglevel=" in script or "ignore_loglevel" in script:
                   raise SystemExit(f"{panel}: installer contains temporary debug cmdline overrides")
+              if "do.systemless=1" not in script or "do.modules=0" not in script:
+                  raise SystemExit(f"{panel}: installer does not match SynThinkV1 systemless/no-module layout")
+              if "PATCH_VBMETA_FLAG=auto;" not in script:
+                  raise SystemExit(f"{panel}: AnyKernel3 vbmeta handling differs from SynThinkV1 baseline")
               if "BLOCK=/dev/block/bootdevice/by-name/boot;" not in script or "IS_SLOT_DEVICE=0;" not in script:
                   raise SystemExit(f"{panel}: wrong Beryllium A-only boot partition target")
               if "device.name1=beryllium" not in script or "kernel.string=SynThink 6.18.70 by @synarwars" not in script:
