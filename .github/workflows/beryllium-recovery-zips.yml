@@ -226,7 +226,7 @@ jobs:
             (cd "$stage" && zip -qr "../../$archive" .)
             test "$(unzip -Z1 "$archive" | grep -c '^Image[.]gz-dtb$')" -eq 1
             ! unzip -Z1 "$archive" | grep -Eq '(^|/)Image[.]gz$|^dtbs/'
-            expected_dtbs="$(printf '%s\\n' \
+            expected_dtbs="$(printf '%s\n' \
               sdm845-xiaomi-beryllium-mp-v2.1-tianma.dtb \
               sdm845-xiaomi-beryllium-p0-v2-tianma.dtb \
               sdm845-xiaomi-beryllium-p0-v2.1-tianma.dtb \
