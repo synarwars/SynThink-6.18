@@ -43,6 +43,8 @@
 			novatek,lab-reg-name = "lab";
 			novatek,ibb-reg-name = "ibb";
 			novatek,reset-tddi = <&tlmm 6 0x00>;
+			reset-gpios = <&tlmm 32 0x00>;
+			irq-gpios = <&tlmm 31 0x01>;
 			novatek,reset-gpio = <&tlmm 32 0x00>;
 			novatek,irq-gpio = <&tlmm 31 0x2001>;
 			pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";

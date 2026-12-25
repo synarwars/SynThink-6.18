@@ -91,6 +91,8 @@ def main() -> int:
             "novatek@62 {", 'compatible = "novatek,NVT-ts_mi845", "novatek,NVT-ts";',
             "reg = <0x62>;", "vddio-supply = <&vreg_l14a_1p8>;",
             "lab-supply = <&lab>;", "ibb-supply = <&ibb>;",
+            "irq-gpios = <&tlmm 31 0x01>;",
+            "reset-gpios = <&tlmm 32 0x00>;",
             "novatek,irq-gpio = <&tlmm 31 0x2001>;",
             "novatek,reset-gpio = <&tlmm 32 0x00>;",
             'pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";',

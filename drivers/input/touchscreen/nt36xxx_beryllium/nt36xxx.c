@@ -19,10 +19,9 @@
 #include <linux/module.h>
 #include <linux/interrupt.h>
 #include <linux/irq.h>
-#include <linux/gpio.h>
+#include <linux/gpio/consumer.h>
 #include <linux/proc_fs.h>
 #include <linux/input/mt.h>
-#include <linux/of_gpio.h>
 #include <linux/of_irq.h>
 #include <linux/of.h>
 #include <linux/pinctrl/consumer.h>
@@ -952,11 +951,19 @@ static int nvt_parse_dt(struct device *dev)
 	u32 temp_val;
 
 #if NVT_TOUCH_SUPPORT_HW_RST
-	ts->reset_gpio = of_get_named_gpio(np, "novatek,reset-gpio", 0);
-	NVT_LOG("novatek,reset-gpio=%d\n", ts->reset_gpio);
+	ts->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
+	if (IS_ERR(ts->reset_gpio)) {
+		retval = PTR_ERR(ts->reset_gpio);
+		NVT_ERR("Failed to acquire reset GPIO: %d\n", retval);
+		return retval;
+	}
 #endif
-	ts->irq_gpio = of_get_named_gpio(np, "novatek,irq-gpio", 0);
-	NVT_LOG("novatek,irq-gpio=%d\n", ts->irq_gpio);
+	ts->irq_gpio = devm_gpiod_get(dev, "irq", GPIOD_IN);
+	if (IS_ERR(ts->irq_gpio)) {
+		retval = PTR_ERR(ts->irq_gpio);
+		NVT_ERR("Failed to acquire IRQ GPIO: %d\n", retval);
+		return retval;
+	}
 
 	retval = of_property_read_string(np, "novatek,vddio-reg-name", &ts->vddio_reg_name);
 	if (retval < 0) {
@@ -1035,12 +1042,7 @@ static int nvt_parse_dt(struct device *dev)
 #else
 static int nvt_parse_dt(struct device *dev)
 {
-#if NVT_TOUCH_SUPPORT_HW_RST
-	ts->reset_gpio = NVTTOUCH_RST_PIN;
-#endif
-	ts->irq_gpio = NVTTOUCH_INT_PIN;
-
-	return 0;
+	return -ENODEV;
 }
 #endif
 
@@ -1185,36 +1187,15 @@ return:
 *******************************************************/
 static int nvt_gpio_config(struct nvt_ts_data *ts)
 {
-	int32_t ret = 0;
-
 #if NVT_TOUCH_SUPPORT_HW_RST
-	/* request RST-pin (Output/High) */
-	if (gpio_is_valid(ts->reset_gpio)) {
-		ret = gpio_request_one(ts->reset_gpio, GPIOF_OUT_INIT_HIGH, "NVT-tp-rst");
-		if (ret) {
-			NVT_ERR("Failed to request NVT-tp-rst GPIO\n");
-			goto err_request_reset_gpio;
-		}
-	}
+	if (!ts->reset_gpio)
+		return -EINVAL;
 #endif
+	if (!ts->irq_gpio)
+		return -EINVAL;
 
-	/* request INT-pin (Input) */
-	if (gpio_is_valid(ts->irq_gpio)) {
-		ret = gpio_request_one(ts->irq_gpio, GPIOF_IN, "NVT-int");
-		if (ret) {
-			NVT_ERR("Failed to request NVT-int GPIO\n");
-			goto err_request_irq_gpio;
-		}
-	}
-
-	return ret;
-
-err_request_irq_gpio:
-#if NVT_TOUCH_SUPPORT_HW_RST
-	gpio_free(ts->reset_gpio);
-err_request_reset_gpio:
-#endif
-	return ret;
+	/* devm_gpiod_get() acquired and configured both GPIO descriptors. */
+	return 0;
 }
 
 /*******************************************************
@@ -1226,12 +1207,7 @@ return:
 *******************************************************/
 static void nvt_gpio_deconfig(struct nvt_ts_data *ts)
 {
-	if (gpio_is_valid(ts->irq_gpio))
-		gpio_free(ts->irq_gpio);
-#if NVT_TOUCH_SUPPORT_HW_RST
-	if (gpio_is_valid(ts->reset_gpio))
-		gpio_free(ts->reset_gpio);
-#endif
+	/* GPIO descriptors are released automatically by devres. */
 }
 
 static uint8_t nvt_fw_recovery(uint8_t *point_data)
@@ -1841,7 +1817,7 @@ static int nvt_ts_probe(struct i2c_client *client)
 	nvt_get_reg(ts, true);
 
 	//---set int-pin & request irq---
-	client->irq = gpio_to_irq(ts->irq_gpio);
+	client->irq = gpiod_to_irq(ts->irq_gpio);
 	if (client->irq <= 0) {
 		ret = client->irq ? client->irq : -EINVAL;
 		NVT_ERR("gpio_to_irq failed. irq=%d\n", client->irq);
@@ -2248,7 +2224,7 @@ static int32_t nvt_ts_resume(struct device *dev)
 
 	// please make sure display reset(RESX) sequence and mipi dsi cmds sent before this
 #if NVT_TOUCH_SUPPORT_HW_RST
-	gpio_set_value(ts->reset_gpio, 1);
+	gpiod_set_value_cansleep(ts->reset_gpio, 1);
 #endif
 
 	// need to uncomment the following code for NT36672, NT36772 IC due to no boot-load when RESX/TP_RESX

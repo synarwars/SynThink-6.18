@@ -130,11 +130,14 @@ def main() -> int:
                     prop(path,p,key)
                 if prop(path,p,"status","s") != ["okay"] or prop(path,p,"reset-gpios")[-2:] != ["6","1"]:
                     raise SystemExit(f"{filename}: Tianma panel status/reset mismatch")
-                for key in ("vddio-supply","lab-supply","ibb-supply","novatek,vddio-reg-name","novatek,lab-reg-name","novatek,ibb-reg-name","novatek,reset-gpio","novatek,irq-gpio","pinctrl-names","pinctrl-0","pinctrl-1","novatek,config-array-size","reg"):
+                for key in ("vddio-supply","lab-supply","ibb-supply","novatek,vddio-reg-name","novatek,lab-reg-name","novatek,ibb-reg-name","novatek,reset-gpio","novatek,irq-gpio","reset-gpios","irq-gpios","pinctrl-names","pinctrl-0","pinctrl-1","novatek,config-array-size","reg"):
                     prop(path,t,key,"s" if key in ("novatek,vddio-reg-name","novatek,lab-reg-name","novatek,ibb-reg-name","pinctrl-names") else "u")
                 if int(prop(path,t,"reg","x")[0],16) != 0x62:
                     raise SystemExit(f"{filename}: Novatek hardware address must be 0x62")
-                if prop(path,t,"novatek,reset-gpio")[-2:] != ["32","0"] or prop(path,t,"novatek,irq-gpio")[-2:] != ["31","8193"]:
+                if (prop(path,t,"novatek,reset-gpio")[-2:] != ["32","0"] or
+                    prop(path,t,"novatek,irq-gpio")[-2:] != ["31","8193"] or
+                    prop(path,t,"reset-gpios")[-2:] != ["32","0"] or
+                    prop(path,t,"irq-gpios")[-2:] != ["31","1"]):
                     raise SystemExit(f"{filename}: Novatek GPIO mismatch")
                 if prop(path,t,"pinctrl-names","s") != ["pmx_ts_active","pmx_ts_suspend"] or prop(path,t,"novatek,config-array-size")[0] != "2":
                     raise SystemExit(f"{filename}: Novatek pinctrl/firmware config mismatch")

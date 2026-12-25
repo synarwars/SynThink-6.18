@@ -103,6 +103,8 @@ struct nvt_config_info {
 	const char *nvt_limit_name;
 };
 
+struct gpio_desc;
+
 struct nvt_ts_data {
 	struct i2c_client *client;
 	struct input_dev *input_dev;
@@ -138,9 +140,9 @@ struct nvt_ts_data {
 	uint8_t max_touch_num;
 	uint8_t max_button_num;
 	uint32_t int_trigger_type;
-	int32_t irq_gpio;
+	struct gpio_desc *irq_gpio;
 	uint32_t irq_flags;
-	int32_t reset_gpio;
+	struct gpio_desc *reset_gpio;
 	uint32_t reset_flags;
 	struct mutex lock;
 	const struct nvt_ts_mem_map *mmap;

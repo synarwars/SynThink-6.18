@@ -66,6 +66,14 @@ def main() -> int:
     sub_makefile = read("drivers/input/touchscreen/nt36xxx_beryllium/Makefile")
 
     require("#include <linux/pm.h>" in driver, "Linux 6.18 PM API include missing")
+    require("#include <linux/gpio/consumer.h>" in driver and 'devm_gpiod_get(dev, "irq", GPIOD_IN)' in driver,
+            "NVT IRQ GPIO must use the Linux descriptor consumer API")
+    require('devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH)' in driver and
+            "gpiod_to_irq(ts->irq_gpio)" in driver and
+            "gpiod_set_value_cansleep(ts->reset_gpio, 1)" in driver,
+            "NVT reset/IRQ operations must remain descriptor-based")
+    for legacy in ("linux/of_gpio.h", "of_get_named_gpio(", "gpio_request_one(", "gpio_free(", "gpio_to_irq(", "gpio_set_value("):
+        require(legacy not in driver, f"removed Linux 6.18 GPIO API remains: {legacy}")
     require("I2C_HW_Address 0x62" in header, "NT36672A hardware I2C address must be 0x62")
     require("I2C_FW_Address 0x01" in header and "I2C_BLDR_Address 0x01" in header,
             "firmware/bootloader I2C address must remain 0x01")
@@ -89,7 +97,6 @@ def main() -> int:
             "generic Novatek driver must not compete with the Beryllium NT36xxx protocol driver")
 
     for token in (
-        "novatek,reset-gpio", "novatek,irq-gpio",
         "novatek,vddio-reg-name", "novatek,lab-reg-name", "novatek,ibb-reg-name",
         "novatek,config-array-size", "novatek,fw-name",
     ):
@@ -155,6 +162,8 @@ def main() -> int:
             'novatek,vddio-reg-name = "vddio";',
             'novatek,lab-reg-name = "lab";',
             'novatek,ibb-reg-name = "ibb";',
+            "reset-gpios = <&tlmm 32 0x00>;",
+            "irq-gpios = <&tlmm 31 0x01>;",
             "novatek,reset-gpio = <&tlmm 32 0x00>;",
             "novatek,irq-gpio = <&tlmm 31 0x2001>;",
             'pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";',
