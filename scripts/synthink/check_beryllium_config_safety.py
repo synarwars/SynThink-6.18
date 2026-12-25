@@ -107,23 +107,10 @@ def verify(production: Path, experiment: Path) -> dict:
             raise ValueError(f"installer must explicitly set pinned AnyKernel3 variable: {setting}")
     if "dump_boot;" not in installer or "write_boot;" not in installer:
         raise ValueError("installer must use the Chimera AnyKernel dump_boot/write_boot flow")
-    if "boot-before-SynThink-6.18.70-" not in installer:
-        raise ValueError("installer must save a clearly named pre-install boot snapshot")
-    if "blockdev --getsize64" not in installer or "sha256sum" not in installer:
-        raise ValueError("installer must verify boot partition size and snapshot checksum before writing")
-    rollback = Path(__file__).with_name("restore_previous_boot.sh")
-    if not rollback.is_file():
-        raise ValueError("previous-boot recovery restore tool is missing")
-    rollback_source = rollback.read_text(encoding="utf-8")
-    for fragment in ("blockdev --getsize64", "sha256sum -c", 'MAGIC="$(dd if="$BACKUP"',
-                     '"ANDROID!"', "dd if=", "cmp -s",
-                     "not necessarily the ROM factory-stock image"):
-        if fragment not in rollback_source:
-            raise ValueError(f"previous-boot restore tool is missing safety check: {fragment}")
-    if "restore_stock_boot.sh" in installer or "restore-stock-boot.sh" in installer:
-        raise ValueError("rollback helper must not be mislabeled as a guaranteed factory-stock restore")
-    if "restore-previous-boot.sh" not in installer:
-        raise ValueError("installer must print and install the recovery rollback command")
+    if any(token in installer.lower() for token in ("backup_dir", "boot-before-synthink", "restore_previous_boot", "restore-previous-boot", "restore_stock_boot")):
+        raise ValueError("installer must not create boot snapshots or expose a previous-boot restore utility")
+    if (Path(__file__).with_name("restore_previous_boot.sh")).exists():
+        raise ValueError("obsolete previous-boot restore utility must be deleted from source")
     for tool in ("collect_recovery_failure_evidence.sh", "collect_runtime_evidence.sh"):
         tool_path = Path(__file__).with_name(tool)
         if not tool_path.is_file():
@@ -141,7 +128,7 @@ def verify(production: Path, experiment: Path) -> dict:
         "experiment": str(experiment),
         "experiment_kgsl": "enabled for compile/link CI only",
         "bakasu_manual_hook": prod["CONFIG_KSU_MANUAL_HOOK"],
-        "release_decision": "KGSL is enabled in the test ZIP; verify GMU/ZAP/SQE firmware, KGSL probe, GPU HAL, bootanimation and HOME on device",
+        "release_decision": "KGSL is enabled in the test ZIP; verify GMU/ZAP/SQE firmware, KGSL probe, GPU HAL, bootanimation and HOME on device; no restore helper or boot snapshot is packaged",
     }
 
 
