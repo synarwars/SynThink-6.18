@@ -344,6 +344,11 @@ def main() -> int:
     root = args.kernel_root.resolve()
     driver = extract_driver(args.source_zip.resolve(), root)
     patch_driver(driver)
+    core = (driver / "focaltech_core.c").read_text(encoding="utf-8").splitlines()
+    for first, last in ((1615, 1660), (1895, 1960), (1, 110)):
+        print(f"FTS SOURCE DIAGNOSTIC focaltech_core.c:{first}-{last}")
+        for index in range(first - 1, min(last, len(core))):
+            print(f"{index + 1}: {core[index]}")
     print(f"PASS: imported and Linux 6.18-ported SynThink 5.4 Action #203 FTS source: {driver}")
     return 0
 
