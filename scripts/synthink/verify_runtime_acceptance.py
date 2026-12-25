@@ -113,7 +113,7 @@ def verify_runtime_evidence(evidence: dict[str, str]) -> dict:
     backlight = evidence["backlight.txt"]
     active_backlight = False
     for section in re.split(r"(?m)^backlight_device=", backlight)[1:]:
-        values = dict(re.findall(r"(?m)^(brightness|actual_brightness|max_brightness|bl_power)=([0-9]+)\\s*$", section))
+        values = dict(re.findall(r"(?m)^(brightness|actual_brightness|max_brightness|bl_power)=([0-9]+)\s*$", section))
         try:
             brightness = int(values.get("brightness", "0"))
             maximum = int(values.get("max_brightness", "0"))
