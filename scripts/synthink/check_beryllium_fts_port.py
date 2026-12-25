@@ -38,15 +38,27 @@ def main() -> int:
             "Beryllium AVDD must be optional")
     require("fb_register_client(" in core and "fb_unregister_client(" in core,
             "screen blank notifier must use the mainline FB notifier API")
+    require("#include <linux/pinctrl/consumer.h>" in core and "#include <linux/of_gpio.h>" in core,
+            "mainline pinctrl and OF-GPIO declarations must be included explicitly")
+    require("struct fb_event" in core and "event == FB_EVENT_BLANK" in core,
+            "screen blank callback must use the mainline FB notifier payload/action")
+    require("FB_BLANK_UNBLANK" in core and "FB_BLANK_POWERDOWN" in core,
+            "screen blank callback must use mainline FB blank states")
     require("drm_register_client" not in core and "drm/drm_notifier.h" not in core,
             "downstream-only DRM notifier API remains")
+    require("struct file_operations tpdbg_operations" in core,
+            "debugfs operations must retain struct file_operations on Linux 6.18")
+    require("debugfs_create_file(" in core and "&tpdbg_operations" in core,
+            "debugfs operations are not wired to debugfs_create_file")
     require("static int fts_ts_probe(struct i2c_client *client," not in core,
             "I2C probe still uses the removed two-argument signature")
     require("static void fts_ts_remove(struct i2c_client *client)" in core,
             "I2C remove must use the Linux 6.18 void signature")
     for text, name in ((core, "core"), (ex_fun, "ex_fun"), (flash, "flash")):
-        for legacy in ("struct file_operations", "get_fs(", "set_fs(", "vfs_read("):
+        for legacy in ("get_fs(", "set_fs(", "vfs_read("):
             require(legacy not in text, f"{name}: legacy kernel API remains: {legacy}")
+    require("struct file_operations" not in ex_fun and "struct file_operations" not in flash,
+            "procfs files must use proc_ops; debugfs exception applies only to core tpdbg_operations")
     require("kernel_read(" in flash, "firmware-file read path must use kernel_read()")
     require("select INPUT_MT" in kconfig and "TOUCHSCREEN_COMMON" not in kconfig,
             "FTS Kconfig must use mainline INPUT_MT, not Xiaomi downstream TOUCHSCREEN_COMMON")
