@@ -1431,6 +1431,4 @@ config TOUCHSCREEN_NT36XXX_BERYLLIUM
 	  Say Y for the Xiaomi POCO F1 Beryllium NT36672A touchscreen.
 	  This uses the downstream NT36xxx protocol with hardware I2C address 0x62.
 
-source "drivers/input/touchscreen/focaltech_touch_mi/Kconfig"
-
 endif
