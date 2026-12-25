@@ -119,3 +119,37 @@ The display path remains unverified on hardware: MDP clock handoff, DPU v4 scano
 - [ ] The latest ZIP acceptance and ten-DTB identity workflows were skipped because the build failed. The current main branch has no newly accepted recovery ZIP from this build.
 - [ ] Source-level display handoff checks cover MDP/DPU ordering, DSI/PHY/panel and Android display handoff requirements; these do not prove a live panel or Android graphics stack.
 - [ ] No current runtime evidence directory is present. POCO splash -> black screen remains the last physical result; completed bootanimation, active SurfaceFlinger display, and foreground HOME remain unverified. No ZIP is approved for flashing.
+
+
+## Follow-up full display-path re-audit — 2026-12-25
+
+Audited the current `main` source after commit `73dfe19e9c29f2d450867a44277053d14884ecd2`.
+
+### Verified in source (not a device boot result)
+
+- [x] Production config explicitly enables `CONFIG_DRM_MSM=y`, `CONFIG_DRM_MSM_DPU=y`, `CONFIG_DRM_MSM_DSI=y`, `CONFIG_DRM_MSM_DSI_10NM_PHY=y`, and both `CONFIG_DRM_PANEL_NOVATEK_NT36672A=y` and `CONFIG_DRM_PANEL_EBBG_FT8719=y`.
+- [x] Production config enables Qualcomm KGSL and upstream KGSL for Adreno; installer sets `msm.skip_gpu=1` so DRM MSM does not claim Adreno simultaneously. This is intended single-owner separation (DRM MSM still owns DPU/DSI; KGSL owns GPU).
+- [x] Beryllium DPU KMS source creates resource-manager INTF handles before the display-MMU attach. For any active timing engine it proves the raw line counter advances, disables timing, waits for five stable raw line-counter samples (bounded by 100 ms), verifies timing disabled, and only then attaches the display IOMMU domain.
+- [x] DPU INTF source confirms SDM845 core v4 reads `INTF_TIMING_ENGINE_EN` for status; raw `INTF_LINE_COUNT` is used for the drain check. This avoids treating the v5+ status bit as frame completion.
+- [x] MDP root RCG source uses no-init-park shared RCG ops and `CLK_IS_CRITICAL` to retain the bootloader-selected root clock/parent across unused-clock cleanup. Actual PLL/GDSC behavior is still hardware-dependent.
+- [x] NVT/Tianma NT36672A panel source includes regulator rails, reset sequence, DCS initialization and the expected 1080x2246 panel mode.
+- [x] EBBG FT8719 panel source includes regulator rails, reset sequencing and vendor DSI initialization commands.
+- [x] Runtime boot-to-HOME validator requires Android boot completion, SurfaceFlinger running, bootanimation completion, resolved HOME equal to resumed foreground activity, active display, HWC/gralloc identification, and a touchscreen. A separate GPU/display runtime validator is invoked for KGSL, GPU nodes and firmware.
+
+### Current hard blockers
+
+- [ ] The latest full kernel build #409 (run `51698874675`, source commit `be9aeb93c7c93550b5b2769216637acfa73971f1`) fails while compiling the imported FTS driver. Exact compiler failures: missing pinctrl consumer declarations (`devm_pinctrl_get`, `pinctrl_lookup_state`, `pinctrl_select_state`), missing OF GPIO declaration (`of_get_named_gpio_flags`), removed/incompatible legacy DRM blank notifier types/constants (`drm_notify_data`, `DRM_EVENT_BLANK`, `DRM_BLANK_*`), and incompatible `proc_ops` generic association. The build does not reach ZIP assembly.
+- [ ] Consequently, recovery ZIP acceptance #423 and ten-DTB identity audit #406 are skipped; there is no fresh accepted NVT/FTS ZIP pair from the latest source.
+- [ ] The last successful preboot source-only gate (#349) is not a kernel build or a hardware display test. The later documentation/acceptance-workflow commits do not resolve the FTS compiler failures.
+- [ ] There is no `device-evidence/runtime/` capture for the 6.18.70 candidate. The runtime workflow explicitly blocks without the device-captured files.
+- [ ] The last reported physical outcome remains POCO splash followed by black screen. No evidence proves panel modeset, Android bootanimation completion, HOME foreground, touchscreen operation, or KGSL/vendor GPU HAL compatibility on 6.18.
+
+### Required next acceptance sequence
+
+1. Port FTS to Linux 6.18 APIs and replace/remove the obsolete DRM blank notifier integration with a supported display power/blank notification path; do not merely silence the compiler or drop suspend/resume behavior.
+2. Re-run FTS port checks and the complete kernel + ten-DTB build.
+3. Produce both NVT and FTS five-DTB ZIPs, then run archive-content/restore exclusion, checksum, DTB identity, and boot-image/AVB audits on the exact same source commit.
+4. Capture a real Beryllium 6.18.70 boot session and pass bootanimation/HOME plus separate KGSL/HWC/gralloc/firmware runtime gates.
+5. Only then reconsider flash approval. Source presence and a green CI preflight are not substitutes for physical boot-to-HOME proof.
+
+Release status: **BLOCKED — not flash-approved**.
