@@ -223,3 +223,40 @@ Release status: **BLOCKED — not flash-approved**.
 - Single-package Build #421 (run 51708872283) is queued/running on that correction. Wait for the complete job and the dependent acceptance audit before declaring build or packaging success.
 - The one-ZIP packaging workflow and acceptance contract now both target one NVT/Tianma archive with exactly five board DTBs. The current panel-specific package intentionally does not certify EBBG/FTS-panel DTB support.
 - Device boot remains unverified: no evidence yet for display initialization, bootanimation completion, or HOME. Flash approval remains false.
+
+## Full re-audit after Build #421 — 2026-12-25
+
+### CI results (exact main revision `51d82c3bf6e2532c89da61cdc0fae05d46c1e7e0`)
+
+- [x] FTS source import and its source-level checker completed successfully.
+- [x] Pinned LLVM 23.1.8 installation and kernel configuration completed.
+- [x] Preboot source readiness gate #360 passed; this is source/config validation only, not a kernel build or device boot.
+- [x] KGSL link check #78 passed; this is a KGSL archive/link check only.
+- [ ] Full kernel build #421 failed while compiling the dynamically imported FocalTech driver:
+  - `focaltech_core.c:1638`: `of_get_named_gpio_flags()` is absent from Linux 6.18 `include/linux/of_gpio.h`; that header exposes `of_get_named_gpio()` only.
+  - `focaltech_core.c:1926`: `FB_EVENT_BLANK` is absent from Linux 6.18 `include/linux/fb.h`.
+- [ ] DTB compilation, image assembly, ZIP creation, and archive audit were skipped because kernel compilation failed. Acceptance audit #434 was skipped for the same reason.
+- [ ] Build #421 produced no accepted flashable ZIP. Do not flash.
+
+### Additional FTS notifier finding
+
+- The prior importer maps the vendor DRM blank event to the framebuffer notifier API, but the current Linux 6.18 `include/linux/fb.h` does not define `FB_EVENT_BLANK`.
+- The same header provides no-op inline `fb_register_client()` / `fb_unregister_client()` stubs unless `CONFIG_FB_NOTIFY` is enabled. The production config and build assertions currently check `CONFIG_FB=y`, not `CONFIG_FB_NOTIFY=y`.
+- Therefore, merely fixing the missing symbol or forcing the FTS object to compile would not prove that the screen-blank callback is actually registered or receives display power transitions. A real supported display-to-touch power/blank integration must be implemented and runtime-verified; do not silence the callback or claim FTS suspend/gesture behavior works.
+- The current package is intentionally NVT/Tianma-only, but the build still imports and compiles FTS and requires `CONFIG_TOUCHSCREEN_FTS_MI=y`. This makes an unrelated FTS compile defect block the NVT package and is a build-graph mismatch to resolve deliberately, without silently dropping a user-required FTS feature.
+
+### Display / bootanimation / HOME audit
+
+- [x] Production configuration requests built-in MSM DRM, DPU, DSI host, DSI 10nm PHY, Tianma NT36672A panel, EBBG FT8719 panel, and Qualcomm KGSL.
+- [x] Source checker verifies DPU resource/INTF discovery and quiesces bootloader scanout before display IOMMU attachment. On SDM845 DPU v4 it uses raw INTF line-counter stability, not the v5+ status bit, as the frame-drain condition.
+- [x] Source contains the MDP root-clock live-parent preservation change and Tianma NT36672A regulator/reset/DCS initialization with the 1080x2246 mode.
+- [ ] These are source-level checks only. The build has not completed, so no compiled kernel/DTB can be inspected as a candidate artifact.
+- [ ] No device evidence proves the full chain: selected Beryllium DTB -> MDP clocks -> DPU -> DSI host/10nm PHY -> Tianma panel rails/reset/DCS/backlight -> DRM connector/modeset -> KGSL/Adreno firmware -> vendor HWC/gralloc -> SurfaceFlinger -> completed bootanimation -> HOME foreground.
+- [ ] There is still no valid 6.18.70 runtime capture proving `sys.boot_completed=1`, bootanimation observed and stopped, active display, SurfaceFlinger/HWC/gralloc, touch input, and HOME as the resumed foreground activity. The last reported physical result remains POCO logo followed by black screen.
+- Release remains **BLOCKED — not flash-approved**.
+
+### BakaSU pin audit
+
+- The main-branch `KernelSU` gitlink currently pins `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`, and the workflow asserts that exact SHA.
+- The requested reference SHA `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd` is a different commit; its visible commit change is manager translation updates, not the kernel-side Manual Hook implementation. Do not claim the gitlink equals the requested reference SHA.
+- The production config does set `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`; the exact requested reference-vs-kernel-submodule relationship still needs an explicit source/ancestry audit before claiming exact commit parity.
