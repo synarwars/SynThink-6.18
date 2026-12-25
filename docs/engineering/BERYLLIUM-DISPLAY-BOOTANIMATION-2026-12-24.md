@@ -380,3 +380,13 @@ This section supersedes the earlier 03:55 note that described standalone root-le
 - Decision: keep the upstream-aligned 161331 kHz DRM mode and 200 ms reset sequence. Record the 147160 field's exact meaning as unresolved until a source-level trace or live clock capture identifies it. This is a measurement-semantics review item, not evidence that the current DRM mode is wrong.
 - Reference: https://lkml.indiana.edu/2008.3/04473.html (original Novatek NT36672A driver patch for Poco F1/Tianma; mode clock and bootanimation reset timing).
 - This remains source-level evidence only. DSI panel light-up, backlight, SurfaceFlinger, bootanimation completion and HOME still require a physical Beryllium boot capture.
+
+
+## Latest package workflow recovery — 2026-12-25 04:00 UTC
+
+- A sequence of intermediate commits briefly malformed the package workflow's root-DTB comparison block and left duplicate YAML steps after artifact upload. Runs #465 and #467–#469 failed before any job started; they did not compile a kernel or produce an artifact.
+- The package workflow has been restored to a syntactically valid revision on main. It copies the five named NVT/Tianma DTBs into the ZIP root, hashes those files, verifies the exact five root filenames, rejects nested DTBs and a `dtbs/` directory, and still embeds the same five FDTs in the one `Image.gz-dtb` flashed by AnyKernel. The acceptance workflow already requires this exact layout and byte-compares each root DTB with its appended copy.
+- The BakaSU submodule remains pinned at `fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd`; the build workflow's pinned-source check matches it. No branch other than main is used.
+- Latest Build #470 (run `51721152159`, commit `127d214fe5e6b6195d5353f40dea34fe09c3d53d`) is queued after the workflow repair. It has not yet started its job; kernel compilation, five-DTB packaging, and ZIP acceptance remain pending.
+- Independent five-NVT-DTB compile audit #39 passed. Audit #44 is queued on the latest commit.
+- Runtime acceptance #19 passed its parser tests (including explicit AOSP BootAnimation completion cases) and correctly blocked because there is no captured POCO F1 runtime evidence directory. No bootanimation or HOME success is claimed.
