@@ -214,3 +214,12 @@ Release status: **BLOCKED — not flash-approved**.
 - The ten-DTB compile/identity audit can still validate both source DTB families, but the requested flashable artifact is one ZIP with exactly five board DTBs. The ZIP acceptance workflow has been changed to require exactly one NVT archive and parse exactly five FDTs.
 - Workflow and acceptance edits are committed on main, but the revised package contract has not yet completed a fresh Actions run. Do not flash until the new build and ZIP acceptance pass.
 - FTS source portability is a separate source/build gate. The targeted notifier conversion was committed; Build #419 was already queued against an intermediate revision and must be inspected separately. No 6.18 physical boot, bootanimation, or HOME success is claimed.
+
+
+## Latest CI correction — 2026-12-25
+
+- Single-package Build #420 (run 51708754113) successfully imported and ported the pinned Action #203 FTS source, then failed in the FTS checker itself: the checker file contained a literal escaped newline in a Python expression and raised SyntaxError. No LLVM install, kernel compile, DTB build, or ZIP assembly ran.
+- Commit `51d82c3bf6e2532c89da61cdc0fae05d46c1e7e0` fixes the checker expression using a valid parenthesized multiline condition. This is a checker syntax correction; it is not evidence of FTS compilation.
+- Single-package Build #421 (run 51708872283) is queued/running on that correction. Wait for the complete job and the dependent acceptance audit before declaring build or packaging success.
+- The one-ZIP packaging workflow and acceptance contract now both target one NVT/Tianma archive with exactly five board DTBs. The current panel-specific package intentionally does not certify EBBG/FTS-panel DTB support.
+- Device boot remains unverified: no evidence yet for display initialization, bootanimation completion, or HOME. Flash approval remains false.
