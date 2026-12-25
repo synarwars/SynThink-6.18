@@ -167,3 +167,11 @@ Release status: **BLOCKED — not flash-approved**.
 - [ ] No `device-evidence/runtime/` capture is present in this repository at this audit. Thus physical bootanimation completion, working HOME display, and touch are not proven. The known device result remains POCO splash then black screen.
 - [ ] Display source checks remain source-level only: DPU resource/INTF discovery and bootloader scanout quiescence before display IOMMU attach; SDM845 DPU v4 raw line-counter drain; MDP RCG live-parent preservation; then DSI host/10nm PHY, panel reset/bias/DCS/backlight, DRM modeset, SurfaceFlinger/HWC/gralloc and Adreno acceleration. Hardware timing, selected panel, vendor HAL ABI and full Android presentation still require device evidence.
 - [x] Main-only policy maintained; no extra branch created.
+
+
+## Latest CI correction — 2026-12-25
+
+- Build #412 on `a40fec3090` failed in the import step before compilation: the FTS vendor source does not contain the assumed `#include "focaltech_core.h"` insertion anchor. This is a source-importer defect, not a kernel/display result.
+- [x] Commit `991ee234ca09c8c7627de7bcfddc13dfa2af7cc9` replaces that assumption with insertion at the first actual include directive and fails closed if the source has no include block.
+- [ ] Build #413 on `991ee234ca09c8c7627de7bcfddc13dfa2af7cc9` is queued/running. Until its importer, compile, ten-DTB build and ZIP packaging steps finish successfully, no new recovery ZIP is accepted.
+- [ ] ZIP acceptance and ten-DTB identity audit remain skipped for failed parent builds; the next successful build must trigger both audits.
