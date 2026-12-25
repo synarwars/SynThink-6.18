@@ -61,6 +61,57 @@ def main() -> int:
     require("INTF_LINE_COUNT" in line and "DPU_REG_READ" in line,
             "get_line_count() must read the raw INTF_LINE_COUNT register")
 
+    # Mainline Linux 6.18 SDM845 DSI host uses six named clocks (not the
+    # downstream SDE four-clock binding from Linux 5.4). Verify both the DSI
+    # host and its 10nm PHY/PLL parents and the complete DPU-to-panel endpoint.
+    soc_dts = (ROOT / "arch/arm64/boot/dts/qcom/sdm845.dtsi").read_text()
+    dsi_start = soc_dts.find("mdss_dsi0: dsi@ae94000 {")
+    dsi_end = soc_dts.find("mdss_dsi0_phy: phy@ae94400 {", dsi_start)
+    require(dsi_start >= 0 and dsi_end > dsi_start, "cannot isolate SDM845 DSI0 host node")
+    dsi0 = soc_dts[dsi_start:dsi_end]
+    for clock_name in ('"byte"', '"byte_intf"', '"pixel"', '"core"', '"iface"', '"bus"'):
+        require(clock_name in dsi0, f"SDM845 DSI0 required clock {clock_name} is absent")
+    require("DISP_CC_MDSS_BYTE0_CLK" in dsi0 and "DISP_CC_MDSS_BYTE0_INTF_CLK" in dsi0 and
+            "DISP_CC_MDSS_PCLK0_CLK" in dsi0 and "DISP_CC_MDSS_ESC0_CLK" in dsi0 and
+            "DISP_CC_MDSS_AHB_CLK" in dsi0 and "DISP_CC_MDSS_AXI_CLK" in dsi0,
+            "SDM845 DSI0 clock source list is incomplete")
+    require("assigned-clock-parents = <&mdss_dsi0_phy DSI_BYTE_PLL_CLK>" in dsi0 and
+            "<&mdss_dsi0_phy DSI_PIXEL_PLL_CLK>" in dsi0 and
+            "phys = <&mdss_dsi0_phy>" in dsi0,
+            "DSI0 byte/pixel PLL parents or PHY link are missing")
+    phy_start = soc_dts.find("mdss_dsi0_phy: phy@ae94400 {")
+    phy_end = soc_dts.find("mdss_dsi1:", phy_start)
+    require(phy_start >= 0 and phy_end > phy_start, "cannot isolate SDM845 DSI0 10nm PHY")
+    phy = soc_dts[phy_start:phy_end]
+    require('compatible = "qcom,dsi-phy-10nm"' in phy and
+            '"dsi_phy"' in phy and '"dsi_phy_lane"' in phy and '"dsi_pll"' in phy and
+            '"iface", "ref"' in phy,
+            "SDM845 DSI0 10nm PHY register/clock binding is incomplete")
+
+    common_dts = (ROOT / "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi").read_text()
+    require('&mdss {\\n\\tstatus = "okay";' in common_dts and
+            '&mdss_dsi0 {\\n\\tstatus = "okay";' in common_dts and
+            '&mdss_dsi0_phy {\\n\\tstatus = "okay";' in common_dts,
+            "Beryllium MDSS, DSI0 host and 10nm PHY must all be enabled")
+    require("remote-endpoint = <&panel_in_0>;" in common_dts and
+            "remote-endpoint = <&mdss_dsi0_out>;" in common_dts and
+            "data-lanes = <0 1 2 3>;" in common_dts,
+            "Beryllium DSI0-to-Tianma four-lane endpoint is incomplete")
+    board_dts_dir = ROOT / "arch/arm64/boot/dts/qcom"
+    for board_dts in (
+        "sdm845-xiaomi-beryllium-p0-v2-tianma.dts",
+        "sdm845-xiaomi-beryllium-p0-v2.1-tianma.dts",
+        "sdm845-xiaomi-beryllium-p1-v2.1-tianma.dts",
+        "sdm845-xiaomi-beryllium-p2-v2.1-tianma.dts",
+        "sdm845-xiaomi-beryllium-mp-v2.1-tianma.dts",
+    ):
+        board_text = (board_dts_dir / board_dts).read_text()
+        require('&display_panel {' in board_text and
+                'compatible = "tianma,fhd-video", "novatek,nt36672a";' in board_text and
+                'status = "okay";' in board_text,
+                f"{board_dts} does not enable the expected Tianma NT36672A panel")
+    print("PASS: SDM845 DSI0 has all six Linux 6.18 clocks, assigned byte/pixel PLL parents and 10nm PHY.")
+    print("PASS: all five Beryllium NVT board DTBs enable the connected Tianma NT36672A panel.")
     print("PASS: DPU resource handles and bootloader INTF scanout are quiesced before display IOMMU attach.")
     print("PASS: SDM845 DPU v4 path uses raw line-counter stability, not the v5+ status bit.")
     dispcc = (ROOT / "drivers/clk/qcom/dispcc-sdm845.c").read_text()
