@@ -537,3 +537,9 @@ Release status: **NOT APPROVED TO FLASH** until a full kernel build, exact one-Z
 ### Installer robustness refinement — 2026-12-25
 - The two read-only evidence collectors remain inside `tools/` in the flashable ZIP. Copying them to `/sdcard` during recovery is now best-effort only; an unmounted `/sdcard` produces a warning and cannot abort the kernel installation. Missing collectors inside the ZIP still abort before boot write.
 - This installer-only refinement supersedes Build #508; Build #509 (run `51808844214`, commit `fad69131`) is the current full build candidate. Build #508 is an earlier package-script revision and must not be used if a newer Build #509 artifact becomes available.
+
+
+### Current release candidate — Build #509
+- Preboot #409 (run `51808844380`, commit `fad69131`) passed the complete source regression suite, config safety boundary, BakaSU Manual Hook, NVT touch and read-only collector checks after the optional `/sdcard` diagnostic copy was made non-fatal.
+- Build #509 (run `51808844214`, commit `fad69131`) passed LLVM installation and all source/display regression tests, including the SDM845 six-clock DSI0 + 10nm PHY, Tianma panel DCS parity, PMI8998 WLED driver/DT binding, and installer shell syntax. Android 13 Beryllium configuration is in progress; compilation and ZIP assembly have not started yet at this check.
+- Five-DTB independent audit #56 (run `51808119317`) passed for the same kernel/DTB source revision; it is not a substitute for the full Build #509 artifact.
