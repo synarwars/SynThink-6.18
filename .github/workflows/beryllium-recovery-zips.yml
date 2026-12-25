@@ -1,4 +1,4 @@
-name: Build SynThink 6.18 Beryllium NVT and FTS dual five-DTB bundles
+name: Build SynThink 6.18 Beryllium single five-DTB recovery ZIP
 
 on:
   workflow_dispatch:
@@ -188,7 +188,7 @@ jobs:
           KERNELRELEASE="$(make -s O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" kernelrelease)"
           case "$KERNELRELEASE" in 6.18.70|6.18.70-*) ;; *) echo "Unexpected kernel version: $KERNELRELEASE"; exit 1 ;; esac
 
-      - name: Validate board IDs and assemble two five-DTB touchscreen ZIPs
+      - name: Validate board IDs and assemble one five-DTB NVT/Tianma ZIP
         shell: bash
         run: |
           set -euo pipefail
@@ -217,7 +217,7 @@ jobs:
           sh -n out/anykernel-base/tools/collect_recovery_failure_evidence.sh
           sh -n out/anykernel-base/tools/collect_runtime_evidence.sh
           dtb_dir="out/arch/arm64/boot/dts/qcom"
-          for panel in nvt fts; do
+          for panel in nvt; do
             stage="out/package-$panel"
             rm -rf "$stage"
             mkdir -p "$stage"
@@ -256,10 +256,10 @@ jobs:
             echo "PASS two-variant Chimera layout: $archive"
             unzip -l "$archive"
           done
-      - name: Upload two five-DTB touchscreen ZIPs
+      - name: Upload the single five-DTB recovery ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-6.18.70-Beryllium-NVT-FTS-Five-DTB-TEST-ZIPs
+          name: SynThink-6.18.70-Beryllium-Single-NVT-Tianma-Five-DTB-TEST-ZIP
           path: out/packages/*.zip
           if-no-files-found: error
           retention-days: 14
