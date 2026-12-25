@@ -180,6 +180,11 @@ jobs:
           test -s out/anykernel-upstream/tools/ak3-core.sh
           cp -a out/anykernel-upstream/META-INF out/anykernel-upstream/tools out/anykernel-base/
           cp scripts/synthink/anykernel.sh out/anykernel-base/anykernel.sh
+          cp scripts/synthink/collect_recovery_failure_evidence.sh out/anykernel-base/tools/collect_recovery_failure_evidence.sh
+          cp scripts/synthink/collect_runtime_evidence.sh out/anykernel-base/tools/collect_runtime_evidence.sh
+          chmod 0755 out/anykernel-base/anykernel.sh out/anykernel-base/tools/collect_recovery_failure_evidence.sh out/anykernel-base/tools/collect_runtime_evidence.sh
+          sh -n out/anykernel-base/tools/collect_recovery_failure_evidence.sh
+          sh -n out/anykernel-base/tools/collect_runtime_evidence.sh
           mkdir -p out/anykernel-base/modules/system/lib/modules out/anykernel-base/ramdisk out/anykernel-base/patch
           : > out/anykernel-base/modules/system/lib/modules/placeholder
           : > out/anykernel-base/ramdisk/placeholder
@@ -201,6 +206,8 @@ jobs:
           test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^tools/ak3-core[.]sh$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^tools/magiskboot$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_recovery_failure_evidence[.]sh$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_runtime_evidence[.]sh$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^modules/system/lib/modules/placeholder$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^ramdisk/placeholder$')" -eq 1
           test "$(unzip -Z1 "$archive" | grep -c '^patch/placeholder$')" -eq 1
