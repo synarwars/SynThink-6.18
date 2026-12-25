@@ -44,7 +44,7 @@ def main() -> int:
             "screen blank callback must use the mainline FB notifier payload/action")
     require("FB_BLANK_UNBLANK" in core and "FB_BLANK_POWERDOWN" in core,
             "screen blank callback must use mainline FB blank states")
-    require("drm_register_client" not in core and "drm/drm_notifier.h" not in core,
+    require("drm_register_client" not in core and "drm/drm_notifier.h" not in core\n            and "DRM_EVENT_BLANK" not in core and "DRM_BLANK_" not in core,
             "downstream-only DRM notifier API remains")
     require("struct file_operations tpdbg_operations" in core,
             "debugfs operations must retain struct file_operations on Linux 6.18")
