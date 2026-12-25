@@ -106,3 +106,16 @@ The user explicitly requested removal of the previous-boot restore utility. The 
 The latest recovery Build #402 did not complete: compilation failed because a local variable named `current` in `dpu_kms.c` collided with the arm64 `current` macro. The source now uses `line_count_now`, and the display source checker was updated accordingly. This fix is not validated until a fresh kernel build and package audits pass.
 
 The display path remains unverified on hardware: MDP clock handoff, DPU v4 scanout quiescence, DSI host/PHY, selected panel/backlight, DRM connector, SurfaceFlinger/HWC, KGSL/GMU/SQE/ZAP firmware and Android GPU HAL all remain in the boot-to-animation chain. The known physical result remains POCO splash then black screen; bootanimation and HOME are not confirmed.
+
+
+## Re-audit — 2026-12-25 (main)
+
+- [x] Rechecked the current recovery installer: it uses one root `Image.gz-dtb`, preserves the installed ROM ramdisk via AnyKernel3 `dump_boot` / `write_boot`, and contains no boot snapshot, previous-boot restore command, or restore-helper copy.
+- [x] Confirmed the deleted `scripts/synthink/restore_previous_boot.sh` is absent from the current `scripts/synthink/` directory.
+- [x] Recovery ZIP assembly has explicit archive-name rejection for restore/rollback/previous-boot/stock-boot entries and rejects installer snapshot/restore tokens. The two diagnostic collectors are read-only and are not restore utilities.
+- [ ] No new ZIP has been produced from the latest source: recovery build #409 (run `51698874675`) failed while compiling the imported FTS driver in `drivers/input/touchscreen/focaltech_touch_mi/focaltech_core.c`. Reported failures include missing pinctrl/GPIO declarations, obsolete DRM notifier types/constants, and an incompatible `proc_ops` generic association. ZIP packaging and acceptance were therefore skipped.
+- [x] Fixed a separate malformed Python conditional in `.github/workflows/beryllium-artifact-acceptance.yml` in commit `d2c9d3918e808faf5c0a3d452a08f6d70930ae35`; this corrects the audit script but does not imply that an archive has passed it.
+- [ ] Current intended package shape remains two panel-specific ZIPs (NVT/Tianma and FTS/EBBG), each with exactly one root `Image.gz-dtb` containing five appended board DTBs. They are not five separate board ZIPs.
+- [ ] The latest ZIP acceptance and ten-DTB identity workflows were skipped because the build failed. The current main branch has no newly accepted recovery ZIP from this build.
+- [ ] Source-level display handoff checks cover MDP/DPU ordering, DSI/PHY/panel and Android display handoff requirements; these do not prove a live panel or Android graphics stack.
+- [ ] No current runtime evidence directory is present. POCO splash -> black screen remains the last physical result; completed bootanimation, active SurfaceFlinger display, and foreground HOME remain unverified. No ZIP is approved for flashing.
