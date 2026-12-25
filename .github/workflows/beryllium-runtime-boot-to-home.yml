@@ -51,7 +51,7 @@ jobs:
               "reason": "No captured POCO F1 runtime evidence directory is present.",
               "required": [
                   "getprop.txt", "uname.txt", "activity.txt", "home-resolver.txt",
-                  "surfaceflinger.txt", "display-stack.txt", "drm-connectors.txt", "logcat.txt", "dmesg.txt",
+                  "surfaceflinger.txt", "display-stack.txt", "drm-connectors.txt", "backlight.txt", "logcat.txt", "dmesg.txt",
                   "input-devices.txt"
               ],
               "flash_approval": False
