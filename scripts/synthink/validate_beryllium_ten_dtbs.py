@@ -76,8 +76,10 @@ def walk(path: Path, node: str = "/") -> dict[str, set[str]]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("dtb_dir", type=Path)
+    ap.add_argument("--panel", choices=("nvt", "fts", "both"), default="both")
     args = ap.parse_args()
-    for panel, variants in FILES.items():
+    selected = {k: v for k, v in FILES.items() if args.panel in ("both", k)}
+    for panel, variants in selected.items():
         for variant, filename in variants.items():
             path = args.dtb_dir / filename
             if not path.is_file():
@@ -166,7 +168,8 @@ def main() -> int:
                 if "focaltech,cutoff-power" not in node_properties(path,t):
                     raise SystemExit(f"{filename}: FocalTech cutoff-power policy missing")
             print(f"PASS {panel.upper()} {variant}: board={board}, msm_revision={rev}, display/touch/GPU bindings valid")
-    print("PASS: exactly ten board DTBs validated across NVT and FTS")
+    count = sum(len(v) for v in selected.values())
+    print(f"PASS: exactly {count} board DTBs validated for {args.panel.upper()}")
     return 0
 
 if __name__ == "__main__":
