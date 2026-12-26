@@ -83,6 +83,45 @@ jobs:
               for n in names:
                   if any(re.search(p, n, re.I) for p in patterns):
                       selected.append(n)
+              boot_images = [n for n in names if re.search(r'(^|/)boot[^/]*\\.img
+              lines.extend(selected or ["No standard installer candidates found"])
+              lines += ["", "=== SELECTED TEXT FILE CONTENTS (bounded) ==="]
+              for n in selected:
+                  if not re.search(r'(updater-script|\.sh$|metadata$|dynamic_partitions_op_list$|payload_properties\.txt$)', n, re.I):
+                      continue
+                  info = z.getinfo(n)
+                  if info.file_size > 512 * 1024:
+                      lines += [f"--- {n} (skipped: {info.file_size} bytes) ---"]
+                      continue
+                  try:
+                      data = z.read(n).decode("utf-8", "replace")
+                  except Exception as e:
+                      lines += [f"--- {n} (read error: {e}) ---"]
+                      continue
+                  lines += [f"--- BEGIN {n} ---", data[:30000], f"--- END {n} ---"]
+              report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print(report.read_text(encoding="utf-8")[:50000])
+          PY
+          zipinfo -1 inspection/source-romarrow13.zip > inspection/ZIP-ENTRY-LIST.txt
+          unzip -t inspection/source-romarrow13.zip > inspection/ZIP-TEST.txt
+
+      - name: Upload inspection report (not the 1.1 GB archive)
+        uses: actions/upload-artifact@v4
+        with:
+          name: arrowos-recovery-zip-inspection
+          path: |
+            inspection/RECOVERY-ZIP-INSPECTION.txt
+            inspection/ZIP-ENTRY-LIST.txt
+            inspection/ZIP-TEST.txt
+            inspection/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
+, n, re.I)]
+              lines += ["", "=== BOOT IMAGE HANDLING POLICY ===",
+                        "BOOT IMAGES ARE INVENTORY-ONLY: DO NOT EXTRACT, COPY, REUSE, OR PACKAGE THEM.",
+                        "The final ROM must build/package its own kernel boot payload after panel detection.",
+                        "Detected boot image entries:"]
+              lines.extend(boot_images or ["No boot*.img entries found"])
               lines += ["", "=== INSTALLER / PARTITION CANDIDATES ==="]
               lines.extend(selected or ["No standard installer candidates found"])
               lines += ["", "=== SELECTED TEXT FILE CONTENTS (bounded) ==="]
