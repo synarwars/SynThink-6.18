@@ -55,7 +55,7 @@ jobs:
       - name: Checkout Linux source and pinned BakaSU submodule
         uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 1
           submodules: recursive
 
