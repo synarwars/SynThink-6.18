@@ -18,9 +18,14 @@ def main() -> int:
         "focaltech_core.c",
         "focaltech_core.h",
         "focaltech_i2c.c",
+        "focaltech_esdcheck.c",
+        "focaltech_ex_fun.c",
+        "focaltech_ex_mode.c",
         "focaltech_flash.c",
         "focaltech_gesture.c",
+        "focaltech_point_report_check.c",
         "focaltech_upgrade_ft8719.c",
+        "focaltech_upgrade_ft5452.c",
         "include/firmware/fw_ft8719_e10.i",
         "include/pramboot/FT8719_Pramboot_V0.5_20171221.i",
         "Kconfig",
@@ -76,7 +81,27 @@ def main() -> int:
     require("obj-$(CONFIG_TOUCHSCREEN_FTS_MI)" in root_makefile,
             "root touchscreen Makefile import missing")
     require("CONFIG_TOUCHSCREEN_FTS_MI=y" in production and "CONFIG_FB=y" in production,
-            "production config must build FTS MI and FB notifier support")
+            "FTS overlay must build FTS MI and FB notifier support")
+    require("# CONFIG_DRM_PANEL_NOVATEK_NT36672A is not set" in production and
+            "# CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM is not set" in production,
+            "FTS overlay must disable NVT/Tianma panel and touchscreen")
+
+    # Verify the separate EBBG DRM panel path, not only its DT compatible.
+    panel = (ROOT / "drivers/gpu/drm/panel/panel-ebbg-ft8719.c").read_text(encoding="utf-8")
+    panel_kconfig = (ROOT / "drivers/gpu/drm/panel/Kconfig").read_text(encoding="utf-8")
+    panel_makefile = (ROOT / "drivers/gpu/drm/panel/Makefile").read_text(encoding="utf-8")
+    require("config DRM_PANEL_EBBG_FT8719" in panel_kconfig and
+            "obj-$(CONFIG_DRM_PANEL_EBBG_FT8719) += panel-ebbg-ft8719.o" in panel_makefile,
+            "EBBG FT8719 panel Kconfig/Kbuild wiring missing")
+    for token in (
+        '"vddio"', '"vddpos"', '"vddneg"', "regulator_bulk_enable(",
+        "regulator_bulk_disable(", 'devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH)',
+        ".hdisplay = 1080", ".vdisplay = 2246", "dsi->lanes = 4",
+        "MIPI_DSI_FMT_RGB888", "ctx->panel.prepare_prev_first = true",
+        "drm_panel_of_backlight(&ctx->panel)", "drm_panel_add(&ctx->panel)",
+        "mipi_dsi_attach(dsi)", '.compatible = "ebbg,ft8719"',
+    ):
+        require(token in panel, f"EBBG panel driver missing display-path element: {token}")
 
     installer_path = ROOT / "device/beryllium/anykernel/fts/anykernel.sh"
     require(installer_path.is_file(), "FTS AnyKernel installer is missing")
