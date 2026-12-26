@@ -66,6 +66,7 @@ class GpuDisplaySplitTests(unittest.TestCase):
     def test_ak3_split_keeps_drm_display_and_kgsl_gpu_single_owner(self):
         self.assertIn("msm.skip_gpu=1", self.installer)
         self.assertIn("CONFIG_DRM_MSM=y", (ROOT / "arch/arm64/configs/synthink_beryllium.config").read_text())
+        self.assertIn("CONFIG_DRM_FBDEV_EMULATION=y", (ROOT / "arch/arm64/configs/synthink_beryllium.config").read_text())
         self.assertIn("CONFIG_QCOM_KGSL=y", (ROOT / "arch/arm64/configs/synthink_beryllium.config").read_text())
 
 
