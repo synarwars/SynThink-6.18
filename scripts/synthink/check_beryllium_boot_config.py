@@ -63,7 +63,6 @@ REQUIRED_BUILTIN = {
     "CONFIG_DRM_MSM_DSI_10NM_PHY": "SDM845 10nm DSI PHY",
     "CONFIG_NVMEM_QCOM_QFPROM": "Adreno 630 speed-bin fuse access",
     "CONFIG_QCOM_KGSL": "built-in Qualcomm Adreno 630 KGSL driver",
-    "CONFIG_QCOM_KGSL_UPSTREAM": "KGSL upstream-kernel compatibility layer",
     "CONFIG_BACKLIGHT_CLASS_DEVICE": "panel backlight framework",
     "CONFIG_BACKLIGHT_QCOM_WLED": "PMI8998 WLED panel backlight driver",
     "CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM": "Beryllium NT36672A vendor-protocol touchscreen at hardware I2C 0x62",
