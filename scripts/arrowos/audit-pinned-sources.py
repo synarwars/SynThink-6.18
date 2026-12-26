@@ -53,7 +53,8 @@ def main() -> None:
     require('revision="refs/heads/arrow-13.1"' in arrow_xml, "ArrowOS manifest is not on arrow-13.1")
     require('path="vendor/arrow"' in arrow_xml and 'name="android_vendor_arrow"' in arrow_xml,
             "ArrowOS vendor project is not declared in upstream manifest")
-    require("android-13.0.0_r75" in default_xml, "unexpected Android 13 base tag")\n    require('<include name="arrow.xml" />' in default_xml, "default manifest does not include ArrowOS project manifest")
+    require("android-13.0.0_r75" in default_xml, "unexpected Android 13 base tag")
+    require('<include name="arrow.xml" />' in default_xml, "default manifest does not include ArrowOS project manifest")
     arrow_packages = raw("ArrowOS", "android_vendor_arrow", LOCK["arrow_vendor"][2], "config/packages.mk")
     for forbidden in ("GmsCore", "GoogleServicesFramework", "Phonesky", "GoogleBackupTransport"):
         require(forbidden not in arrow_packages, f"ArrowOS package list unexpectedly includes {forbidden}")
