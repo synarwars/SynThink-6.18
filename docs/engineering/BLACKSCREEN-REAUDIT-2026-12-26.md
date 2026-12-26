@@ -80,3 +80,33 @@ The known-booting SynThink 5.4 source uses the downstream Qualcomm GPU stack, wh
 - [ ] Verify final config selects the intended SDM845 DRM MSM + DPU + DSI + 10nm PHY path.
 - [ ] Validate GPU firmware/GMU, IOMMU, power domains, OPP/devfreq, and Android userspace compatibility.
 - [ ] Build and package after the cleanup; hardware boot and GPU acceleration remain unverified.
+
+
+## Corrected reference: SynThinkV1-5.4 (not SynThink-5.4) — 2026-12-26
+
+The authoritative known-booting reference is `https://github.com/synarwars/SynThinkV1-5.4`. Earlier audit notes incorrectly stated that `drivers/gpu/msm` was not present because the wrong 5.4 repository was queried. That conclusion is superseded by this section.
+
+### Verified source facts
+
+- `drivers/gpu/msm/Kconfig` defines `CONFIG_QCOM_KGSL` and the Adreno devfreq governors.
+- `drivers/gpu/msm/Makefile` builds the downstream Qualcomm KGSL stack: KGSL core, bus, draw objects, events, GMU core, ioctl, MMU, pool, power control/scaling, shared memory, snapshots, timelines, tracing, Adreno generations including A6xx, GMU/HFI, preemption, dispatch, ringbuffer, and related objects.
+- `arch/arm64/configs/vendor/synthink_defconfig` enables `CONFIG_QCOM_KGSL=y`, `CONFIG_QCOM_KGSL_A630_LEGACY_SQE=y`, `CONFIG_DEVFREQ_GOV_QCOM_ADRENO_TZ=y`, `CONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR="msm-adreno-tz"`, `CONFIG_DRM_MSM=y`, `CONFIG_DRM_MSM_DSI=y`, `CONFIG_DRM_MSM_DSI_10NM_PHY=y`, `CONFIG_ION=y`, `CONFIG_ION_MSM_HEAPS=y`, and Qualcomm subsystem/SMEM/RPMh support.
+- Therefore the known-booting design uses **KGSL and DRM MSM together**. KGSL is the Android Adreno compute/rendering interface; DRM MSM + DPU/DSI is the display pipeline. Replacing one with the other is incorrect.
+
+### Porting consequences for Linux 6.18
+
+The 6.18 tree currently has upstream `drivers/gpu/drm/msm`, including Adreno, DPU, DSI and the SDM845 10nm PHY, but it does not have the downstream `drivers/gpu/msm` KGSL subtree or the full 5.4 ION/KGSL dependency set. A real port must account for all KGSL C sources and private headers, public KGSL UAPI, ION/DMA-BUF memory compatibility, SMMU/IOMMU, GMU firmware and resources, RPMh/LLCC/interconnect, devfreq/governors, subsystem restart, tracing, debugfs, and the exact SDM845 DT bindings. It must be adapted to 6.18 APIs; copying the 5.4 directory verbatim is not a valid port and is expected to fail due kernel API drift.
+
+### Status correction
+
+- [x] Located the correct known-booting SynThinkV1-5.4 source tree and its actual `drivers/gpu/msm` KGSL implementation.
+- [x] Confirmed the known-booting 5.4 defconfig enables KGSL + DRM MSM + DSI 10nm + ION together.
+- [x] Kept upstream DRM MSM in 6.18; it remains the display driver and must not be deleted as part of KGSL integration.
+- [ ] Port all KGSL source and UAPI to 6.18 with API adaptations and compile-time fixes.
+- [ ] Port/replace the required ION heaps and validate DMA-BUF ABI used by this Android 13 vendor userspace.
+- [ ] Reconcile KGSL A630/GMU firmware names, DT resources, power domains, clocks, interconnect, LLCC and IOMMU against Beryllium's vendor configuration.
+- [ ] Enable KGSL only after the full source and dependencies compile and probe cleanly; do not set a config symbol that has no implementation.
+- [ ] Reconcile the 6.18 NT36672A panel sequence and display timings against the boot-proven 5.4 display path; do not assume the existing upstream panel driver is equivalent.
+- [ ] Build, validate the single five-DTB flashable package, and obtain physical bootanimation + homescreen confirmation.
+
+No hardware boot success is claimed. The 6.18 black-screen issue remains unresolved until the complete display and early userspace handoff work on-device.
