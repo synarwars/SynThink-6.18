@@ -48,7 +48,7 @@ struct kgsl_pwrscale {
 	struct msm_adreno_extended_profile gpu_profile;
 	struct msm_busmon_extended_profile bus_profile;
 	unsigned long freq_table[KGSL_MAX_PWRLEVELS];
-	char last_governor[DEVFREQ_NAME_LEN];
+	char last_governor[32];
 	struct kgsl_power_stats accum_stats;
 	bool enabled;
 	ktime_t time;
