@@ -7,7 +7,7 @@ LLVM_HOME="${LLVM_HOME:-/opt/llvm-23.1.8}"
 OUT="$KERNEL_DIR/out/arrowos"
 DTB_OUT="$OUT/arch/arm64/boot/dts/qcom"
 IMAGE_OUT="$OUT/Image.gz-dtb"
-PANEL="${PANEL_VARIANT:-nvt}"
+PANEL="${PANEL_VARIANT:-nvt}"\nif [[ "$PANEL" != "nvt" ]]; then\n    echo "ERROR: only the NVT/Tianma panel is integrated in this branch; FT8719 driver port is not present yet." >&2\n    exit 2\nfi
 
 for tool in "$LLVM_HOME/bin/clang" "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm" fdtget dtc depmod; do
     command -v "$tool" >/dev/null 2>&1 || [[ -x "$tool" ]] || { echo "Missing tool: $tool" >&2; exit 1; }
