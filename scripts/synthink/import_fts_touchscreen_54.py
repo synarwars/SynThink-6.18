@@ -194,38 +194,39 @@ def patch_driver(driver: Path) -> None:
 
     # The mainline OF-GPIO API removed the downstream flags helper. Preserve
     # the GPIO specifier flags explicitly from the provider's #gpio-cells data.
-    gpio_compat = (
-        "static int synthink_of_get_named_gpio_flags(const struct device_node *np,\\n"
-        "\\t\\tconst char *propname, int index, void *flags)\\n"
-        "{\\n"
-        "\\tstruct of_phandle_args gpiospec;\\n"
-        "\\tint gpio;\\n"
-        "\\n"
-        "\\tgpio = of_get_named_gpio(np, propname, index);\\n"
-        "\\tif (gpio < 0)\\n"
-        "\\t\\treturn gpio;\\n"
-        "\\n"
-        "\\tif (flags) {\\n"
-        "\\t\\t*(u32 *)flags = 0;\\n"
-        "\\t\\tif (!of_parse_phandle_with_args(np, propname,\\n"
-        "\\t\\t\\t\\t\\t   \"#gpio-cells\", index, &gpiospec)) {\\n"
-        "\\t\\t\\tif (gpiospec.args_count > 1)\\n"
-        "\\t\\t\\t\\t*(u32 *)flags = gpiospec.args[1];\\n"
-        "\\t\\t\\tof_node_put(gpiospec.np);\\n"
-        "\\t\\t}\\n"
-        "\\t}\\n"
-        "\\n"
-        "\\treturn gpio;\\n"
-        "}\\n\\n"
-    )
+    gpio_compat = """static int synthink_of_get_named_gpio_flags(const struct device_node *np,
+		const char *propname, int index, void *flags)
+{
+	struct of_phandle_args gpiospec;
+	int gpio;
+
+	gpio = of_get_named_gpio(np, propname, index);
+	if (gpio < 0)
+		return gpio;
+
+	if (flags) {
+		*(u32 *)flags = 0;
+		if (!of_parse_phandle_with_args(np, propname,
+					   "#gpio-cells", index, &gpiospec)) {
+			if (gpiospec.args_count > 1)
+				*(u32 *)flags = gpiospec.args[1];
+			of_node_put(gpiospec.np);
+		}
+	}
+
+	return gpio;
+}
+
+"""
+
     if "of_get_named_gpio_flags(" in core:
         first_include = re.search(r"(?m)^#include\\s+", core)
         if not first_include:
             raise SystemExit("FTS core has no include block for OF-GPIO compatibility helper")
         core = core[:first_include.start()] + gpio_compat + core[first_include.start():]
         core = core.replace(
-            "of_get_named_gpio_flags(np, \\"focaltech,reset-gpio\\", 0, &pdata->reset_gpio_flags)",
-            "synthink_of_get_named_gpio_flags(np, \\"focaltech,reset-gpio\\", 0, &pdata->reset_gpio_flags)",
+            'of_get_named_gpio_flags(np, "focaltech,reset-gpio", 0, &pdata->reset_gpio_flags)',
+            'synthink_of_get_named_gpio_flags(np, "focaltech,reset-gpio", 0, &pdata->reset_gpio_flags)',
         )
         if "of_get_named_gpio_flags(" in core.replace("static int synthink_of_get_named_gpio_flags(", ""):
             raise SystemExit("FTS core still calls removed of_get_named_gpio_flags API")
