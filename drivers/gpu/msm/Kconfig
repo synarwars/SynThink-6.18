@@ -3,6 +3,8 @@ config QCOM_KGSL
 	tristate "Qualcomm Technologies, Inc. 3D Graphics driver"
 	depends on ARCH_QCOM
 	depends on NVMEM_QCOM_QFPROM
+	depends on ION
+	select QCOM_SCM
 	select TRACE_GPU_MEM
 	help
 	  3D graphics driver for the Adreno family of GPUs from QTI.
