@@ -298,3 +298,22 @@ BakaSU cache-flush symbol clarification: the `__flush_dcache_area not found` com
 - PENDING — production one-ZIP kernel + five-DTB build, run `51925690605`, commit `e46e6d62ff6c6f5640a5517dc519787b16f96b4f`.
 - PENDING — KGSL SDM845 compile/link check, run `51925680322`, commit `79c58972901db743775d46c41fcb560e90cd7196`.
 - The artifact-acceptance workflow is skipped until the production ZIP workflow completes and uploads an artifact. No current flashable artifact has been validated.
+
+
+## Actual failure follow-up — KGSL bus then timer API — 2026-12-27 01:30 WIB
+
+The previous commit `47262b1294225fd02b3cf5fd7b5b803285979ac5` did not pass:
+- Recovery ZIP build `51931081188`: FAILED.
+- KGSL compile/link `51931081234`: FAILED.
+- Preboot source readiness `51931081193`: PASS only for static source/config checks.
+
+The log shows that the KGSL bus API errors were passed far enough for the build to compile `kgsl_drawobj.c`, where it then failed because that translation unit did not include `<linux/timer.h>`. Missing declarations were `from_timer()`, `del_timer()`, and `del_timer_sync()`; this is a missing direct include, not a reason to disable timers or change drawobj behavior.
+
+Corrective commit: `23ea7962d7fa545324011a896429d1dea413e800` adds `#include <linux/timer.h>` to `drivers/gpu/msm/kgsl_drawobj.c`.
+
+New CI runs on this exact commit:
+- Recovery ZIP: `51990284211` — queued at time of audit.
+- Preboot readiness: `51990284201` — queued at time of audit.
+- KGSL compile/link: `51990284134` — queued at time of audit.
+
+Do not call the timer fix validated until these exact-SHA runs complete. The prior two runs failed and no flashable ZIP was produced.
