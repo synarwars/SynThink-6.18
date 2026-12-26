@@ -2731,7 +2731,6 @@ int a6xx_gmu_probe(struct kgsl_device *device,
 
 	dma_set_coherent_mask(&gmu->pdev->dev, DMA_BIT_MASK(64));
 	gmu->pdev->dev.dma_mask = &gmu->pdev->dev.coherent_dma_mask;
-	set_dma_ops(&gmu->pdev->dev, NULL);
 
 	res = platform_get_resource_byname(device->pdev, IORESOURCE_MEM,
 						"rscc");
@@ -3062,7 +3061,6 @@ static int a6xx_first_boot(struct adreno_device *adreno_dev)
 	if (test_bit(GMU_PRIV_FIRST_BOOT_DONE, &gmu->flags))
 		return a6xx_boot(adreno_dev);
 
-	place_marker("M - DRIVER ADRENO Init");
 
 	ret = adreno_dispatcher_init(adreno_dev);
 	if (ret)
@@ -3129,7 +3127,6 @@ static int a6xx_first_boot(struct adreno_device *adreno_dev)
 
 	trace_kgsl_pwr_set_state(device, KGSL_STATE_ACTIVE);
 
-	place_marker("M - DRIVER ADRENO Ready");
 
 	return 0;
 }
