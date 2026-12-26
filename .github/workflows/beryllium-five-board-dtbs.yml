@@ -48,7 +48,16 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends bc bison build-essential clang lld device-tree-compiler flex libssl-dev libelf-dev python3-yaml
+          sudo apt-get install -y --no-install-recommends bc bison build-essential ca-certificates clang curl lld device-tree-compiler flex libssl-dev libelf-dev python3-yaml
+
+      - name: Import pinned FTS Kconfig source required by the shared touchscreen menu
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="$RUNNER_TEMP/SynThink-5.4-source.zip"
+          curl --fail --location --retry 5 --retry-all-errors "https://github.com/synarwars/SynThink-5.4/releases/download/source-5.4.302/SynThink-5.4-source.zip" -o "$SOURCE"
+          echo "38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9  $SOURCE" | sha256sum -c -
+          python3 scripts/synthink/import_fts_touchscreen_54.py --source-zip "$SOURCE" --kernel-root .
 
       - name: Configure ARM64 Qualcomm kernel
         run: |
