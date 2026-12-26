@@ -58,7 +58,7 @@ The default ROM kernel target is NVT/Tianma because the recorded running device 
 - `scripts/arrowos/prepare-beryllium.sh`: creates Arrow product and replaces legacy 4.9 kernel handoff with the SynThink prebuilt.
 - `scripts/arrowos/build-kernel-prebuilt.sh`: builds the SynThink five-DTB image and modules.
 - `scripts/arrowos/build-rom.sh`: builds ArrowOS and verifies boot kernel identity and partition image sizes.
-- `.github/workflows/arrowos-source-audit.yml`: CI source-lock and script-syntax audit.
+- `.github/workflows/arrowos-source-audit.yml`: CI source-lock and script-syntax audit.\n- `.github/workflows/arrowos-kernel-prebuild.yml`: CI kernel + module + five-DTB prebuild for NVT or FTS.
 
 ## Status — do not flash until all gates pass
 
@@ -69,7 +69,7 @@ The default ROM kernel target is NVT/Tianma because the recorded running device 
 - [x] Physical system/cust/vendor fstab mapping cross-checked.
 - [x] ArrowOS Vanilla product overlay and SynThink prebuilt-kernel handoff added.
 - [x] Kernel prebuild and ROM build scripts added.
-- [ ] CI source audit completes successfully.
+- [x] CI source audit passed: run `51993439891` (source pins, partition contract, Python/Bash syntax and manifest XML).\n- [ ] CI kernel prebuild run `51993460667` completes successfully.
 - [ ] Full Repo source sync completes.
 - [ ] Kernel prebuild succeeds, including modules and five-DTB image.
 - [ ] ArrowOS ROM compiles cleanly.
