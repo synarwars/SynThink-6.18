@@ -185,25 +185,6 @@ unlock:
 	return 0;
 }
 
-static int
-ion_dma_buf_begin_cpu_access_partial(struct dma_buf *dmabuf,
-				     enum dma_data_direction direction,
-				     unsigned int offset, unsigned int len)
-{
-	struct ion_buffer *buffer = dmabuf->priv;
-	struct ion_heap *heap = buffer->heap;
-
-	/* This is done to make sure partial buffer cache flush / invalidate is
-	 * allowed. The implementation may be vendor specific in this case, so
-	 * ion core does not provide a default implementation
-	 */
-	if (!heap->buf_ops.begin_cpu_access_partial)
-		return -EOPNOTSUPP;
-
-	return heap->buf_ops.begin_cpu_access_partial(dmabuf, direction, offset,
-						      len);
-}
-
 static int ion_dma_buf_end_cpu_access(struct dma_buf *dmabuf,
 				      enum dma_data_direction direction)
 {
@@ -228,25 +209,6 @@ unlock:
 	mutex_unlock(&buffer->lock);
 
 	return 0;
-}
-
-static int ion_dma_buf_end_cpu_access_partial(struct dma_buf *dmabuf,
-					      enum dma_data_direction direction,
-					      unsigned int offset,
-					      unsigned int len)
-{
-	struct ion_buffer *buffer = dmabuf->priv;
-	struct ion_heap *heap = buffer->heap;
-
-	/* This is done to make sure partial buffer cache flush / invalidate is
-	 * allowed. The implementation may be vendor specific in this case, so
-	 * ion core does not provide a default implementation
-	 */
-	if (!heap->buf_ops.end_cpu_access_partial)
-		return -EOPNOTSUPP;
-
-	return heap->buf_ops.end_cpu_access_partial(dmabuf, direction, offset,
-						    len);
 }
 
 static int ion_dma_buf_vmap(struct dma_buf *dmabuf, struct iosys_map *map)
@@ -288,17 +250,6 @@ static void ion_dma_buf_vunmap(struct dma_buf *dmabuf, struct iosys_map *map)
 	iosys_map_clear(map);
 }
 
-static int ion_dma_buf_get_flags(struct dma_buf *dmabuf, unsigned long *flags)
-{
-	struct ion_buffer *buffer = dmabuf->priv;
-	struct ion_heap *heap = buffer->heap;
-
-	if (!heap->buf_ops.get_flags)
-		return -EOPNOTSUPP;
-
-	return heap->buf_ops.get_flags(dmabuf, flags);
-}
-
 static const struct dma_buf_ops dma_buf_ops = {
 	.attach = ion_dma_buf_attach,
 	.detach = ion_dma_buf_detatch,
@@ -306,13 +257,10 @@ static const struct dma_buf_ops dma_buf_ops = {
 	.unmap_dma_buf = ion_unmap_dma_buf,
 	.release = ion_dma_buf_release,
 	.begin_cpu_access = ion_dma_buf_begin_cpu_access,
-	.begin_cpu_access_partial = ion_dma_buf_begin_cpu_access_partial,
 	.end_cpu_access = ion_dma_buf_end_cpu_access,
-	.end_cpu_access_partial = ion_dma_buf_end_cpu_access_partial,
 	.mmap = ion_dma_buf_mmap,
 	.vmap = ion_dma_buf_vmap,
 	.vunmap = ion_dma_buf_vunmap,
-	.get_flags = ion_dma_buf_get_flags,
 };
 
 struct dma_buf *ion_dmabuf_alloc(struct ion_device *dev, size_t len,
