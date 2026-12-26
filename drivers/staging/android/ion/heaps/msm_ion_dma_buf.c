@@ -445,7 +445,7 @@ static int msm_ion_dma_buf_vmap(struct dma_buf *dmabuf, struct iosys_map *map)
 	if (hlos_accessible_buffer(buffer))
 		vaddr = msm_ion_buffer_kmap_get(buffer);
 	else
-		pr_warn_ratelimited("heap %s doesn't support map_kernel\\n",
+		pr_warn_ratelimited("heap %s doesn't support map_kernel\n",
 				    buffer->heap->name);
 	mutex_unlock(&buffer->lock);
 
