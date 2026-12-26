@@ -194,7 +194,7 @@ def patch_driver(driver: Path) -> None:
 
     # The mainline OF-GPIO API removed the downstream flags helper. Preserve
     # the GPIO specifier flags explicitly from the provider's #gpio-cells data.
-    gpio_compat = """static int synthink_of_get_named_gpio_flags(const struct device_node *np,
+    gpio_compat = """static int synthink_of_get_named_gpio_with_flags(const struct device_node *np,
 		const char *propname, int index, void *flags)
 {
 	struct of_phandle_args gpiospec;
@@ -226,9 +226,9 @@ def patch_driver(driver: Path) -> None:
         core = core.replace(include_anchor, include_anchor + gpio_compat, 1)
         core = core.replace(
             'of_get_named_gpio_flags(np, "focaltech,reset-gpio", 0, &pdata->reset_gpio_flags)',
-            'synthink_of_get_named_gpio_flags(np, "focaltech,reset-gpio", 0, &pdata->reset_gpio_flags)',
+            'synthink_of_get_named_gpio_with_flags(np, "focaltech,reset-gpio", 0, &pdata->reset_gpio_flags)',
         )
-        if "of_get_named_gpio_flags(" in core.replace("static int synthink_of_get_named_gpio_flags(", ""):
+        if "of_get_named_gpio_flags(" in core.replace("static int synthink_of_get_named_gpio_with_flags(", ""):
             raise SystemExit("FTS core still calls removed of_get_named_gpio_flags API")
     core = core.replace("drm_register_client(", "fb_register_client(")
     core = core.replace("drm_unregister_client(", "fb_unregister_client(")
