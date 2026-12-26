@@ -288,3 +288,13 @@ Conclusion: the KGSL and ION source-file inventory is fully ported from the sele
 
 
 BakaSU cache-flush symbol clarification: the `__flush_dcache_area not found` compatibility-scan line is not itself a blocker on Linux 6.18. At the pinned BakaSU commit, `kernel/hook/arm64/patch_memory.c` selects `dcache_clean_inval_poc(start, end)` for kernels >= 5.14; Linux 6.18 declares that routine in `arch/arm64/include/asm/cacheflush.h`. The legacy `__flush_dcache_area` branch is not selected. Keep the source-level/manual-hook build check, but do not treat that one absent legacy symbol as a missing 6.18 dependency.
+
+
+## Latest gate results after the whole-tree changes
+
+- PASS — five NVT/Tianma DTB compile audit, run `51925690597`, candidate source commit `e46e6d62ff6c6f5640a5517dc519787b16f96b4f`.
+- PASS — preboot source/config readiness gate, run `51925685271`, commit `e8d434b50c9ea8138c666623147dda559ce7c2c9`; this includes the explicit UFS QMP PHY requirement.
+- PASS — known-good SynThink 5.4 cross-reference, run `51925680323`, commit `79c58972901db743775d46c41fcb560e90cd7196`.
+- PENDING — production one-ZIP kernel + five-DTB build, run `51925690605`, commit `e46e6d62ff6c6f5640a5517dc519787b16f96b4f`.
+- PENDING — KGSL SDM845 compile/link check, run `51925680322`, commit `79c58972901db743775d46c41fcb560e90cd7196`.
+- The artifact-acceptance workflow is skipped until the production ZIP workflow completes and uploads an artifact. No current flashable artifact has been validated.
