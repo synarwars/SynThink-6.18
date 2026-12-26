@@ -40,7 +40,11 @@ python3 scripts/synthink/check_beryllium_boot_config.py "$OUT/.config" --panel-v
 python3 scripts/synthink/check_beryllium_panel_port.py
 python3 scripts/synthink/check_beryllium_display_handoff.py
 python3 scripts/synthink/check_beryllium_board_revisions.py
-if [[ "$PANEL" == "nvt" ]]; then\n    python3 scripts/synthink/check_beryllium_nt36xxx_port.py\nelse\n    python3 scripts/arrowos/check_beryllium_ft8719_port.py\nfi
+if [[ "$PANEL" == "nvt" ]]; then
+    python3 scripts/synthink/check_beryllium_nt36xxx_port.py
+else
+    python3 scripts/arrowos/check_beryllium_ft8719_port.py
+fi
 python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
 
 grep -qx 'CONFIG_KSU=y' "$OUT/.config"
@@ -96,7 +100,8 @@ if grep -qx 'CONFIG_MODULES=y' "$OUT/.config"; then
     make O="$OUT" ARCH=arm64 LLVM="$LLVM" INSTALL_MOD_PATH="$MODULE_ROOT" INSTALL_MOD_STRIP=1 modules_install
     MODDIR="$MODULE_ROOT/lib/modules/$KERNELRELEASE"
     test -d "$MODDIR"
-    find "$MODDIR" -type f -name '*.ko' -printf '%f\n' | sort > "$OUT/modules.load"
+    find "$MODDIR" -type f -name '*.ko' -printf '%f
+' | sort > "$OUT/modules.load"
     depmod -b "$MODULE_ROOT" "$KERNELRELEASE"
 else
     : > "$OUT/modules.load"
