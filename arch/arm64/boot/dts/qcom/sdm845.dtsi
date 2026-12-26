@@ -4869,7 +4869,7 @@
 		};
 
 		gpu: gpu@5000000 {
-			compatible = "qcom,adreno-630.2", "qcom,adreno";
+			compatible = "qcom,adreno-630.2", "qcom,adreno", "qcom,kgsl-3d0";
 
 			reg = <0 0x05000000 0 0x40000>, <0 0x509e000 0 0x10>;
 			reg-names = "kgsl_3d0_reg_memory", "cx_mem";
@@ -4941,7 +4941,7 @@
 		};
 
 		adreno_smmu: iommu@5040000 {
-			compatible = "qcom,sdm845-smmu-v2", "qcom,adreno-smmu", "qcom,smmu-v2";
+			compatible = "qcom,sdm845-smmu-v2", "qcom,adreno-smmu", "qcom,smmu-v2", "qcom,kgsl-smmu-v2";
 			reg = <0 0x05040000 0 0x10000>;
 			#iommu-cells = <1>;
 			#global-interrupts = <2>;
@@ -4960,25 +4960,41 @@
 			clock-names = "bus", "iface";
 
 			power-domains = <&gpucc GPU_CX_GDSC>;
+
+			/* Legacy KGSL contexts required by the boot-proven Android ABI. */
+			gfx3d_user: gfx3d_user {
+				compatible = "qcom,smmu-kgsl-cb";
+				label = "gfx3d_user";
+				iommus = <&adreno_smmu 0>;
+				qcom,iommu-dma = "disabled";
+				qcom,gpu-offset = <0x48000>;
+			};
+
+			gfx3d_secure: gfx3d_secure {
+				compatible = "qcom,smmu-kgsl-cb";
+				label = "gfx3d_secure";
+				iommus = <&adreno_smmu 2>, <&adreno_smmu 1>;
+				qcom,iommu-dma = "disabled";
+			};
 		};
 
 		gmu: gmu@506a000 {
-			compatible = "qcom,adreno-gmu-630.2", "qcom,adreno-gmu";
+			compatible = "qcom,adreno-gmu-630.2", "qcom,adreno-gmu", "qcom,gpu-gmu";
 
 			reg = <0 0x0506a000 0 0x30000>,
 			      <0 0x0b280000 0 0x10000>,
 			      <0 0x0b480000 0 0x10000>;
-			reg-names = "gmu", "gmu_pdc", "gmu_pdc_seq";
+			reg-names = "kgsl_gmu_reg", "kgsl_gmu_pdc_reg", "gmu_pdc_seq";
 
 			interrupts = <GIC_SPI 304 IRQ_TYPE_LEVEL_HIGH>,
 				     <GIC_SPI 305 IRQ_TYPE_LEVEL_HIGH>;
-			interrupt-names = "hfi", "gmu";
+			interrupt-names = "kgsl_hfi_irq", "kgsl_gmu_irq";
 
 			clocks = <&gpucc GPU_CC_CX_GMU_CLK>,
 			         <&gpucc GPU_CC_CXO_CLK>,
 				 <&gcc GCC_DDRSS_GPU_AXI_CLK>,
 				 <&gcc GCC_GPU_MEMNOC_GFX_CLK>;
-			clock-names = "gmu", "cxo", "axi", "memnoc";
+			clock-names = "gmu_clk", "cxo_clk", "axi_clk", "memnoc_clk";
 
 			power-domains = <&gpucc GPU_CX_GDSC>,
 					<&gpucc GPU_GX_GDSC>;

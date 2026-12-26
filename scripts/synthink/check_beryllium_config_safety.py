@@ -46,11 +46,14 @@ def verify(production: Path, experiment: Path) -> dict:
         actual = prod.get(key, "n")
         if actual != expected:
             raise ValueError(f"production config {key}: expected {expected}, got {actual}")
-    for key in ("CONFIG_QCOM_KGSL", "CONFIG_QCOM_KGSL_UPSTREAM"):
+    for key in ("CONFIG_QCOM_KGSL",):
         if prod.get(key, "n") != "y":
             raise ValueError(f"production config must enable {key}=y for the Beryllium Adreno 630 GPU stack")
         if exp.get(key, "n") != "y":
             raise ValueError(f"KGSL reference config must explicitly enable {key}=y")
+    for key in ("CONFIG_ION", "CONFIG_ION_MSM_HEAPS", "CONFIG_QCOM_KGSL_A630_LEGACY_SQE"):
+        if prod.get(key, "n") != "y" or exp.get(key, "n") != "y":
+            raise ValueError(f"production and experiment configs must enable {key}=y")
     for key in ("CONFIG_DRM_MSM", "CONFIG_KSU", "CONFIG_KSU_MANUAL_HOOK"):
         if exp.get(key, "n") != "y":
             raise ValueError(f"KGSL reference config must preserve {key}=y")

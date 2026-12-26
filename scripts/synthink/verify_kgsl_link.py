@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[2]
-archive = root / "out/drivers/gpu/kgsl/built-in.a"
+archive = root / "out/drivers/gpu/msm/built-in.a"
 vmlinux = root / "out/vmlinux"
 unstripped = root / "out/vmlinux.unstripped"
 system_map = root / "out/System.map"

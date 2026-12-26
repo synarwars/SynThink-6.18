@@ -2418,7 +2418,7 @@ static const struct kgsl_mmu_ops kgsl_iommu_ops;
 
 int kgsl_iommu_probe(struct kgsl_device *device)
 {
-	u32 val[2];
+	struct resource res;
 	int ret, i;
 	struct kgsl_iommu *iommu = KGSL_IOMMU_PRIV(device);
 	struct platform_device *pdev;
@@ -2438,15 +2438,17 @@ int kgsl_iommu_probe(struct kgsl_device *device)
 		}
 	}
 
-	ret = of_property_read_u32_array(node, "reg", val, 2);
+	ret = of_address_to_resource(node, 0, &res);
 	if (ret) {
 		dev_err(device->dev,
-			"%pOF: Unable to read KGSL IOMMU register range\n",
+			"%pOF: Unable to translate KGSL IOMMU register range\n",
 			node);
 		goto err;
 	}
 
-	iommu->regbase = devm_ioremap(&device->pdev->dev, val[0], val[1]);
+	/* SDM845 upstream DTS uses 64-bit address/size cells. */
+	iommu->regbase = devm_ioremap(&device->pdev->dev, res.start,
+				      resource_size(&res));
 	if (!iommu->regbase) {
 		dev_err(&device->pdev->dev, "Couldn't map IOMMU registers\n");
 		ret = -ENOMEM;
