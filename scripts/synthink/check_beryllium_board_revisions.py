@@ -92,7 +92,7 @@ def main() -> int:
         "#include <dt-bindings/power/qcom-rpmpd.h>",
     ))
     require("include/dt-bindings/power/qcom-rpmpd.h", (
-        "#include <dt-bindings/power/qcom,rpmhpd.h>",
+        "#include <dt-bindings/regulator/qcom,rpmh-regulator.h>",
     ))
     print("PASS: KGSL A630 has its required power-level, DDR bus table and gpu_icc_path bindings.")
 
