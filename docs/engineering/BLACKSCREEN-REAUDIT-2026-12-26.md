@@ -317,3 +317,17 @@ New CI runs on this exact commit:
 - KGSL compile/link: `51990284134` — queued at time of audit.
 
 Do not call the timer fix validated until these exact-SHA runs complete. The prior two runs failed and no flashable ZIP was produced.
+
+
+## CI failure correction — 2026-12-27
+
+Latest main at inspection: `fbd8c6d5b386a689e1ca40aec572e580af8eef00`.
+
+The newest CI evidence exposed two concrete source failures, not vague warning noise:
+
+- Preboot source gate and both NVT/FTS package jobs stopped in `check_beryllium_board_revisions.py`: the checker requires `qcom,rpmh-regulator.h`, but `include/dt-bindings/power/qcom-rpmpd.h` did not include it. Added the missing binding include so RPMh regulator level constants used by the Beryllium KGSL DT are declared.
+- KGSL compile/link run `52014587454` failed at `drivers/gpu/msm/kgsl_pwrscale.c:839`: Linux 6.18 no longer exposes the legacy `hrtimer_init()` API; the header provides `hrtimer_setup()`. Replaced the legacy init + callback assignment with the current four-argument `hrtimer_setup()` call.
+
+Commits are intentionally small and isolated. The next CI run must prove both fixes; do not mark either fixed until the source gate, NVT package, FTS package, and KGSL compile/link jobs complete successfully. Later KGSL compiler/linker errors may still surface after this first blocker is removed.
+
+The latest boot/AVB static audit passed, but its scope is only image-format/source validation. No candidate Arrow boot image or captured runtime evidence is present in the repository. Physical POCO splash → completed bootanimation → HOME, display/backlight, touchscreen, KGSL firmware/GMU/ZAP and Android GPU HAL remain unverified. No flash approval is granted by these source fixes.
