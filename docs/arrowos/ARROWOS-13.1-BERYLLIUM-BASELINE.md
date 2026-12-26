@@ -26,10 +26,10 @@ This is a historical prebuilt ROM reference, not proof that it can be combined s
 The upstream ArrowOS manifest documents Android 13.1 initialization as:
 
 ```sh
-repo init -u https://github.com/ArrowOS/android_manifest.git -b arrow-13.1
+repo init -u https://github.com/ArrowOS/android_manifest.git -b df3205b97248c9b95e5c98d02655873e978d2679
 ```
 
-The complete Android source is a multi-repository Repo checkout (many GB); it must be synced by CI or on a build host. It must not be copied into this kernel Git repository as one giant commit.
+The complete Android source is a multi-repository Repo checkout (many GB). `scripts/arrowos/sync-source.sh` initializes the exact manifest commit, applies `local_manifests/arrow-6.18.xml`, syncs the projects and writes a resolved `arrowos-manifest.lock.xml` into the ROM workspace. It must not be copied into this kernel Git repository as one giant commit.
 
 ## Exact recovery / partition contract
 
