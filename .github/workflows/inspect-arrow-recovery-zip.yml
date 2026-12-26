@@ -50,93 +50,60 @@ jobs:
             test "$ACTUAL" = "$EXPECTED" || { echo "SHA256 mismatch"; exit 1; }
           fi
 
-      - name: Inspect ZIP central directory and Recovery installer
+      - name: Inspect ZIP structure without extracting boot images
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import zipfile, pathlib, re, collections, sys
+          import zipfile, pathlib, re
           archive = pathlib.Path("inspection/source-romarrow13.zip")
           report = pathlib.Path("inspection/RECOVERY-ZIP-INSPECTION.txt")
           with zipfile.ZipFile(archive) as z:
               infos = z.infolist()
               names = [i.filename for i in infos]
-              lines = []
-              lines += ["ARCHIVE: " + archive.name, f"ENTRIES: {len(infos)}",
-                        f"UNCOMPRESSED_BYTES: {sum(i.file_size for i in infos)}",
-                        f"COMPRESSED_BYTES: {sum(i.compress_size for i in infos)}", ""]
-              lines.append("=== TOP-LEVEL ENTRIES ===")
-              roots = sorted({n.split('/')[0] for n in names if n})
-              lines.extend(roots or ["(none)"])
-              lines += ["", "=== DIRECTORY TREE (first 2500 entries) ==="]
-              lines.extend(names[:2500])
-              if len(names) > 2500:
-                  lines.append(f"... truncated; {len(names)-2500} more entries")
-              patterns = [
-                  r'(^|/)META-INF/com/google/android/update-binary$',
-                  r'(^|/)META-INF/com/google/android/updater-script$',
-                  r'(^|/)(update-binary|updater-script|update\.sh|install\.sh|flash*.sh)$',
-                  r'(^|/)(anykernel\.sh|ak3-core\.sh|payload\.bin|payload_properties\.txt)$',
-                  r'(^|/)(dynamic_partitions_op_list|metadata)$',
-                  r'(^|/)(boot\.img|vendor_boot\.img|dtbo\.img|super\.img)$',
+              boot_images = [
+                  n for n in names
+                  if pathlib.PurePosixPath(n).name.lower().startswith("boot")
+                  and pathlib.PurePosixPath(n).suffix.lower() == ".img"
               ]
-              selected = []
-              for n in names:
-                  if any(re.search(p, n, re.I) for p in patterns):
-                      selected.append(n)
-              boot_images = [n for n in names if re.search(r'(^|/)boot[^/]*\\.img
-              lines.extend(selected or ["No standard installer candidates found"])
-              lines += ["", "=== SELECTED TEXT FILE CONTENTS (bounded) ==="]
-              for n in selected:
-                  if not re.search(r'(updater-script|\.sh$|metadata$|dynamic_partitions_op_list$|payload_properties\.txt$)', n, re.I):
-                      continue
-                  info = z.getinfo(n)
-                  if info.file_size > 512 * 1024:
-                      lines += [f"--- {n} (skipped: {info.file_size} bytes) ---"]
-                      continue
-                  try:
-                      data = z.read(n).decode("utf-8", "replace")
-                  except Exception as e:
-                      lines += [f"--- {n} (read error: {e}) ---"]
-                      continue
-                  lines += [f"--- BEGIN {n} ---", data[:30000], f"--- END {n} ---"]
-              report.write_text("\n".join(lines) + "\n", encoding="utf-8")
-          print(report.read_text(encoding="utf-8")[:50000])
-          PY
-          zipinfo -1 inspection/source-romarrow13.zip > inspection/ZIP-ENTRY-LIST.txt
-          unzip -t inspection/source-romarrow13.zip > inspection/ZIP-TEST.txt
-
-      - name: Upload inspection report (not the 1.1 GB archive)
-        uses: actions/upload-artifact@v4
-        with:
-          name: arrowos-recovery-zip-inspection
-          path: |
-            inspection/RECOVERY-ZIP-INSPECTION.txt
-            inspection/ZIP-ENTRY-LIST.txt
-            inspection/ZIP-TEST.txt
-            inspection/SHA256SUMS
-          if-no-files-found: error
-          retention-days: 30
-, n, re.I)]
-              lines += ["", "=== BOOT IMAGE HANDLING POLICY ===",
-                        "BOOT IMAGES ARE INVENTORY-ONLY: DO NOT EXTRACT, COPY, REUSE, OR PACKAGE THEM.",
-                        "The final ROM must build/package its own kernel boot payload after panel detection.",
-                        "Detected boot image entries:"]
+              lines = [
+                  "ARCHIVE: " + archive.name,
+                  f"ENTRIES: {len(infos)}",
+                  f"UNCOMPRESSED_BYTES: {sum(i.file_size for i in infos)}",
+                  f"COMPRESSED_BYTES: {sum(i.compress_size for i in infos)}",
+                  "",
+                  "=== TOP-LEVEL ENTRIES ===",
+              ]
+              lines.extend(sorted({n.split("/")[0] for n in names if n}) or ["(none)"])
+              lines += ["", "=== FULL ZIP ENTRY LIST ==="]
+              lines.extend(names)
+              lines += [
+                  "",
+                  "=== BOOT IMAGE EXCLUSION POLICY ===",
+                  "DO NOT EXTRACT, COPY, REUSE, OR PACKAGE ANY boot*.img FROM THIS REFERENCE ARCHIVE.",
+                  "Boot image entries are listed for inspection only; their bytes are never read or extracted.",
+                  "The target ROM must use the SynThink 6.18 kernel build output and its panel-specific DTB payload.",
+                  "Detected boot image entries:",
+              ]
               lines.extend(boot_images or ["No boot*.img entries found"])
-              lines += ["", "=== INSTALLER / PARTITION CANDIDATES ==="]
-              lines.extend(selected or ["No standard installer candidates found"])
+              patterns = [
+                  r"(^|/)META-INF/com/google/android/update-binary$",
+                  r"(^|/)META-INF/com/google/android/updater-script$",
+                  r"(^|/)(update-binary|updater-script|update.sh|install.sh|flash.*.sh)$",
+                  r"(^|/)(anykernel.sh|ak3-core.sh|payload.bin|payload_properties.txt)$",
+                  r"(^|/)(dynamic_partitions_op_list|metadata)$",
+              ]
+              selected = [n for n in names if any(re.search(p, n, re.I) for p in patterns)]
+              lines += ["", "=== RECOVERY INSTALLER / PARTITION CANDIDATES ==="]
+              lines.extend(selected or ["No standard Recovery installer candidates found"])
               lines += ["", "=== SELECTED TEXT FILE CONTENTS (bounded) ==="]
               for n in selected:
-                  if not re.search(r'(updater-script|\.sh$|metadata$|dynamic_partitions_op_list$|payload_properties\.txt$)', n, re.I):
+                  if not re.search(r"(updater-script|\.sh$|metadata$|dynamic_partitions_op_list$|payload_properties\.txt$)", n, re.I):
                       continue
                   info = z.getinfo(n)
                   if info.file_size > 512 * 1024:
-                      lines += [f"--- {n} (skipped: {info.file_size} bytes) ---"]
+                      lines.append(f"--- {n} (skipped: {info.file_size} bytes) ---")
                       continue
-                  try:
-                      data = z.read(n).decode("utf-8", "replace")
-                  except Exception as e:
-                      lines += [f"--- {n} (read error: {e}) ---"]
-                      continue
+                  data = z.read(n).decode("utf-8", "replace")
                   lines += [f"--- BEGIN {n} ---", data[:30000], f"--- END {n} ---"]
               report.write_text("\n".join(lines) + "\n", encoding="utf-8")
           print(report.read_text(encoding="utf-8")[:50000])
@@ -144,7 +111,7 @@ jobs:
           zipinfo -1 inspection/source-romarrow13.zip > inspection/ZIP-ENTRY-LIST.txt
           unzip -t inspection/source-romarrow13.zip > inspection/ZIP-TEST.txt
 
-      - name: Upload inspection report (not the 1.1 GB archive)
+      - name: Upload inspection report only (never the source archive)
         uses: actions/upload-artifact@v4
         with:
           name: arrowos-recovery-zip-inspection
