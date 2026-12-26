@@ -266,6 +266,83 @@
 	status = "okay";
 	/* Qualcomm KGSL uses this chip ID to select the SDM845 Adreno 630 core. */
 	qcom,chipid = <0x06030001>;
+	/* KGSL's downstream SDM845 binding expects this interconnect name. */
+	interconnect-names = "gpu_icc_path";
+	qcom,initial-pwrlevel = <5>;
+	qcom,bus-table-ddr = <0>, <390625>, <585937>, <781250>,
+		<1171875>, <1609375>, <2136718>, <2660156>,
+		<3000000>, <3972656>, <5062500>, <6074218>,
+		<7046875>;
+	qcom,gpu-pwrlevels {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		compatible = "qcom,gpu-pwrlevels";
+		qcom,gpu-pwrlevel@0 {
+			reg = <0>;
+			qcom,gpu-freq = <600000000>;
+			qcom,level = <RPMH_REGULATOR_LEVEL_TURBO_L1>;
+			qcom,bus-freq = <12>;
+			qcom,bus-min = <11>;
+			qcom,bus-max = <12>;
+		};
+		qcom,gpu-pwrlevel@1 {
+			reg = <1>;
+			qcom,gpu-freq = <548000000>;
+			qcom,level = <RPMH_REGULATOR_LEVEL_TURBO>;
+			qcom,bus-freq = <12>;
+			qcom,bus-min = <10>;
+			qcom,bus-max = <12>;
+		};
+		qcom,gpu-pwrlevel@2 {
+			reg = <2>;
+			qcom,gpu-freq = <487000000>;
+			qcom,level = <RPMH_REGULATOR_LEVEL_NOM_L1>;
+			qcom,bus-freq = <10>;
+			qcom,bus-min = <9>;
+			qcom,bus-max = <11>;
+		};
+		qcom,gpu-pwrlevel@3 {
+			reg = <3>;
+			qcom,gpu-freq = <425000000>;
+			qcom,level = <RPMH_REGULATOR_LEVEL_NOM>;
+			qcom,bus-freq = <9>;
+			qcom,bus-min = <8>;
+			qcom,bus-max = <10>;
+		};
+		qcom,gpu-pwrlevel@4 {
+			reg = <4>;
+			qcom,gpu-freq = <338000000>;
+			qcom,level = <RPMH_REGULATOR_LEVEL_SVS_L1>;
+			qcom,bus-freq = <8>;
+			qcom,bus-min = <7>;
+			qcom,bus-max = <9>;
+		};
+		qcom,gpu-pwrlevel@5 {
+			reg = <5>;
+			qcom,gpu-freq = <280000000>;
+			qcom,level = <RPMH_REGULATOR_LEVEL_SVS>;
+			qcom,bus-freq = <5>;
+			qcom,bus-min = <5>;
+			qcom,bus-max = <7>;
+		};
+		qcom,gpu-pwrlevel@6 {
+			reg = <6>;
+			qcom,gpu-freq = <210000000>;
+			qcom,level = <RPMH_REGULATOR_LEVEL_LOW_SVS>;
+			qcom,bus-freq = <4>;
+			qcom,bus-min = <3>;
+			qcom,bus-max = <5>;
+		};
+		qcom,gpu-pwrlevel@7 {
+			reg = <7>;
+			qcom,gpu-freq = <0>;
+			qcom,level = <0>;
+			qcom,bus-freq = <0>;
+			qcom,bus-min = <0>;
+			qcom,bus-max = <0>;
+		};
+	};
+
 
 	zap-shader {
 		memory-region = <&gpu_mem>;
