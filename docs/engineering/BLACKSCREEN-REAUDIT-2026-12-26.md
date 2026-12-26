@@ -121,3 +121,22 @@ The current upstream NT36672A panel driver uses a 161331 kHz mode with H timings
 Known device observation from the user's working 4.9 environment is 1080x2246 at 60 Hz with reported pixel clock 147160 kHz. The 6.18 driver currently uses 161331 kHz. This is a material unresolved mismatch, not proof by itself that the clock is wrong: the 4.9 and 6.18 porch totals and DSI PHY/PLL calculations must be compared before changing it. Do not silently substitute the 4.9 clock while retaining different porches.
 
 Remaining display checks: compare the full downstream Tianma panel command sequence and DSI host/PHY programming with the 6.18 panel driver; verify actual compiled DTB panel node, reset polarity, regulator voltages/load, WLED backlight path, DPU topology, continuous-splash/framebuffer handoff, and DSI PLL/lane rate. No display fix or physical boot success is claimed by this audit.
+
+
+## SynThinkV1-5.4 downstream KGSL source import — 2026-12-26
+
+The correct boot-proven reference is `https://github.com/synarwars/SynThinkV1-5.4`. Its complete `drivers/gpu/msm/` directory (105 source/header/build files) is now imported into this Linux 6.18 repository at the same path. The matching public headers `include/linux/msm_kgsl.h` and `include/uapi/linux/msm_kgsl.h` are included. The obsolete `drivers/gpu/kgsl` gitlink to qualcomm-linux/kgsl is removed so there is one explicit downstream KGSL source tree.
+
+The target GPU Kconfig sources `drivers/gpu/trace/Kconfig` and `drivers/gpu/msm/Kconfig`; the GPU Makefile descends into `msm/` for `CONFIG_QCOM_KGSL`. The imported Kconfig dependency was updated from legacy `QCOM_QFPROM` to `NVMEM_QCOM_QFPROM`; its unavailable `MSM_SUBSYSTEM_RESTART` select was removed. The production and experiment Beryllium config fragments no longer request `QCOM_KGSL_UPSTREAM` or `QCOM_KGSL_SORT_POOL`, which are not part of this downstream implementation.
+
+This is the complete source import and initial integration, not yet a validated 6.18 API port. The 5.4 implementation has dependencies on legacy ION and older DMA-BUF, PM, devfreq, IOMMU/MMU, scheduler, and trace APIs. These must be ported/adapted and built before KGSL can safely be enabled in a flashable image. The known-booting 5.4 design uses KGSL for Android Adreno userspace alongside DRM MSM for DPU/DSI display; the 6.18 port must preserve that split and ensure DRM MSM does not claim the Adreno 630 device while KGSL owns it.
+
+- [x] Import all 105 files from the correct `SynThinkV1-5.4/drivers/gpu/msm` directory.
+- [x] Import matching public KGSL headers.
+- [x] Remove the unrelated upstream KGSL gitlink and wire downstream Kconfig/Makefile.
+- [x] Remove unsupported upstream-only config requests.
+- [ ] Port legacy ION heap/memory interface to the 6.18 DMA-BUF framework and verify Android vendor ABI.
+- [ ] Resolve all 6.18 compile/API failures in KGSL/Adreno/GMU/IOMMU/devfreq.
+- [ ] Validate A630 GMU/SQE/ZAP firmware, clocks, regulators, OPPs, LLCC, interconnect, SMMU and DT bindings.
+- [ ] Verify merged config and build all five DTBs plus the single flashable ZIP.
+- [ ] Physical bootanimation and homescreen remain unverified; no boot success is claimed.
