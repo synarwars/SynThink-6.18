@@ -1,0 +1,118 @@
+name: Inspect ArrowOS Recovery ROM ZIP
+
+on:
+  workflow_dispatch:
+    inputs:
+      archive_url:
+        description: "Direct URL to source-romarrow13.zip"
+        required: true
+        default: "https://github.com/synarwars/SynThink-5.10/releases/download/Arrosos13/source-romarrow13.zip"
+        type: string
+  push:
+    branches:
+      - arrow-6.18
+    paths:
+      - ".github/workflows/inspect-arrow-recovery-zip.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: inspect-arrow-recovery-zip
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    name: Download and inspect Recovery ZIP structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Install inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip zipinfo python3
+
+      - name: Download reference archive
+        env:
+          ARCHIVE_URL: ${{ inputs.archive_url || 'https://github.com/synarwars/SynThink-5.10/releases/download/Arrosos13/source-romarrow13.zip' }}
+        run: |
+          set -euo pipefail
+          mkdir -p inspection
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 \
+            --connect-timeout 30 --max-time 2400 \
+            "$ARCHIVE_URL" -o inspection/source-romarrow13.zip
+          test -s inspection/source-romarrow13.zip
+          stat -c 'Downloaded bytes: %s' inspection/source-romarrow13.zip
+          sha256sum inspection/source-romarrow13.zip | tee inspection/SHA256SUMS
+          EXPECTED="fe4bc469ca706968d47273c42056d69520efd8e52b4fe9e3e1f34810f9852da1"
+          ACTUAL="$(sha256sum inspection/source-romarrow13.zip | awk '{print $1}')"
+          if [ "$ARCHIVE_URL" = "https://github.com/synarwars/SynThink-5.10/releases/download/Arrosos13/source-romarrow13.zip" ]; then
+            test "$ACTUAL" = "$EXPECTED" || { echo "SHA256 mismatch"; exit 1; }
+          fi
+
+      - name: Inspect ZIP central directory and Recovery installer
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile, pathlib, re, collections, sys
+          archive = pathlib.Path("inspection/source-romarrow13.zip")
+          report = pathlib.Path("inspection/RECOVERY-ZIP-INSPECTION.txt")
+          with zipfile.ZipFile(archive) as z:
+              infos = z.infolist()
+              names = [i.filename for i in infos]
+              lines = []
+              lines += ["ARCHIVE: " + archive.name, f"ENTRIES: {len(infos)}",
+                        f"UNCOMPRESSED_BYTES: {sum(i.file_size for i in infos)}",
+                        f"COMPRESSED_BYTES: {sum(i.compress_size for i in infos)}", ""]
+              lines.append("=== TOP-LEVEL ENTRIES ===")
+              roots = sorted({n.split('/')[0] for n in names if n})
+              lines.extend(roots or ["(none)"])
+              lines += ["", "=== DIRECTORY TREE (first 2500 entries) ==="]
+              lines.extend(names[:2500])
+              if len(names) > 2500:
+                  lines.append(f"... truncated; {len(names)-2500} more entries")
+              patterns = [
+                  r'(^|/)META-INF/com/google/android/update-binary$',
+                  r'(^|/)META-INF/com/google/android/updater-script$',
+                  r'(^|/)(update-binary|updater-script|update\.sh|install\.sh|flash*.sh)$',
+                  r'(^|/)(anykernel\.sh|ak3-core\.sh|payload\.bin|payload_properties\.txt)$',
+                  r'(^|/)(dynamic_partitions_op_list|metadata)$',
+                  r'(^|/)(boot\.img|vendor_boot\.img|dtbo\.img|super\.img)$',
+              ]
+              selected = []
+              for n in names:
+                  if any(re.search(p, n, re.I) for p in patterns):
+                      selected.append(n)
+              lines += ["", "=== INSTALLER / PARTITION CANDIDATES ==="]
+              lines.extend(selected or ["No standard installer candidates found"])
+              lines += ["", "=== SELECTED TEXT FILE CONTENTS (bounded) ==="]
+              for n in selected:
+                  if not re.search(r'(updater-script|\.sh$|metadata$|dynamic_partitions_op_list$|payload_properties\.txt$)', n, re.I):
+                      continue
+                  info = z.getinfo(n)
+                  if info.file_size > 512 * 1024:
+                      lines += [f"--- {n} (skipped: {info.file_size} bytes) ---"]
+                      continue
+                  try:
+                      data = z.read(n).decode("utf-8", "replace")
+                  except Exception as e:
+                      lines += [f"--- {n} (read error: {e}) ---"]
+                      continue
+                  lines += [f"--- BEGIN {n} ---", data[:30000], f"--- END {n} ---"]
+              report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print(report.read_text(encoding="utf-8")[:50000])
+          PY
+          zipinfo -1 inspection/source-romarrow13.zip > inspection/ZIP-ENTRY-LIST.txt
+          unzip -t inspection/source-romarrow13.zip > inspection/ZIP-TEST.txt
+
+      - name: Upload inspection report (not the 1.1 GB archive)
+        uses: actions/upload-artifact@v4
+        with:
+          name: arrowos-recovery-zip-inspection
+          path: |
+            inspection/RECOVERY-ZIP-INSPECTION.txt
+            inspection/ZIP-ENTRY-LIST.txt
+            inspection/ZIP-TEST.txt
+            inspection/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
