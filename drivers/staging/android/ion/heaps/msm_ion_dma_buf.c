@@ -8,6 +8,7 @@
 #include <linux/dma-buf.h>
 #include <linux/iosys-map.h>
 #include <linux/dma-noncoherent.h>
+#include <linux/dma-mapping.h>
 #include <linux/err.h>
 #include <linux/export.h>
 #include <linux/file.h>
@@ -17,7 +18,6 @@
 #include <linux/mm_types.h>
 #include <linux/rbtree.h>
 #include <linux/slab.h>
-#include <linux/msm_dma_iommu_mapping.h>
 #define CREATE_TRACE_POINTS
 #include <trace/events/ion.h>
 
@@ -154,7 +154,8 @@ static struct sg_table
 {
 	struct msm_ion_dma_buf_attachment *a = attachment->priv;
 	struct sg_table *table;
-	int count, map_attrs;
+	int count;
+	unsigned long map_attrs;
 	struct ion_buffer *buffer = attachment->dmabuf->priv;
 	unsigned long ino = file_inode(attachment->dmabuf->file)->i_ino;
 
@@ -166,14 +167,7 @@ static struct sg_table
 	    !hlos_accessible_buffer(buffer))
 		map_attrs |= DMA_ATTR_SKIP_CPU_SYNC;
 
-	if ((buffer->flags & ION_FLAG_CACHED) &&
-	    hlos_accessible_buffer(buffer) &&
-	    dev_is_dma_coherent_hint_cached(attachment->dev))
-		map_attrs |= DMA_ATTR_FORCE_COHERENT;
-
-	if (((dev_is_dma_coherent(attachment->dev) &&
-	      !(map_attrs & DMA_ATTR_FORCE_NON_COHERENT)) ||
-	     (map_attrs & DMA_ATTR_FORCE_COHERENT)) &&
+	if (dev_is_dma_coherent(attachment->dev) &&
 	    !(buffer->flags & ION_FLAG_CACHED)) {
 		pr_warn_ratelimited("dev:%s Cannot DMA map uncached buffer as IO-coherent attrs:0x%lx\n",
 				    dev_name(attachment->dev), map_attrs);
@@ -196,15 +190,8 @@ static struct sg_table
 					    attachment->dma_map_attrs,
 					    direction);
 
-	if (map_attrs & DMA_ATTR_DELAYED_UNMAP) {
-		count = msm_dma_map_sg_attrs(attachment->dev, table->sgl,
-					     table->nents, direction,
-					     attachment->dmabuf, map_attrs);
-	} else {
-		count = dma_map_sg_attrs(attachment->dev, table->sgl,
-					 table->nents, direction,
-					 map_attrs);
-	}
+	count = dma_map_sg_attrs(attachment->dev, table->sgl,
+				 table->nents, direction, map_attrs);
 
 	if (count <= 0) {
 		mutex_unlock(&buffer->lock);
@@ -251,11 +238,6 @@ static void msm_ion_unmap_dma_buf(struct dma_buf_attachment *attachment,
 	    !hlos_accessible_buffer(buffer))
 		map_attrs |= DMA_ATTR_SKIP_CPU_SYNC;
 
-	if ((buffer->flags & ION_FLAG_CACHED) &&
-	    hlos_accessible_buffer(buffer) &&
-	    dev_is_dma_coherent_hint_cached(attachment->dev))
-		map_attrs |= DMA_ATTR_FORCE_COHERENT;
-
 	if (map_attrs & DMA_ATTR_SKIP_CPU_SYNC)
 		trace_ion_dma_unmap_cmo_skip(attachment->dev,
 					     ino,
@@ -271,14 +253,8 @@ static void msm_ion_unmap_dma_buf(struct dma_buf_attachment *attachment,
 					      attachment->dma_map_attrs,
 					      direction);
 
-	if (map_attrs & DMA_ATTR_DELAYED_UNMAP)
-		msm_dma_unmap_sg_attrs(attachment->dev, table->sgl,
-				       table->nents, direction,
-				       attachment->dmabuf,
-				       map_attrs);
-	else
-		dma_unmap_sg_attrs(attachment->dev, table->sgl, table->nents,
-				   direction, map_attrs);
+	dma_unmap_sg_attrs(attachment->dev, table->sgl, table->nents,
+			   direction, map_attrs);
 	a->dma_mapped = false;
 	mutex_unlock(&buffer->lock);
 }
@@ -432,7 +408,6 @@ static void msm_ion_dma_buf_release(struct dma_buf *dmabuf)
 {
 	struct ion_buffer *buffer = dmabuf->priv;
 
-	msm_dma_buf_freed(buffer);
 	ion_free(buffer);
 }
 
