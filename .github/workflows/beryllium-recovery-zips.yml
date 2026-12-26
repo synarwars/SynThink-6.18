@@ -136,6 +136,7 @@ jobs:
           ! grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
           ! grep -q '^CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y' out/.config
           grep -qx 'CONFIG_SCSI_UFS_QCOM=y' out/.config
+          grep -qx 'CONFIG_PHY_QCOM_QMP_UFS=y' out/.config
           grep -qx 'CONFIG_ANDROID_BINDER_IPC=y' out/.config
           grep -qx 'CONFIG_PSTORE=y' out/.config
           grep -qx 'CONFIG_PSTORE_RAM=y' out/.config
