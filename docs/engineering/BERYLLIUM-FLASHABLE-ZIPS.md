@@ -55,3 +55,19 @@ The package audit checks ZIP integrity, exact AnyKernel3 layout, no loose DTBs, 
 - Rebuild run `52000988012` and KGSL compile/link run `52000988035` were started for that exact commit. Their final results are pending; no kernel ZIP is declared complete until build and ZIP acceptance pass.
 - FTS is still an explicit pending item on `main`: the current production config and workflow only build NVT/Tianma, and `drivers/input/touchscreen/focaltech_touch_mi/` is not yet imported into this 6.18 tree. Do not claim FTS support until the driver is ported, compiled, and its EBBG DTBs and package variant pass checks.
 - No physical flash or boot-to-HOME result is available for this commit. A successful CI build or ZIP integrity check is not physical boot validation.
+
+
+## Work log — 2026-12-27 (continued source audit)
+
+- Confirmed current branch head before edits: `8950b40b84f07c6d2d84d44f376ade288f777ccd`.
+- KGSL Linux 6.18 wall-clock compatibility was fixed in two source files:
+  - `drivers/gpu/msm/adreno_ringbuffer.h`: `struct timespec` replaced by `struct timespec64`, with the owning time64 header included.
+  - `drivers/gpu/msm/adreno_ringbuffer.c`: legacy `getnstimeofday()` replaced by `ktime_get_real_ts64()`, with `linux/timekeeping.h` included.
+  - Commits: `d8f0bd7b7cbff86f9b27d333b9b51e5c273d7f04`, `f3353d695df6fd89123c2cda552cc75b5627e6f1`.
+- FTS DTB builder mismatch corrected: FTS DTS and driver/checker use `focaltech,focal`; the five-DTB image builder incorrectly required `focaltech,ft8719`. Commit: `373d25ba546644c98cee2e9c7853d41c27ddbc88`.
+- FTS AnyKernel installer hardened to require the boot partition and one root `Image.gz-dtb`, use the same KGSL single-owner cmdline guard as NVT, and use automatic vbmeta patch handling. Commit: `5a9f8e2c4467449a5f68573ee5f0287ebfaf79da`.
+- **Not yet complete:** FTS driver directory is still absent from the 6.18 repository tree; root touchscreen Kconfig/Makefile and production workflow do not import/build it. The current build workflow remains NVT-only. The importer and FTS checker are present but the preboot workflow only syntax-compiles them; it does not execute the importer or port checker.
+- **Not yet complete:** no complete KGSL rebuild has been run after the timespec64 change, and no package has been generated or accepted from these commits. The remaining KGSL compatibility surface still requires a full source/build audit.
+- **Not yet complete:** the FTS installer is a source-side script only; it is not yet packaged or tested. Both NVT and FTS five-DTB variants remain unbuilt.
+- No device flash, bootanimation, `sys.boot_completed=1`, or HOME evidence exists. Do not mark the ZIP flash-approved or claim boot-to-HOME.
+- CI intentionally has not been triggered during this repair batch; run it only after the remaining source/workflow integration audit and cohesive changes are finished.
