@@ -46,7 +46,7 @@ permissions:
 
 concurrency:
   group: beryllium-five-dtb-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:

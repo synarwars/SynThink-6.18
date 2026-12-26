@@ -40,7 +40,7 @@ permissions:
 
 concurrency:
   group: kgsl-sdm845-link-check
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   kgsl-link-candidate:
