@@ -72,11 +72,11 @@ Both touchscreen stacks and both display panel drivers are enabled in one univer
 - [x] Physical system/cust/vendor fstab mapping cross-checked.
 - [x] ArrowOS Vanilla product overlay and SynThink prebuilt-kernel handoff added.
 - [x] Kernel prebuild and ROM build scripts added.
-- [ ] Latest CI source audit completes successfully on the repaired scripts.
+- [ ] Latest CI source audit completes successfully on the repaired scripts.\n- [x] Fixed the latest kernel CI failure: KGSL verification scripts previously inspected repository-root `out/` while Kbuild used `out/arrowos/`; the build now compiles `Image.gz` before checking the KGSL archive/link and passes the actual output directory to both checks.\n- [ ] Re-run universal kernel CI confirms the corrected output-path and build-order fix; the new run is pending/in progress.
 - [ ] Universal kernel build compiles both drivers, all ten DTBs, and all configured modules.
-- [ ] Full Repo source sync completes.
+- [ ] Full Repo source sync completes in the pinned workspace; source lock/audit alone does not mean the Android source tree has been downloaded or compiled.
 - [ ] Universal kernel prebuild succeeds, including modules and both five-DTB payloads.
-- [ ] Implement and validate one-ROM installer panel detection and selected boot payload injection.
+- [ ] Implement and validate one-ROM installer panel detection and selected boot payload injection. The selector must identify the actual panel from trustworthy runtime hardware/device-tree evidence; it must fail closed if ambiguous. Do not concatenate all ten same-match DTBs.
 - [ ] ArrowOS ROM compiles cleanly.
 - [ ] ROM ZIP, target_files, boot.img and partition images pass package audit.
 - [ ] Actual TWRP flash test reaches bootanimation.
