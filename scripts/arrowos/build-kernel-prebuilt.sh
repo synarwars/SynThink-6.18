@@ -12,12 +12,6 @@ case "$PANEL" in
     nvt|fts) ;;
     *) echo "ERROR: PANEL_VARIANT must be nvt or fts" >&2; exit 2 ;;
 esac
-if [[ "$PANEL" == "fts" ]]; then
-    test -d drivers/input/touchscreen/focaltech_touch_mi || {
-        echo "ERROR: FTS/FT8719 driver source is not ported into this 6.18 tree yet." >&2
-        exit 3
-    }
-fi
 
 for tool in "$LLVM_HOME/bin/clang" "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm" fdtget dtc depmod; do
     command -v "$tool" >/dev/null 2>&1 || [[ -x "$tool" ]] || { echo "Missing tool: $tool" >&2; exit 1; }
