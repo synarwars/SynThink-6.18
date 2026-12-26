@@ -197,3 +197,33 @@ No new CI run is currently associated with the two API commits above; the previo
 - [ ] Remove remaining compile errors and complete KGSL compile/link.
 - [ ] Re-run the full kernel + five-DTB build and verify the single ZIP artifact.
 - [ ] Verify panel timing/power/handoff and bootanimation-to-HOME; physical boot remains unverified.
+
+
+## Follow-up audit after API cleanup — 2026-12-26
+
+Latest checked main revision: `80f8851e136b1666dee99e8149f752c7db04bedb`.
+
+Additional downstream-only hooks found after the previous report and removed in three commits:
+- `461f440520b399d988991dca6556eedcf95b9428`: removed the remaining KGSL core boot marker call.
+- `710058eeb85e66c890f9b7cde7abb5bbb9bcb349`: removed the A6xx call to unavailable `of_fdt_get_ddrtype()`; retain the upstream per-core highest-bank-bit value rather than guessing DDR topology.
+- `80f8851e136b1666dee99e8149f752c7db04bedb`: removed the GMU's unavailable `set_dma_ops()` call and two downstream-only marker calls.
+
+The latest source re-scan confirms no remaining `set_dma_ops()`, `place_marker()`, `of_fdt_get_ddrtype()`, `nth_page()`, or `DEVFREQ_NAME_LEN` call in the scanned KGSL core/GMU/A6xx files. However, two critical Linux 6.18 DMA-BUF incompatibilities remain in `drivers/gpu/msm/kgsl.c`:
+- `dma_buf_get_flags()` is still called when importing a buffer and when checking secure-buffer permissions.
+- `dma_buf_attachment.dma_map_attrs` is still accessed to set `DMA_ATTR_SKIP_CPU_SYNC`.
+
+These are semantic interfaces, not just compile syntax. The port is not complete until cached/uncached state, secure CP_PIXEL checks, and DMA cache synchronization are implemented using APIs actually available in this 6.18 tree. Do not replace these with zero flags or skip secure checks.
+
+The latest commit `80f8851e...` has no GitHub Actions push workflow run associated with it at audit time. The prior #139/#555 failures predate these latest edits and do not validate them. No current successful KGSL compile, vmlinux link, five-DTB kernel package, or physical boot has been established.
+
+Further audit boundaries:
+- The imported KGSL subtree and ION core are present, but a complete audit of all 105 KGSL files, every ION heap backend, the final merged defconfig, firmware installation and Android vendor ABI has not passed.
+- The DRM MSM/DPU/DSI panel path remains separate from KGSL. The Tianma panel clock/power/DSI handoff risk described above is still open.
+- No boot-to-bootanimation/HOME result exists.
+
+- [x] Remove the additional obvious downstream-only hooks listed above.
+- [ ] Port DMA-BUF cached flags, secure-buffer authorization and CPU sync semantics.
+- [ ] Rebuild KGSL after these edits; the current commit has no associated CI run.
+- [ ] Audit all ION heaps and the final merged production config.
+- [ ] Complete full kernel/DTB/ZIP CI and inspect logs/artifact.
+- [ ] Validate bootanimation and HOME on hardware; not proven.
