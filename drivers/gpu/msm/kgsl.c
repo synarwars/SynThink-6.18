@@ -386,10 +386,10 @@ static void kgsl_destroy_anon(struct kgsl_memdesc *memdesc)
 				set_page_dirty_lock(nth_page(page, j));
 
 			/*
-			 * Put the page reference taken using get_user_pages
+			 * Release the page pin acquired using pin_user_pages
 			 * during memdesc_sg_virt.
 			 */
-			put_page(nth_page(page, j));
+			unpin_user_page(nth_page(page, j));
 		}
 	}
 
@@ -2517,7 +2517,7 @@ static int memdesc_sg_virt(struct kgsl_memdesc *memdesc, unsigned long useraddr)
 		goto out;
 	}
 
-	npages = get_user_pages(useraddr, sglen, write, pages);
+	npages = pin_user_pages(useraddr, sglen, write, pages);
 	mmap_read_unlock(current->mm);
 
 	ret = (npages < 0) ? (int)npages : 0;
@@ -2543,7 +2543,7 @@ static int memdesc_sg_virt(struct kgsl_memdesc *memdesc, unsigned long useraddr)
 out:
 	if (ret) {
 		for (i = 0; i < npages; i++)
-			put_page(pages[i]);
+			unpin_user_page(pages[i]);
 
 		kfree(memdesc->sgt);
 		memdesc->sgt = NULL;
