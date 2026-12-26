@@ -2,15 +2,6 @@ name: ArrowOS Beryllium SynThink 6.18 kernel prebuild
 
 on:
   workflow_dispatch:
-    inputs:
-      panel_variant:
-        description: "Touch/display panel build"
-        required: true
-        type: choice
-        options:
-          - nvt
-          - fts
-        default: nvt
   push:
     branches: [arrow-6.18]
     paths:
@@ -40,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: arrowos-beryllium-kernel-${{ github.ref }}-${{ inputs.panel_variant || 'nvt' }}
+  group: arrowos-beryllium-kernel-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -52,7 +43,7 @@ jobs:
       LLVM_ARCHIVE: "llvm-23.1.8-x86_64.tar.xz"
       LLVM_URL: "https://cdn.kernel.org/pub/tools/llvm/files/llvm-23.1.8-x86_64.tar.xz"
       LLVM_HOME: "/opt/llvm-23.1.8"
-      PANEL_VARIANT: ${{ inputs.panel_variant || 'nvt' }}
+      PANEL_VARIANT: nvt
       KBUILD_BUILD_USER: "SynThink-CI"
       KBUILD_BUILD_HOST: "arrowos-build"
 
