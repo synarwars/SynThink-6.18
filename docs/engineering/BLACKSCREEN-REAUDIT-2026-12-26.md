@@ -285,3 +285,6 @@ Compared the exact repository paths in `synarwars/SynThink-6.18` main against `s
 - Qualcomm KGSL/ION kernel and UAPI headers are present. `msm_ion.h`, `msm_kgsl.h`, and all four ION/KGSL UAPI headers are byte-identical to the 5.4 reference. `include/linux/ion.h` has the additional 6.18 `ion_get_flags()` API added in this audit.
 
 Conclusion: the KGSL and ION source-file inventory is fully ported from the selected SynThinkV1-5.4 reference at the path/file level. This does not mean the port is compile-complete or runtime-compatible: the changed 6.18 files still require a clean compile/link, firmware validation, KGSL probe and GPU HAL runtime test.
+
+
+BakaSU cache-flush symbol clarification: the `__flush_dcache_area not found` compatibility-scan line is not itself a blocker on Linux 6.18. At the pinned BakaSU commit, `kernel/hook/arm64/patch_memory.c` selects `dcache_clean_inval_poc(start, end)` for kernels >= 5.14; Linux 6.18 declares that routine in `arch/arm64/include/asm/cacheflush.h`. The legacy `__flush_dcache_area` branch is not selected. Keep the source-level/manual-hook build check, but do not treat that one absent legacy symbol as a missing 6.18 dependency.
