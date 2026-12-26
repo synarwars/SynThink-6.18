@@ -75,7 +75,8 @@ Both touchscreen stacks and both display panel drivers are enabled in one univer
 - [ ] Latest CI source audit completes successfully on the repaired scripts.
 - [ ] Universal kernel build compiles both drivers, all ten DTBs, and all configured modules.
 - [ ] Full Repo source sync completes.
-- [ ] Universal kernel prebuild succeeds, including modules and both five-DTB payload payloads.\n- [ ] Implement and validate one-ROM installer panel detection and selected boot payload injection.
+- [ ] Universal kernel prebuild succeeds, including modules and both five-DTB payloads.
+- [ ] Implement and validate one-ROM installer panel detection and selected boot payload injection.
 - [ ] ArrowOS ROM compiles cleanly.
 - [ ] ROM ZIP, target_files, boot.img and partition images pass package audit.
 - [ ] Actual TWRP flash test reaches bootanimation.
