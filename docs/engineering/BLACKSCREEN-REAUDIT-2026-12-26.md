@@ -266,3 +266,10 @@ Scope reviewed beyond KGSL: GPU ownership, ION/DMA-BUF, DRM MSM/DPU/DSI, Tianma 
 ### Release gate
 
 Do not label the kernel boot-fixed, do not claim bootanimation/HOME, and do not recommend flashing until the fresh full kernel + five-DTB build, KGSL archive/link checks, ZIP acceptance audit, boot-image/AVB checks and a real Beryllium boot-to-HOME test have passed. The panel-clock mismatch and BakaSU compatibility-symbol question remain open.
+
+
+## First-stage UFS PHY cross-check — 2026-12-26
+
+The user's previously supplied `/vendor/etc/fstab.qcom` evidence shows separate first-stage ext4 mounts for `system`, `cust` → `/system_ext`, and `vendor`; the `super` partition is absent on the current ROM. That fstab contains no AVB, dm-verity, fscrypt, inlinecrypt or dynamic-partition flags. Therefore the current SYSTEM_EXT ROM's first-stage storage requirement is the built-in UFS host + Qualcomm UFS glue + UFS PHY + ext4, not a guessed super/verity stack. The existing extra dm-verity/fscrypt options are not harmful but are not proven requirements for this ROM.
+
+A second source cross-check found that `drivers/phy/qualcomm/Kconfig` defines `PHY_QCOM_QMP_UFS` separately from `PHY_QCOM_QMP_USB`; it defaults to the parent QMP option but was not explicitly required by the boot-config checker. Corrective change: explicitly set `CONFIG_PHY_QCOM_QMP_UFS=y`, require it in `check_beryllium_boot_config.py`, and gate the recovery ZIP build on it. This ensures the SDM845 UFS PHY driver is not left implicit. The current fstab and source config still do not establish a physical UFS boot.
