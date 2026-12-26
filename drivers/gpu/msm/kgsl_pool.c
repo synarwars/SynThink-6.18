@@ -84,7 +84,7 @@ _kgsl_pool_zero_page(struct page *p, unsigned int pool_order,
 	int i;
 
 	for (i = 0; i < (1 << pool_order); i++) {
-		struct page *page = nth_page(p, i);
+		struct page *page = pfn_to_page(page_to_pfn(p) + i);
 
 		clear_highpage(page);
 	}
@@ -278,7 +278,7 @@ void kgsl_pool_free_sgt(struct sg_table *sgt)
 
 		while (j < (sg->length/PAGE_SIZE)) {
 			count = 1 << compound_order(p);
-			next = nth_page(p, count);
+			next = pfn_to_page(page_to_pfn(p) + count);
 			kgsl_pool_free_page(p);
 
 			p = next;
@@ -448,7 +448,7 @@ done:
 	_kgsl_pool_zero_page(page, order, dev);
 
 	for (j = 0; j < (*page_size >> PAGE_SHIFT); j++) {
-		p = nth_page(page, j);
+		p = pfn_to_page(page_to_pfn(page) + j);
 		pages[pcount] = p;
 		pcount++;
 	}
