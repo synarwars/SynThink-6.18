@@ -273,3 +273,15 @@ Do not label the kernel boot-fixed, do not claim bootanimation/HOME, and do not 
 The user's previously supplied `/vendor/etc/fstab.qcom` evidence shows separate first-stage ext4 mounts for `system`, `cust` → `/system_ext`, and `vendor`; the `super` partition is absent on the current ROM. That fstab contains no AVB, dm-verity, fscrypt, inlinecrypt or dynamic-partition flags. Therefore the current SYSTEM_EXT ROM's first-stage storage requirement is the built-in UFS host + Qualcomm UFS glue + UFS PHY + ext4, not a guessed super/verity stack. The existing extra dm-verity/fscrypt options are not harmful but are not proven requirements for this ROM.
 
 A second source cross-check found that `drivers/phy/qualcomm/Kconfig` defines `PHY_QCOM_QMP_UFS` separately from `PHY_QCOM_QMP_USB`; it defaults to the parent QMP option but was not explicitly required by the boot-config checker. Corrective change: explicitly set `CONFIG_PHY_QCOM_QMP_UFS=y`, require it in `check_beryllium_boot_config.py`, and gate the recovery ZIP build on it. This ensures the SDM845 UFS PHY driver is not left implicit. The current fstab and source config still do not establish a physical UFS boot.
+
+
+## Source inventory parity against the boot-proven SynThinkV1-5.4 — 2026-12-26
+
+Compared the exact repository paths in `synarwars/SynThink-6.18` main against `synarwars/SynThinkV1-5.4` main:
+
+- `drivers/gpu/msm/`: 105/105 file names present in 6.18; no missing or extra file names. 93 blobs are byte-identical; 12 files have 6.18 changes (Kconfig, Adreno core/3xx/5xx/6xx/GMU, KGSL core/device/GMU/IOMMU/pwrscale/snapshot).
+- `drivers/staging/android/ion/`: 8/8 root files present; 5 byte-identical and 3 changed.
+- `drivers/staging/android/ion/heaps/`: 18/18 file names present; 17 byte-identical and the Qualcomm `msm_ion_dma_buf.c` has a 6.18 change.
+- Qualcomm KGSL/ION kernel and UAPI headers are present. `msm_ion.h`, `msm_kgsl.h`, and all four ION/KGSL UAPI headers are byte-identical to the 5.4 reference. `include/linux/ion.h` has the additional 6.18 `ion_get_flags()` API added in this audit.
+
+Conclusion: the KGSL and ION source-file inventory is fully ported from the selected SynThinkV1-5.4 reference at the path/file level. This does not mean the port is compile-complete or runtime-compatible: the changed 6.18 files still require a clean compile/link, firmware validation, KGSL probe and GPU HAL runtime test.
