@@ -248,82 +248,43 @@ static int ion_dma_buf_end_cpu_access_partial(struct dma_buf *dmabuf,
 						    len);
 }
 
-static void *ion_dma_buf_map(struct dma_buf *dmabuf, unsigned long offset)
-{
-	struct ion_buffer *buffer = dmabuf->priv;
-	struct ion_heap *heap = buffer->heap;
-
-	if (heap->buf_ops.map)
-		return heap->buf_ops.map(dmabuf, offset);
-
-	return ion_buffer_kmap_get(buffer) + offset * PAGE_SIZE;
-}
-
-static int ion_dma_buf_mmap(struct dma_buf *dmabuf, struct vm_area_struct *vma)
-{
-	struct ion_buffer *buffer = dmabuf->priv;
-	struct ion_heap *heap = buffer->heap;
-	int ret;
-
-	/* now map it to userspace */
-	if (heap->buf_ops.mmap) {
-		ret = heap->buf_ops.mmap(dmabuf, vma);
-	} else {
-		mutex_lock(&buffer->lock);
-		if (!(buffer->flags & ION_FLAG_CACHED))
-			vma->vm_page_prot =
-				pgprot_writecombine(vma->vm_page_prot);
-
-		ret = ion_heap_map_user(heap, buffer, vma);
-		mutex_unlock(&buffer->lock);
-	}
-
-	if (ret)
-		pr_err("%s: failure mapping buffer to userspace\n", __func__);
-
-	return ret;
-}
-
-static void ion_dma_buf_unmap(struct dma_buf *dmabuf, unsigned long offset,
-			      void *addr)
-{
-	struct ion_buffer *buffer = dmabuf->priv;
-	struct ion_heap *heap = buffer->heap;
-
-	if (!heap->buf_ops.unmap)
-		return;
-	heap->buf_ops.unmap(dmabuf, offset, addr);
-}
-
-static void *ion_dma_buf_vmap(struct dma_buf *dmabuf)
+static int ion_dma_buf_vmap(struct dma_buf *dmabuf, struct iosys_map *map)
 {
 	struct ion_buffer *buffer = dmabuf->priv;
 	struct ion_heap *heap = buffer->heap;
 	void *vaddr;
 
 	if (heap->buf_ops.vmap)
-		return heap->buf_ops.vmap(dmabuf);
+		vaddr = heap->buf_ops.vmap(dmabuf);
+	else {
+		mutex_lock(&buffer->lock);
+		vaddr = ion_buffer_kmap_get(buffer);
+		mutex_unlock(&buffer->lock);
+	}
 
-	mutex_lock(&buffer->lock);
-	vaddr = ion_buffer_kmap_get(buffer);
-	mutex_unlock(&buffer->lock);
+	if (IS_ERR(vaddr))
+		return PTR_ERR(vaddr);
+	if (!vaddr)
+		return -ENOMEM;
 
-	return vaddr;
+	iosys_map_set_vaddr(map, vaddr);
+	return 0;
 }
 
-static void ion_dma_buf_vunmap(struct dma_buf *dmabuf, void *vaddr)
+static void ion_dma_buf_vunmap(struct dma_buf *dmabuf, struct iosys_map *map)
 {
 	struct ion_buffer *buffer = dmabuf->priv;
 	struct ion_heap *heap = buffer->heap;
 
-	if (heap->buf_ops.vunmap) {
-		heap->buf_ops.vunmap(dmabuf, vaddr);
-		return;
+	if (heap->buf_ops.vunmap)
+		heap->buf_ops.vunmap(dmabuf, map->vaddr);
+	else {
+		mutex_lock(&buffer->lock);
+		ion_buffer_kmap_put(buffer);
+		mutex_unlock(&buffer->lock);
 	}
 
-	mutex_lock(&buffer->lock);
-	ion_buffer_kmap_put(buffer);
-	mutex_unlock(&buffer->lock);
+	iosys_map_clear(map);
 }
 
 static int ion_dma_buf_get_flags(struct dma_buf *dmabuf, unsigned long *flags)
@@ -348,8 +309,6 @@ static const struct dma_buf_ops dma_buf_ops = {
 	.end_cpu_access = ion_dma_buf_end_cpu_access,
 	.end_cpu_access_partial = ion_dma_buf_end_cpu_access_partial,
 	.mmap = ion_dma_buf_mmap,
-	.map = ion_dma_buf_map,
-	.unmap = ion_dma_buf_unmap,
 	.vmap = ion_dma_buf_vmap,
 	.vunmap = ion_dma_buf_vunmap,
 	.get_flags = ion_dma_buf_get_flags,
