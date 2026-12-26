@@ -172,3 +172,28 @@ This is still not physical boot proof. The current KGSL ownership design is: dow
 ## Android display handoff compatibility — 2026-12-26
 
 The Beryllium production and KGSL experiment fragments now explicitly enable `CONFIG_DRM_FBDEV_EMULATION=y` alongside the built-in `CONFIG_FB=y`, DPU, DSI, 10nm PHY, Tianma NT36672A panel and PMI8998 WLED. The hidden `DRM_MSM_KMS_FBDEV` Kconfig option is derived from DRM fbdev emulation when MSM KMS is selected. Boot-config and display-handoff validators now fail closed if the fbdev compatibility path is absent. This preserves a legacy framebuffer node for Android display stacks while retaining DRM/KMS for the upstream DPU/DSI path.
+
+
+## Linux 6.18 KGSL compile re-audit — 2026-12-26 14:25 WIB
+
+The first real 6.18 KGSL compile attempt exposed a hard failure that the earlier source-only checks missed:
+- KGSL compile/link run #139, Actions run `51911516177`, failed while compiling `drivers/gpu/msm/kgsl.o`.
+- The main five-DTB kernel build #555, Actions run `51911516189`, failed at the same KGSL compile point. Its source/config gate passed; kernel/DTB packaging did not run.
+- The compiler reported the following Linux 6.18 API incompatibilities: missing `DEVFREQ_NAME_LEN`; missing `nth_page`; missing `dma_buf_get_flags()`; removed `dma_buf_attachment.dma_map_attrs`; removed `mm_struct.get_unmapped_area`; missing `set_dma_ops()`; missing Qualcomm `of_fdt_get_ddrtype()`; missing `place_marker()`; and the changed one-argument `class_create()` API.
+
+The first compatibility patch is now committed on `main`:
+- `eaaf551e7dd5f1329176b1c2109ee089ab1ad98b`: replace the removed devfreq name-length macro with a fixed 32-byte governor-name buffer.
+- `cd8bc5c43184cfbc1ae0c178e5546aa61438e3f7`: use PFN-based page traversal; use the upstream global `get_unmapped_area()`; retain architecture-provided DMA ops rather than calling the removed setter; fall back to the base DDR property because the Qualcomm FDT DDR helper is absent upstream; remove the downstream-only marker; and use the 6.18 `class_create("kgsl")` signature.
+
+Important: the two DMA-BUF incompatibilities remain unresolved and must not be papered over with unsafe no-op stubs:
+- `dma_buf_get_flags()` controls cached/uncached handling and secure-buffer access checks. A replacement must preserve cache semantics and fail closed for secure buffers; blindly returning zero or skipping access validation can corrupt rendering or weaken secure memory.
+- `dma_buf_attachment.dma_map_attrs` is no longer public. The replacement must preserve the intended I/O-coherency/cache synchronization semantics using the 6.18 DMA-BUF attachment API.
+
+No new CI run is currently associated with the two API commits above; the previous failed run is evidence for the pre-patch revision only. The next validation must compile the updated `main` revision, resolve remaining DMA-BUF API failures and any subsequent errors, then link `vmlinux` and verify the built-in KGSL archive. The 5.4 source parity is established, but Linux 6.18 runtime compatibility is not.
+
+- [x] Identify actual KGSL compile blockers from CI compiler output.
+- [x] Apply the non-semantic Linux 6.18 API updates listed above.
+- [ ] Port DMA-BUF flags/cache/secure-buffer semantics correctly.
+- [ ] Remove remaining compile errors and complete KGSL compile/link.
+- [ ] Re-run the full kernel + five-DTB build and verify the single ZIP artifact.
+- [ ] Verify panel timing/power/handoff and bootanimation-to-HOME; physical boot remains unverified.
