@@ -331,3 +331,24 @@ The newest CI evidence exposed two concrete source failures, not vague warning n
 Commits are intentionally small and isolated. The next CI run must prove both fixes; do not mark either fixed until the source gate, NVT package, FTS package, and KGSL compile/link jobs complete successfully. Later KGSL compiler/linker errors may still surface after this first blocker is removed.
 
 The latest boot/AVB static audit passed, but its scope is only image-format/source validation. No candidate Arrow boot image or captured runtime evidence is present in the repository. Physical POCO splash → completed bootanimation → HOME, display/backlight, touchscreen, KGSL firmware/GMU/ZAP and Android GPU HAL remain unverified. No flash approval is granted by these source fixes.
+
+
+## Follow-up CI audit — 2026-12-27
+
+Latest confirmed failures from the completed attempt at `32356cae`:
+
+- KGSL `kgsl_sharedmem.c`: missing declarations for `vmap`, `vunmap`, `VM_IOREMAP`, `of_property_read_u32_array`; removed `strlcpy`.
+- FTS imported Action #203 source: removed downstream `of_get_named_gpio_flags`; Linux 6.18 framebuffer headers no longer export the legacy `FB_EVENT_BLANK` token.
+
+Changes committed:
+- `3742b1ba`: explicit Linux OF/vmalloc includes and `strscpy` migration in KGSL shared memory.
+- `f7750b45`: compatibility definition for the established FB blank event number.
+- `2332ecc3`, `5255f184`, `9dc62ff4`, `46d51eab`: FTS OF-GPIO compatibility helper, generator corrections and placement fixes.
+- `897619ad`: regression check requiring the Linux 6.18 OF-GPIO port and rejecting the removed helper call.
+
+Validation boundary:
+- Preboot source gate passed on `3742b1ba`; this does not prove kernel compilation or boot.
+- FTS import, source tests and config stage passed on `3742b1ba`; its kernel+DTB compile was still running when inspected. That revision predates the final OF-GPIO generator corrections.
+- KGSL compile/link job on `3742b1ba` passed source/configuration setup and was still in its build/configure stage when inspected.
+- Latest commit `897619ad` has new preboot, NVT and FTS workflow runs queued. Do not treat cancelled intermediate runs as passes.
+- No completed candidate ZIP, no physical device boot, and no bootanimation-to-HOME runtime evidence are confirmed yet. Display/DRM-to-panel handoff, FTS notifier semantics on a DRM-only Android display, KGSL firmware/GMU/ZAP, and actual bootloader DTB selection remain open acceptance items.
