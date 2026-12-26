@@ -73,13 +73,19 @@ class BerylliumConfigSafetyTests(unittest.TestCase):
     def test_restore_helper_source_must_not_exist(self):
         self.assertFalse(SCRIPT.with_name("restore_previous_boot.sh").exists())
 
-    def test_rejects_experiment_without_kgsl_upstream(self):
-        experiment = EXPERIMENT.read_text().replace("CONFIG_QCOM_KGSL_UPSTREAM=y\n", "")
+    def test_rejects_experiment_without_downstream_kgsl(self):
+        experiment = EXPERIMENT.read_text().replace("CONFIG_QCOM_KGSL=y\n", "")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "experiment.config"
             path.write_text(experiment)
-            with self.assertRaisesRegex(ValueError, "CONFIG_QCOM_KGSL_UPSTREAM=y"):
+            with self.assertRaisesRegex(ValueError, "KGSL reference config must explicitly enable CONFIG_QCOM_KGSL=y"):
                 verify(PRODUCTION, path)
+
+    def test_a630_legacy_sqe_is_explicitly_enabled_for_both_build_profiles(self):
+        production = PRODUCTION.read_text()
+        experiment = EXPERIMENT.read_text()
+        self.assertIn("CONFIG_QCOM_KGSL_A630_LEGACY_SQE=y\n", production)
+        self.assertIn("CONFIG_QCOM_KGSL_A630_LEGACY_SQE=y\n", experiment)
 
     def test_rejects_missing_manual_hook_in_production(self):
         production = PRODUCTION.read_text().replace("CONFIG_KSU_MANUAL_HOOK=y\n", "")
