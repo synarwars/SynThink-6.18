@@ -7,6 +7,7 @@
 
 #include <linux/device.h>
 #include <linux/mm.h>
+#include <linux/iosys-map.h>
 #include <linux/scatterlist.h>
 #include <linux/slab.h>
 #include <linux/vmalloc.h>
