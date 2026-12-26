@@ -140,3 +140,10 @@ This is the complete source import and initial integration, not yet a validated 
 - [ ] Validate A630 GMU/SQE/ZAP firmware, clocks, regulators, OPPs, LLCC, interconnect, SMMU and DT bindings.
 - [ ] Verify merged config and build all five DTBs plus the single flashable ZIP.
 - [ ] Physical bootanimation and homescreen remain unverified; no boot success is claimed.
+
+
+## Legacy ION dependency import for downstream KGSL — 2026-12-26
+
+The SynThinkV1-5.4 KGSL source directly includes the legacy Linux ION interfaces and the vendor userspace UAPI. To avoid presenting a KGSL-only copy as a complete dependency port, the matching 5.4 `drivers/staging/android/ion/` core and MSM heap sources were also imported (26 files), together with `include/linux/ion.h`, `include/linux/msm_ion.h`, `include/uapi/linux/ion.h`, `include/uapi/linux/msm_ion.h`, and `include/uapi/linux/msm_ion_ids.h`. The staging Kconfig and Makefile now expose the legacy ION core and the production/experiment fragments select `STAGING`, `ION`, `ION_SYSTEM_HEAP`, and `ION_MSM_HEAPS`.
+
+This intentionally restores the vendor ION ABI expected by the known-booting Android 13 userspace and KGSL source; it is not equivalent to merely enabling upstream DMA-BUF heaps. Linux 6.18 compatibility of this 5.4 ION implementation is not yet established. The ION and KGSL sources must be compile-tested together and audited for memory lifetime, DMA-BUF attachment, cache maintenance, secure heap, and SMMU behavior before release.
