@@ -31,6 +31,7 @@ def verify(production: Path, experiment: Path) -> dict:
         "CONFIG_EXT4_FS": "y",
         "CONFIG_FS_ENCRYPTION": "y",
         "CONFIG_DRM": "y",
+        "CONFIG_DRM_FBDEV_EMULATION": "y",
         "CONFIG_DRM_MSM": "y",
         "CONFIG_NVMEM_QCOM_QFPROM": "y",
         "CONFIG_PM_DEVFREQ": "y",
