@@ -53,7 +53,7 @@ def validate_dtb(path: Path, panel: str, board_id: int, msm_rev: int) -> None:
     if len(gpu_chipid) != 1 or int(gpu_chipid[0], 16) != 0x06030001:
         raise SystemExit(f"{path}: missing/wrong Adreno 630 KGSL chip ID: {gpu_chipid}")
     dts = subprocess.check_output(["dtc", "-I", "dtb", "-O", "dts", str(path)], text=True)
-    required = ("tianma,fhd-video", "novatek,NVT-ts") if panel == "nvt" else ("ebbg,ft8719", "focaltech,ft8719")
+    required = ("tianma,fhd-video", "novatek,NVT-ts") if panel == "nvt" else ("ebbg,ft8719", "focaltech,focal")
     for token in required:
         if token not in dts:
             raise SystemExit(f"{path}: missing required {panel} binding {token}")

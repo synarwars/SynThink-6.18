@@ -1403,7 +1403,7 @@ void kgsl_pwrctrl_irq(struct kgsl_device *device, int state)
 
 static void kgsl_minbw_timer(struct timer_list *t)
 {
-	struct kgsl_pwrctrl *pwr = from_timer(pwr, t, minbw_timer);
+	struct kgsl_pwrctrl *pwr = timer_container_of(pwr, t, minbw_timer);
 	struct kgsl_device *device = container_of(pwr,
 					struct kgsl_device, pwrctrl);
 
@@ -1699,7 +1699,7 @@ done:
 
 void kgsl_timer(struct timer_list *t)
 {
-	struct kgsl_device *device = from_timer(device, t, idle_timer);
+	struct kgsl_device *device = timer_container_of(device, t, idle_timer);
 
 	if (device->requested_state != KGSL_STATE_SUSPEND) {
 		kgsl_pwrctrl_request_state(device, KGSL_STATE_SLUMBER);
@@ -1816,13 +1816,13 @@ static int _init(struct kgsl_device *device)
 	case KGSL_STATE_MINBW:
 		/* fall through */
 	case KGSL_STATE_NAP:
-		del_timer_sync(&device->pwrctrl.minbw_timer);
+		timer_delete_sync(&device->pwrctrl.minbw_timer);
 		/* Force power on to do the stop */
 		status = kgsl_pwrctrl_enable(device);
 		/* fall through */
 	case KGSL_STATE_ACTIVE:
 		kgsl_pwrctrl_irq(device, KGSL_PWRFLAGS_OFF);
-		del_timer_sync(&device->idle_timer);
+		timer_delete_sync(&device->idle_timer);
 		kgsl_pwrscale_midframe_timer_cancel(device);
 		device->ftbl->stop(device);
 		/* fall through */
@@ -1896,7 +1896,7 @@ static int _wake(struct kgsl_device *device)
 		/* All settings for power level transitions are complete*/
 		pwr->previous_pwrlevel = pwr->active_pwrlevel;
 		kgsl_start_idle_timer(device);
-		del_timer_sync(&device->pwrctrl.minbw_timer);
+		timer_delete_sync(&device->pwrctrl.minbw_timer);
 		break;
 	case KGSL_STATE_AWARE:
 		kgsl_pwrctrl_clk_set_options(device, true);
@@ -1904,7 +1904,7 @@ static int _wake(struct kgsl_device *device)
 		kgsl_pwrctrl_set_state(device, KGSL_STATE_ACTIVE);
 		kgsl_pwrctrl_irq(device, KGSL_PWRFLAGS_ON);
 		kgsl_start_idle_timer(device);
-		del_timer_sync(&device->pwrctrl.minbw_timer);
+		timer_delete_sync(&device->pwrctrl.minbw_timer);
 		break;
 	default:
 		dev_warn(device->dev, "unhandled state %s\n",
@@ -1943,7 +1943,7 @@ _aware(struct kgsl_device *device)
 		/* Fall through */
 	case KGSL_STATE_ACTIVE:
 		kgsl_pwrctrl_irq(device, KGSL_PWRFLAGS_OFF);
-		del_timer_sync(&device->idle_timer);
+		timer_delete_sync(&device->idle_timer);
 		kgsl_pwrscale_midframe_timer_cancel(device);
 		break;
 	case KGSL_STATE_SLUMBER:
@@ -2034,8 +2034,8 @@ _slumber(struct kgsl_device *device)
 	case KGSL_STATE_NAP:
 		/* fall through */
 	case KGSL_STATE_MINBW:
-		del_timer_sync(&device->pwrctrl.minbw_timer);
-		del_timer_sync(&device->idle_timer);
+		timer_delete_sync(&device->pwrctrl.minbw_timer);
+		timer_delete_sync(&device->idle_timer);
 		kgsl_pwrscale_midframe_timer_cancel(device);
 		kgsl_pwrctrl_irq(device, KGSL_PWRFLAGS_OFF);
 		/* make sure power is on to stop the device*/

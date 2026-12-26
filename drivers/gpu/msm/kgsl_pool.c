@@ -5,8 +5,10 @@
 
 #include <asm/cacheflush.h>
 #include <linux/highmem.h>
+#include <linux/mm.h>
 #include <linux/of.h>
 #include <linux/scatterlist.h>
+#include <linux/shrinker.h>
 
 #include "kgsl_device.h"
 #include "kgsl_pool.h"
@@ -32,6 +34,7 @@ struct kgsl_page_pool {
 static struct kgsl_page_pool kgsl_pools[6];
 static int kgsl_num_pools;
 static int kgsl_pool_max_pages;
+static struct shrinker *kgsl_pool_shrinker;
 
 static void kgsl_pool_free_page(struct page *page);
 
@@ -81,7 +84,7 @@ _kgsl_pool_zero_page(struct page *p, unsigned int pool_order,
 	int i;
 
 	for (i = 0; i < (1 << pool_order); i++) {
-		struct page *page = nth_page(p, i);
+		struct page *page = pfn_to_page(page_to_pfn(p) + i);
 
 		clear_highpage(page);
 	}
@@ -275,7 +278,7 @@ void kgsl_pool_free_sgt(struct sg_table *sgt)
 
 		while (j < (sg->length/PAGE_SIZE)) {
 			count = 1 << compound_order(p);
-			next = nth_page(p, count);
+			next = pfn_to_page(page_to_pfn(p) + count);
 			kgsl_pool_free_page(p);
 
 			p = next;
@@ -445,7 +448,7 @@ done:
 	_kgsl_pool_zero_page(page, order, dev);
 
 	for (j = 0; j < (*page_size >> PAGE_SHIFT); j++) {
-		p = nth_page(page, j);
+		p = pfn_to_page(page_to_pfn(page) + j);
 		pages[pcount] = p;
 		pcount++;
 	}
@@ -564,12 +567,6 @@ kgsl_pool_shrink_count_objects(struct shrinker *shrinker,
 }
 
 /* Shrinker callback data*/
-static struct shrinker kgsl_pool_shrinker = {
-	.count_objects = kgsl_pool_shrink_count_objects,
-	.scan_objects = kgsl_pool_shrink_scan_objects,
-	.seeks = DEFAULT_SEEKS,
-	.batch = 0,
-};
 
 static void kgsl_pool_reserve_pages(struct kgsl_page_pool *pool,
 		struct device_node *node)
@@ -643,8 +640,19 @@ void kgsl_probe_page_pools(void)
 	kgsl_num_pools = index;
 	of_node_put(node);
 
-	/* Initialize shrinker */
-	register_shrinker(&kgsl_pool_shrinker);
+	/* Linux 6.18 allocates and registers shrinkers in two steps. */
+	if (kgsl_num_pools) {
+		kgsl_pool_shrinker = shrinker_alloc(0, "kgsl_pool");
+		if (!kgsl_pool_shrinker) {
+			pr_warn("kgsl: unable to allocate page-pool shrinker; pools remain non-reclaimable\n");
+			return;
+		}
+		kgsl_pool_shrinker->count_objects = kgsl_pool_shrink_count_objects;
+		kgsl_pool_shrinker->scan_objects = kgsl_pool_shrink_scan_objects;
+		kgsl_pool_shrinker->seeks = DEFAULT_SEEKS;
+		kgsl_pool_shrinker->batch = 0;
+		shrinker_register(kgsl_pool_shrinker);
+	}
 }
 
 void kgsl_exit_page_pools(void)
@@ -652,7 +660,10 @@ void kgsl_exit_page_pools(void)
 	/* Release all pages in pools, if any.*/
 	kgsl_pool_reduce(INT_MAX, true);
 
-	/* Unregister shrinker */
-	unregister_shrinker(&kgsl_pool_shrinker);
+	/* Unregister and free the Linux 6.18 shrinker, if it was allocated. */
+	if (kgsl_pool_shrinker) {
+		shrinker_free(kgsl_pool_shrinker);
+		kgsl_pool_shrinker = NULL;
+	}
 }
 

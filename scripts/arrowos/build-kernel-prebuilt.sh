@@ -19,6 +19,22 @@ export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-SynThink-CI}"
 export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-arrowos-build}"
 export LOCALVERSION="${LOCALVERSION:--SynThink}"
 
+# Import the exact Linux-6.18-portable FTS driver before Kconfig reads the
+# touchscreen menu. The checked-in copy is a reference snapshot, not the
+# build input; the SHA-pinned SynThink 5.4 source is always re-imported.
+command -v curl >/dev/null 2>&1 || { echo "Missing curl for pinned FTS source import" >&2; exit 1; }
+SOURCE="$KERNEL_DIR/out/SynThink-5.4-source.zip"
+mkdir -p "$(dirname "$SOURCE")"
+curl --fail --location --retry 5 --retry-all-errors \
+  "https://github.com/synarwars/SynThink-5.4/releases/download/source-5.4.302/SynThink-5.4-source.zip" \
+  -o "$SOURCE"
+echo "38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9  $SOURCE" | sha256sum -c -
+python3 scripts/synthink/import_fts_touchscreen_54.py --source-zip "$SOURCE" --kernel-root "$KERNEL_DIR"
+rm -f "$SOURCE"
+python3 scripts/synthink/check_beryllium_fts_port.py
+python3 scripts/arrowos/check_beryllium_ft8719_port.py
+python3 scripts/synthink/test_kgsl_pool_618.py
+
 rm -rf "$OUT"
 mkdir -p "$OUT"
 python3 scripts/synthink/prepare_kgsl_in_tree.py

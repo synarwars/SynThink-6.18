@@ -651,7 +651,7 @@ no_gx_power:
 
 	device->state = KGSL_STATE_NONE;
 
-	del_timer_sync(&device->idle_timer);
+	timer_delete_sync(&device->idle_timer);
 
 	kgsl_pwrscale_sleep(device);
 

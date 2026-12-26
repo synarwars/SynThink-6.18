@@ -49,6 +49,14 @@ def main():
         raise SystemExit("drivers/staging/Kconfig does not source legacy ION Kconfig")
     if "obj-$(CONFIG_ION)" not in staging_makefile:
         raise SystemExit("drivers/staging/Makefile does not build legacy ION")
+    ringbuffer_h = (KGSL / "adreno_ringbuffer.h").read_text()
+    ringbuffer_c = (KGSL / "adreno_ringbuffer.c").read_text()
+    if "struct timespec64 utime;" not in ringbuffer_h:
+        raise SystemExit("KGSL submit timestamp must use struct timespec64 on Linux 6.18")
+    if "ktime_get_real_ts64(&time->utime);" not in ringbuffer_c:
+        raise SystemExit("KGSL submit timestamp must use ktime_get_real_ts64()")
+    if "struct timespec utime;" in ringbuffer_h or "getnstimeofday(" in ringbuffer_c:
+        raise SystemExit("Legacy KGSL wall-clock time API remains; Linux 6.18 requires timespec64")
     if (ROOT / "drivers/gpu/kgsl").exists():
         raise SystemExit("Obsolete upstream KGSL gitlink/path must not coexist with downstream drivers/gpu/msm")
     print("PASS: 105 downstream KGSL files, legacy ION core/heaps, public UAPI, Kconfig and Kbuild wiring are present.")
