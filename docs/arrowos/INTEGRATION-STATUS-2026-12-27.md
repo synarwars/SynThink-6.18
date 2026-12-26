@@ -58,7 +58,7 @@ Both NVT/Tianma and FTS/EBBG remain first-class build variants in the CI matrix 
 - `scripts/arrowos/prepare-beryllium.sh`: creates Arrow product and replaces legacy 4.9 kernel handoff with the SynThink prebuilt.
 - `scripts/arrowos/build-kernel-prebuilt.sh`: builds the SynThink five-DTB image and modules.
 - `scripts/arrowos/build-rom.sh`: builds ArrowOS and verifies boot kernel identity and partition image sizes.
-- `.github/workflows/arrowos-source-audit.yml`: CI source-lock and script-syntax audit.\n- `.github/workflows/arrowos-kernel-prebuild.yml`: CI kernel + module + five-DTB prebuild for NVT or FTS.
+- `.github/workflows/arrowos-source-audit.yml`: CI source-lock and script-syntax audit.\n- `.github/workflows/arrowos-kernel-prebuild.yml`: CI matrix keeps NVT and FTS as separate kernel prebuild targets.\n- `drivers/input/touchscreen/focaltech_touch_mi/`: imported Beryllium FT8719 driver and firmware baseline from SynThinkV1-5.4.\n- `scripts/arrowos/check_beryllium_ft8719_port.py`: FTS source/wiring gate.
 
 ## Status — do not flash until all gates pass
 
