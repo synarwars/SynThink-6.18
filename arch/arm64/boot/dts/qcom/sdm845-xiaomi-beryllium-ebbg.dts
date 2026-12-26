@@ -18,7 +18,7 @@
 	status = "okay";
 
 	touchscreen@38 {
-		compatible = "focaltech,ft8719";
+		compatible = "focaltech,focal";
 		reg = <0x38>;
 
 		interrupts-extended = <&tlmm 31 IRQ_TYPE_EDGE_RISING>;
