@@ -7,6 +7,8 @@
 #include <linux/interconnect.h>
 #include <linux/of.h>
 #include <linux/devfreq.h>
+#include <linux/pm_qos.h>
+#include <linux/mutex.h>
 
 #include "../../devfreq/governor.h"
 #include "kgsl_bus.h"
@@ -33,46 +35,54 @@ static u32 _ab_buslevel_update(struct kgsl_pwrctrl *pwr,
 	return (pwr->bus_percent_ab * pwr->bus_max) / 100;
 }
 
+static DEFINE_MUTEX(kgsl_ddr_qos_lock);
+static unsigned long kgsl_ddr_qos_level = ULONG_MAX;
+
 static void set_ddr_qos(struct kgsl_device *device, int buslevel)
 {
 	struct kgsl_pwrctrl *pwr = &device->pwrctrl;
 	struct devfreq *dev = pwr->ddr_qos_devfreq;
-	static unsigned long cur_min_freq;
-	unsigned long new_min_freq = DEVFREQ_MIN_FREQ;
+	unsigned long target_freq = 0;
 	int ret;
 
-	if (!dev)
+	if (!dev || !dev->max_state || !dev->freq_table)
 		return;
 
 	/*
-	 * Instead of creating a new dummy governor, we are using powersave
-	 * governor for this devfreq device. Therefore, modify the minimum
-	 * frequency to point to the desired QOS level.
+	 * The powersave devfreq instance is constrained through PM QoS in
+	 * current kernels. The old event_mutex/min_freq/max_freq fields were
+	 * removed from struct devfreq. A maximum bus vote pins the request to
+	 * the highest available OPP; all other votes release the constraint.
 	 */
 	if (buslevel == pwr->pwrlevels[0].bus_max)
-		new_min_freq = DEVFREQ_MAX_FREQ;
+		target_freq = dev->freq_table[dev->max_state - 1];
 
-	if (new_min_freq == cur_min_freq)
+	mutex_lock(&kgsl_ddr_qos_lock);
+	if (target_freq == kgsl_ddr_qos_level) {
+		mutex_unlock(&kgsl_ddr_qos_lock);
 		return;
+	}
 
-	/*
-	 * We need the event lock to protect against concurrent governor
-	 * re-assignments.
-	 */
-	event_mutex_lock(dev);
-	mutex_lock(&dev->lock);
-	/*
-	 * Update both min/max to make sure correct vote is set regardless
-	 * of the governor, which can be changed from sysfs
-	 */
-	dev->min_freq = new_min_freq;
-	dev->max_freq = new_min_freq;
-	ret = update_devfreq(dev);
-	mutex_unlock(&dev->lock);
-	event_mutex_unlock(dev);
-
-	if (!ret)
-		cur_min_freq = new_min_freq;
+	if (target_freq) {
+		/* PM QoS frequency values are expressed in kHz. */
+		ret = dev_pm_qos_update_request(&dev->user_min_freq_req,
+						 target_freq / 1000);
+		if (ret < 0)
+			goto out;
+		ret = dev_pm_qos_update_request(&dev->user_max_freq_req,
+						 DIV_ROUND_UP(target_freq, 1000));
+	} else {
+		/* Remove both bounds and return control to the governor. */
+		ret = dev_pm_qos_update_request(&dev->user_max_freq_req,
+						 PM_QOS_MAX_FREQUENCY_DEFAULT_VALUE);
+		if (ret < 0)
+			goto out;
+		ret = dev_pm_qos_update_request(&dev->user_min_freq_req, 0);
+	}
+	if (ret >= 0)
+		kgsl_ddr_qos_level = target_freq;
+out:
+	mutex_unlock(&kgsl_ddr_qos_lock);
 }
 
 int kgsl_bus_update(struct kgsl_device *device,
@@ -183,19 +193,11 @@ int kgsl_bus_init(struct kgsl_device *device, struct platform_device *pdev)
 {
 	struct kgsl_pwrctrl *pwr = &device->pwrctrl;
 	int count;
-	int ddr = of_fdt_get_ddrtype();
 
-	if (ddr >= 0) {
-		char str[32];
-
-		snprintf(str, sizeof(str), "qcom,bus-table-ddr%d", ddr);
-
-		pwr->ddr_table = kgsl_bus_get_table(pdev, str, &count);
-		if (!IS_ERR(pwr->ddr_table))
-			goto done;
-	}
-
-	/* Look if a generic table is present */
+	/*
+	 * Do not infer the memory type from a downstream-only global helper.
+	 * Use the device-tree table explicitly supplied for this GPU.
+	 */
 	pwr->ddr_table = kgsl_bus_get_table(pdev, "qcom,bus-table-ddr", &count);
 	if (IS_ERR(pwr->ddr_table)) {
 		int ret = PTR_ERR(pwr->ddr_table);
