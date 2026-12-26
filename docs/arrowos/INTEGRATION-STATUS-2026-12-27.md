@@ -47,7 +47,7 @@ The Android build does not attempt to build Linux 6.18 with Arrow's legacy defau
 5. The product overlay sets `TARGET_PREBUILT_KERNEL` to that image and installs generated modules into the vendor image.
 6. `build-rom.sh` unpacks the resulting boot image and byte-compares its kernel payload against the generated SynThink `Image.gz-dtb`.
 
-Both NVT/Tianma and FTS/EBBG remain first-class build variants in the CI matrix (`panel_variant: [nvt, fts]`) and in the five-DTB image builder. NVT is the currently evidenced runtime panel (`NVTCapacitiveTouchScreen`). FTS remains a required integration target, but its current source is incomplete: the 6.18 tree has most FocalTech files but is missing `focaltech_upgrade_ft8719.c` and firmware/pramboot payloads, and top-level touchscreen Kconfig/Makefile do not yet select/link the FTS subdriver. The FTS build must remain marked incomplete until those are restored, wired into Kconfig/Makefile and `synthink_beryllium.config`, then compiled and DT/runtime-tested. Do not silently drop the FTS matrix leg.
+Both touchscreen stacks and both display panel drivers are enabled in one universal kernel configuration. The FocalTech Kconfig is sourced from the parent touchscreen menu, and its Makefile directory is selected by CONFIG_TOUCHSCREEN_FTS_MI. The CI builds the same kernel once, validates all ten DTBs, and emits two DTB-specific appended payloads from the same Image.gz: Image.gz-dtb-nvt and Image.gz-dtb-fts. These are not two ROMs or two kernel builds. Because NVT and FTS variants currently share identical Qualcomm board/MSM match tuples, concatenating all ten DTBs into one image would make bootloader selection ambiguous. One ROM installer must detect the installed panel and choose the corresponding five-DTB payload; this installer detection and package integration are still an explicit release blocker.
 
 ## Files added
 
@@ -71,7 +71,7 @@ Both NVT/Tianma and FTS/EBBG remain first-class build variants in the CI matrix 
 - [x] Kernel prebuild and ROM build scripts added.
 - [x] CI source audit passed: run `51993439891` (source pins, partition contract, Python/Bash syntax and manifest XML).\n- [ ] CI kernel prebuild run `51993460667` completes successfully.
 - [ ] Full Repo source sync completes.
-- [ ] Kernel prebuild succeeds, including modules and five NVT/Tianma DTBs.\n- [ ] Complete FT8719 driver port and compile-tested separate five-DTB FTS variant (keep FTS CI matrix leg enabled).
+- [ ] Kernel prebuild succeeds, including modules and five NVT/Tianma DTBs.\n- [ ] Compile-test the universal NVT+FTS kernel and both five-DTB payloads.\n- [ ] Implement and validate one-ROM installer panel detection and selected boot payload injection.
 - [ ] ArrowOS ROM compiles cleanly.
 - [ ] ROM ZIP, target_files, boot.img and partition images pass package audit.
 - [ ] Actual TWRP flash test reaches bootanimation.
