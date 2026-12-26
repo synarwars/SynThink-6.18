@@ -2822,7 +2822,11 @@ static long _gpuobj_map_dma_buf(struct kgsl_device *device,
 	 * cached or not in the memdesc. Assume uncached if dma_buf_get_flags
 	 * fails.
 	 */
-	dma_buf_get_flags(dmabuf, &flags);
+	ret = ion_get_flags(dmabuf, &flags);
+	if (ret) {
+		dev_dbg(device->dev, "DMA-BUF is not an ION allocation: %d\n", ret);
+		flags = 0;
+	}
 	if (flags & ION_FLAG_CACHED) {
 		entry->memdesc.flags |=
 			KGSL_CACHEMODE_WRITEBACK << KGSL_CACHEMODE_SHIFT;
@@ -3001,6 +3005,24 @@ static int kgsl_setup_dma_buf(struct kgsl_device *device,
 	struct dma_buf_attachment *attach = NULL;
 	struct kgsl_dma_buf_meta *meta;
 
+	/*
+	 * Secure imports must be proven to carry the ION CP_PIXEL authorization
+	 * before the buffer is attached or mapped. Unknown exporters fail closed.
+	 */
+	if (entry->memdesc.priv & KGSL_MEMDESC_SECURE) {
+		unsigned long dma_buf_flags = 0;
+
+		ret = ion_get_flags(dmabuf, &dma_buf_flags);
+		if (ret) {
+			dev_err(device->dev,
+				"Unable to validate secure DMA-BUF flags: %d\n", ret);
+			return ret;
+		}
+
+		if (!(dma_buf_flags & ION_FLAG_CP_PIXEL))
+			return -EPERM;
+	}
+
 	meta = kzalloc(sizeof(*meta), GFP_KERNEL);
 	if (!meta)
 		return -ENOMEM;
@@ -3043,29 +3065,6 @@ static int kgsl_setup_dma_buf(struct kgsl_device *device,
 	entry->priv_data = meta;
 	entry->memdesc.sgt = sg_table;
 
-	if (entry->memdesc.priv & KGSL_MEMDESC_SECURE) {
-		unsigned long dma_buf_flags;
-
-		ret = dma_buf_get_flags(dmabuf, &dma_buf_flags);
-		if (ret) {
-			dev_info(device->dev,
-				"Unable to get dma buf flags, err = %d. Skipped access check\n",
-				ret);
-			ret = 0;
-			goto skip_access_check;
-		}
-
-		/*
-		 * Secure buffer is not accessible to CP_PIXEL, there is no point
-		 * in importing this buffer.
-		 */
-		if (!(dma_buf_flags & ION_FLAG_CP_PIXEL)) {
-			ret = -EPERM;
-			goto out;
-		}
-	}
-
-skip_access_check:
 	/* Calculate the size of the memdesc from the sglist */
 	for (s = entry->memdesc.sgt->sgl; s != NULL; s = sg_next(s)) {
 		int priv = (entry->memdesc.priv & KGSL_MEMDESC_SECURE) ? 1 : 0;
