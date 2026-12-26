@@ -34,6 +34,11 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 python3 scripts/synthink/prepare_kgsl_in_tree.py
 scripts/kconfig/merge_config.sh -m -O "$OUT" arch/arm64/configs/defconfig arch/arm64/configs/synthink_beryllium.config
+if [[ "$PANEL" == "fts" ]]; then
+    scripts/config --file "$OUT/.config" -e TOUCHSCREEN_FTS_MI -d TOUCHSCREEN_NT36XXX_BERYLLIUM
+else
+    scripts/config --file "$OUT/.config" -d TOUCHSCREEN_FTS_MI -e TOUCHSCREEN_NT36XXX_BERYLLIUM
+fi
 make -j"$(nproc)" O="$OUT" ARCH=arm64 LLVM="$LLVM" CC="$CC" olddefconfig
 
 python3 scripts/synthink/check_beryllium_config_safety.py
@@ -41,7 +46,7 @@ python3 scripts/synthink/check_beryllium_boot_config.py "$OUT/.config" --panel-v
 python3 scripts/synthink/check_beryllium_panel_port.py
 python3 scripts/synthink/check_beryllium_display_handoff.py
 python3 scripts/synthink/check_beryllium_board_revisions.py
-python3 scripts/synthink/check_beryllium_nt36xxx_port.py
+if [[ "$PANEL" == "nvt" ]]; then\n    python3 scripts/synthink/check_beryllium_nt36xxx_port.py\nelse\n    python3 scripts/arrowos/check_beryllium_ft8719_port.py\nfi
 python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
 
 grep -qx 'CONFIG_KSU=y' "$OUT/.config"
