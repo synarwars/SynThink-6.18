@@ -365,3 +365,21 @@ Root cause: the imported FTS source was already rewritten to call a compatibilit
 A separate KGSL compile/link run at `3742b1ba` exposed more Linux 6.18 API issues in `kgsl_snapshot.c`: missing vmalloc/kstrtox/panic notifier/string declarations, old `strlcpy`/`strtobool`, and a mutable `bin_attribute *` callback parameter. Fixed with explicit headers, `strscpy`, `kstrtobool`, and the const bin-attribute callback signature in `9245db2f`. This is a source-level correction only; KGSL must be rebuilt before it is considered validated.
 
 Do not treat intermediate runs on `7100a18d` or `fe47f507` as final acceptance. New NVT/FTS/preboot runs are triggered by `fe47f507`; the KGSL change at `9245db2f` also needs its dedicated compile/link workflow to finish. No ZIP or device boot is certified by this report.
+
+
+## Latest follow-up — 2026-12-27 06:58 WIB
+
+Further inspection of the FTS importer failure showed the actual source spelling was not guaranteed to be the exact token `of_get_named_gpio_flags(`: the original guard only entered the compatibility block for that exact spelling, while the residual guard accepted whitespace before the opening parenthesis. This made the importer reject the source without applying the helper rewrite. The importer now detects the legacy call with a whitespace-tolerant regular expression and rewrites all matching call sites (`7a967808`). The earlier helper-name-only fix was insufficient and must not be described as the final fix.
+
+The dedicated KGSL workflow also did not watch the FTS importer path even though its job invokes that importer. Added the missing path trigger in `.github/workflows/kgsl-sdm845-link-check.yml` (`d1ef8ac6`), so changes to the importer re-run the KGSL integration check.
+
+Latest exact source fixes already committed:
+- `9245db2f`: Linux 6.18 API port in `kgsl_snapshot.c` (headers, `strscpy`, `kstrtobool`, const `bin_attribute` callback).
+- `7a967808`: whitespace-tolerant FTS GPIO API detection/rewrite.
+- `d1ef8ac6`: KGSL workflow watches the importer it actually executes.
+
+Validation state at this update:
+- Latest workflow set on `d1ef8ac6`: KGSL compile/link in progress; NVT and FTS ZIP workflows queued.
+- Previous FTS attempts on `897619ad` and `7100a18d` failed at the importer pre-build gate; they are not compile results.
+- Previous KGSL attempt on `9245db2f` also failed at the same importer step, so the `kgsl_snapshot.c` fixes have not yet been compile-validated.
+- No recovery ZIP is certified, and no physical boot-to-bootanimation-to-HOME evidence is present. Flash approval remains false.
