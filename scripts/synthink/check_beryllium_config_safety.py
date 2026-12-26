@@ -33,6 +33,7 @@ def verify(production: Path, experiment: Path) -> dict:
         "CONFIG_DRM": "y",
         "CONFIG_DRM_MSM": "y",
         "CONFIG_NVMEM_QCOM_QFPROM": "y",
+        "CONFIG_PM_DEVFREQ": "y",
         "CONFIG_BACKLIGHT_CLASS_DEVICE": "y",
         "CONFIG_BACKLIGHT_QCOM_WLED": "y",
         "CONFIG_REGULATOR_QCOM_SPMI": "y",
@@ -51,7 +52,7 @@ def verify(production: Path, experiment: Path) -> dict:
             raise ValueError(f"production config must enable {key}=y for the Beryllium Adreno 630 GPU stack")
         if exp.get(key, "n") != "y":
             raise ValueError(f"KGSL reference config must explicitly enable {key}=y")
-    for key in ("CONFIG_ION", "CONFIG_ION_MSM_HEAPS", "CONFIG_QCOM_KGSL_A630_LEGACY_SQE"):
+    for key in ("CONFIG_ION", "CONFIG_ION_MSM_HEAPS", "CONFIG_QCOM_KGSL_A630_LEGACY_SQE", "CONFIG_DEVFREQ_GOV_QCOM_ADRENO_TZ"):
         if prod.get(key, "n") != "y" or exp.get(key, "n") != "y":
             raise ValueError(f"production and experiment configs must enable {key}=y")
     for key in ("CONFIG_DRM_MSM", "CONFIG_KSU", "CONFIG_KSU_MANUAL_HOOK"):
