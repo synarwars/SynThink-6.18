@@ -1,8 +1,8 @@
-# AnyKernel3 installer for POCO F1 Beryllium - FocalTech FTS / EBBG panel
-# SynThink 6.18.70; same boot ownership and ramdisk policy as NVT package.
+### AnyKernel3 Ramdisk Mod Script
+## SynThink 6.18.70 - POCO F1 (beryllium), FocalTech FT8719 / EBBG
 
 properties() { '
-kernel.string=SynThink 6.18.70 FTS FT8719 by @synarwars
+kernel.string=SynThink 6.18.70 FTS by @synarwars
 do.devicecheck=1
 do.modules=0
 do.systemless=1
@@ -18,6 +18,7 @@ supported.patchlevels=
 supported.vendorpatchlevels=
 '; }
 
+# POCO F1 uses one A-only boot partition.
 BLOCK=/dev/block/bootdevice/by-name/boot;
 IS_SLOT_DEVICE=0;
 RAMDISK_COMPRESSION=auto;
@@ -26,9 +27,12 @@ PATCH_VBMETA_FLAG=auto;
 . tools/ak3-core.sh;
 
 ui_print "Installing SynThink 6.18.70 FTS for POCO F1 (beryllium)";
+ui_print "Panel: EBBG FT8719; touchscreen: FocalTech FT8719";
 [ -e "$BLOCK" ] || abort "Boot partition not found: $BLOCK";
 [ -s "$AKHOME/Image.gz-dtb" ] || abort "Single root Image.gz-dtb payload is missing.";
 
+# Read-only collectors are optional to copy to /sdcard; never block the
+# actual kernel install if recovery has not mounted internal storage.
 for tool in collect_recovery_failure_evidence.sh collect_runtime_evidence.sh; do
     [ -s "$AKHOME/tools/$tool" ] || abort "Diagnostic tool is missing from ZIP: $tool";
     if [ -d /sdcard ]; then

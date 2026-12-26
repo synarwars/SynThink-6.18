@@ -82,3 +82,12 @@ The package audit checks ZIP integrity, exact AnyKernel3 layout, no loose DTBs, 
 - Corrected the FTS branch in `check_beryllium_boot_config.py` so it requires EBBG/FTS and rejects NVT panel/touch options.
 - Source edits are committed, but the new FTS workflow and the latest KGSL build are still pending CI. Do not treat either package as build-verified until the corresponding workflow succeeds.
 - No physical test evidence is available for either 6.18 variant; bootanimation/HOME remains unverified.
+
+
+## Reconciliation audit — 2026-12-27 (current main)
+
+- The FTS workflow is present and downloads the pinned SynThink-5.4-source.zip release asset. GitHub release metadata confirms the asset exists and its SHA-256 matches the importer's pinned digest. The workflow imports and ports the driver during CI; the driver directory is therefore generated in the build workspace rather than tracked in the 6.18 tree.
+- The FTS workflow builds an independent FTS config, five EBBG DTBs, and a separate AnyKernel3 ZIP. It invokes the FTS port checker and checks the ZIP's required do.systemless=1 and msm.skip_gpu=1 installer properties.
+- The previous FTS installer did not satisfy its own workflow contract: it used do.systemless=0, omitted boot-partition and Image.gz-dtb guards, did not apply/verify the KGSL single-owner cmdline, and did not copy the recovery/runtime diagnostic collectors. These are now corrected in device/beryllium/anykernel/fts/anykernel.sh.
+- The FTS port checker now enforces the installer safety contract, and the FTS workflow runs sh -n on that installer. Its push trigger now includes device/**, so installer changes cannot silently skip the FTS build.
+- This source-side correction is not a successful kernel build or ZIP acceptance. The FTS workflow must pass after this commit; device flash, bootanimation completion, sys.boot_completed=1, and launcher/HOME remain separate unverified acceptance requirements.

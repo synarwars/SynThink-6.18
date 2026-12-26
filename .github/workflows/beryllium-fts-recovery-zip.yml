@@ -9,6 +9,7 @@ on:
       - ".github/workflows/kgsl-sdm845-link-check.yml"
       # Rebuild the installable image for any kernel, driver, ABI, or build-system change.
       - "drivers/**"
+      - "device/**"
       - "include/**"
       - "arch/arm64/**"
       - "block/**"
@@ -111,6 +112,7 @@ jobs:
           python3 scripts/synthink/check_beryllium_board_revisions.py
           sh -n scripts/synthink/collect_usb_runtime.sh
           sh -n scripts/synthink/anykernel.sh
+          sh -n device/beryllium/anykernel/fts/anykernel.sh
           ccache --max-size=5G
           ccache --zero-stats
 

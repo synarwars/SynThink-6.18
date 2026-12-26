@@ -78,6 +78,34 @@ def main() -> int:
     require("CONFIG_TOUCHSCREEN_FTS_MI=y" in production and "CONFIG_FB=y" in production,
             "production config must build FTS MI and FB notifier support")
 
+    installer_path = ROOT / "device/beryllium/anykernel/fts/anykernel.sh"
+    require(installer_path.is_file(), "FTS AnyKernel installer is missing")
+    installer = installer_path.read_text(encoding="utf-8")
+    for setting in (
+        "BLOCK=/dev/block/bootdevice/by-name/boot;",
+        "IS_SLOT_DEVICE=0;",
+        "RAMDISK_COMPRESSION=auto;",
+        "PATCH_VBMETA_FLAG=auto;",
+        "do.systemless=1",
+    ):
+        require(setting in installer, f"FTS installer is missing required setting: {setting}")
+    require('[ -e "$BLOCK" ] || abort' in installer,
+            "FTS installer must verify the boot partition before writing")
+    require('[ -s "$AKHOME/Image.gz-dtb" ] || abort' in installer,
+            "FTS installer must require one root Image.gz-dtb payload")
+    require('patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1";' in installer,
+            "FTS installer must enforce KGSL/DRM single GPU ownership")
+    require('grep -R -q "msm.skip_gpu=1" "$SPLITIMG" || abort' in installer,
+            "FTS installer must verify the GPU ownership cmdline before boot write")
+    require("dump_boot;" in installer and "write_boot;" in installer,
+            "FTS installer must preserve the existing boot ramdisk via AnyKernel dump/write")
+    for tool in ("collect_recovery_failure_evidence.sh", "collect_runtime_evidence.sh"):
+        require(tool in installer, f"FTS installer must expose diagnostic tool: {tool}")
+    require(not any(token in installer.lower() for token in (
+        "restore_previous_boot", "restore-previous-boot", "restore_stock_boot",
+        "backup_dir", "boot-before-synthink",
+    )), "FTS installer must not add a previous-boot restore or backup tool")
+
     print("PASS: SynThink 5.4 Action #203 FocalTech FT8719 driver imported and Linux 6.18 API ported.")
     print("PASS: embedded E10 firmware/pramboot, optional AVDD, mainline I2C/proc/fb-notifier APIs and built-in config.")
     return 0
