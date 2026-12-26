@@ -3,6 +3,7 @@
  * Copyright (c) 2010-2021, The Linux Foundation. All rights reserved.
  */
 
+#include <linux/compiler_attributes.h>
 #include <linux/interconnect.h>
 #include <linux/msm_kgsl.h>
 #include <linux/of_device.h>
@@ -553,7 +554,7 @@ static ssize_t idle_timer_show(struct device *dev,
 	struct kgsl_device *device = dev_get_drvdata(dev);
 
 	/* Show the idle_timeout converted to msec */
-	return scnprintf(buf, PAGE_SIZE, "%u\n", device->pwrctrl.interval_timeout);
+	return scnprintf(buf, PAGE_SIZE, "%lu\n", device->pwrctrl.interval_timeout);
 }
 
 static ssize_t minbw_timer_store(struct device *dev,
@@ -1594,7 +1595,7 @@ int kgsl_pwrctrl_init(struct kgsl_device *device)
 				"vdd-parent");
 		if (IS_ERR(pwr->gx_gdsc_parent)) {
 			dev_err(device->dev,
-				"Failed to get vdd-parent regulator:%d\n",
+				"Failed to get vdd-parent regulator:%ld\n",
 				PTR_ERR(pwr->gx_gdsc_parent));
 			return -ENODEV;
 		}
@@ -1814,21 +1815,21 @@ static int _init(struct kgsl_device *device)
 
 	switch (device->state) {
 	case KGSL_STATE_MINBW:
-		/* fall through */
+		fallthrough;
 	case KGSL_STATE_NAP:
 		timer_delete_sync(&device->pwrctrl.minbw_timer);
 		/* Force power on to do the stop */
 		status = kgsl_pwrctrl_enable(device);
-		/* fall through */
+		fallthrough;
 	case KGSL_STATE_ACTIVE:
 		kgsl_pwrctrl_irq(device, KGSL_PWRFLAGS_OFF);
 		timer_delete_sync(&device->idle_timer);
 		kgsl_pwrscale_midframe_timer_cancel(device);
 		device->ftbl->stop(device);
-		/* fall through */
+		fallthrough;
 	case KGSL_STATE_AWARE:
 		kgsl_pwrctrl_disable(device);
-		/* fall through */
+		fallthrough;
 	case KGSL_STATE_SLUMBER:
 	case KGSL_STATE_NONE:
 		kgsl_pwrctrl_set_state(device, KGSL_STATE_INIT);
@@ -1853,7 +1854,7 @@ static int _wake(struct kgsl_device *device)
 		complete_all(&device->hwaccess_gate);
 		/* Call the GPU specific resume function */
 		device->ftbl->resume(device);
-		/* fall through */
+		fallthrough;
 	case KGSL_STATE_SLUMBER:
 		kgsl_pwrctrl_clk_set_options(device, true);
 		status = device->ftbl->start(device,
@@ -1870,10 +1871,10 @@ static int _wake(struct kgsl_device *device)
 		kgsl_pwrctrl_irq(device, KGSL_PWRFLAGS_ON);
 		trace_gpu_frequency(
 			pwr->pwrlevels[pwr->active_pwrlevel].gpu_freq/1000, 0);
-		/* fall through */
+		fallthrough;
 	case KGSL_STATE_MINBW:
 		kgsl_bus_update(device, KGSL_BUS_VOTE_ON);
-		/* fall through */
+		fallthrough;
 	case KGSL_STATE_NAP:
 		/* Turn on the core clocks */
 		kgsl_pwrctrl_clk(device, KGSL_PWRFLAGS_ON, KGSL_STATE_ACTIVE);
@@ -1937,10 +1938,10 @@ _aware(struct kgsl_device *device)
 		break;
 	/* The following 4 cases shouldn't occur, but don't panic. */
 	case KGSL_STATE_MINBW:
-		/* Fall through */
+		fallthrough;
 	case KGSL_STATE_NAP:
 		status = _wake(device);
-		/* Fall through */
+		fallthrough;
 	case KGSL_STATE_ACTIVE:
 		kgsl_pwrctrl_irq(device, KGSL_PWRFLAGS_OFF);
 		timer_delete_sync(&device->idle_timer);
@@ -1985,13 +1986,13 @@ _nap(struct kgsl_device *device)
 
 		kgsl_pwrctrl_clk(device, KGSL_PWRFLAGS_OFF, KGSL_STATE_NAP);
 		kgsl_pwrctrl_set_state(device, KGSL_STATE_NAP);
-		/* fallthrough */
+		fallthrough;
 	case KGSL_STATE_SLUMBER:
 		break;
 	case KGSL_STATE_AWARE:
 		dev_warn(device->dev,
 			"transition AWARE -> NAP is not permitted\n");
-		/* fallthrough */
+		fallthrough;
 	default:
 		kgsl_pwrctrl_request_state(device, KGSL_STATE_NONE);
 		break;
@@ -2030,9 +2031,9 @@ _slumber(struct kgsl_device *device)
 			kgsl_pwrctrl_request_state(device, KGSL_STATE_NONE);
 			return -EBUSY;
 		}
-		/* fall through */
+		fallthrough;
 	case KGSL_STATE_NAP:
-		/* fall through */
+		fallthrough;
 	case KGSL_STATE_MINBW:
 		timer_delete_sync(&device->pwrctrl.minbw_timer);
 		timer_delete_sync(&device->idle_timer);

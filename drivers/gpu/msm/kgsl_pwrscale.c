@@ -3,6 +3,7 @@
  * Copyright (c) 2010-2021, The Linux Foundation. All rights reserved.
  */
 
+#include <linux/hrtimer.h>
 #include <linux/devfreq_cooling.h>
 #include <linux/slab.h>
 

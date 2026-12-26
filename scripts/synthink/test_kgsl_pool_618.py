@@ -19,6 +19,10 @@ class KgslPoolLinux618Tests(unittest.TestCase):
     def test_no_removed_linux_618_apis_remain_anywhere_in_kgsl(self):
         self.assertEqual(_prepare.find_legacy_api_uses(), [])
 
+    def test_midframe_timer_includes_linux_hrtimer_header(self):
+        source = (ROOT / "drivers/gpu/msm/kgsl_pwrscale.c").read_text()
+        self.assertIn("#include <linux/hrtimer.h>", source)
+
     def test_compound_page_iteration_uses_pfn_helpers(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertNotIn("nth_page(", source)

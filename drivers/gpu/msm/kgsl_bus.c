@@ -205,7 +205,6 @@ int kgsl_bus_init(struct kgsl_device *device, struct platform_device *pdev)
 		pwr->ddr_table = NULL;
 		return ret;
 	}
-done:
 	pwr->ddr_table_count = count;
 
 	validate_pwrlevels(device, pwr->ddr_table, pwr->ddr_table_count);

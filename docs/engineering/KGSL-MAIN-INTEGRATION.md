@@ -66,3 +66,10 @@ The production synthink_beryllium.config is not changed to enable KGSL. The sepa
 - [ ] Runtime KGSL/DRM GPU-node ownership, GMU/SQE/ZAP firmware, Android KGSL ioctl/sysfs ABI, GPU HAL and OPP/bandwidth remain open.
 - [ ] No flashable boot image or physical boot-to-home result exists yet. A successful link or artifact audit is not a device boot test.
 - [ ] All future work stays on `main`; do not recreate deleted branches.
+
+
+## Linux 6.18 KGSL compile audit — 2026-12-27
+
+- The first dedicated KGSL build reached the downstream KGSL compile and failed at `kgsl_pwrscale.c` because `hrtimer_init()` had no declaration. The source used the hrtimer API without including `<linux/hrtimer.h>`; that include is now explicit and covered by a regression test.
+- The same build reported a dead `done` label in `kgsl_bus.c`, two format-type warnings in `kgsl_pwrctrl.c`, and Clang fallthrough warnings. The dead label was removed, the format specifiers now match `unsigned long`/`long`, and intentional switch fallthroughs now use the kernel `fallthrough;` annotation.
+- These are source-level fixes for the observed build output. A successful full KGSL compile/link is still pending; do not treat this patch as a successful build until the next CI run completes.
