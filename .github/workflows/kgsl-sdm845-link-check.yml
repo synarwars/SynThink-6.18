@@ -50,11 +50,12 @@ jobs:
       LLVM_URL: "https://cdn.kernel.org/pub/tools/llvm/files/llvm-23.1.8-x86_64.tar.xz"
       LLVM_HOME: "/opt/llvm-23.1.8"
     steps:
-      - name: Checkout Linux source with in-tree downstream KGSL
+      - name: Checkout Linux source and pinned BakaSU submodule
         uses: actions/checkout@v5
         with:
           ref: main
           fetch-depth: 1
+          submodules: recursive
 
       - name: Verify pinned source and regression tests
         shell: bash
