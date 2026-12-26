@@ -1,0 +1,244 @@
+name: Build SynThink 6.18 Beryllium FTS five-DTB recovery ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/beryllium-fts-recovery-zip.yml"
+      - ".github/workflows/kgsl-sdm845-link-check.yml"
+      # Rebuild the installable image for any kernel, driver, ABI, or build-system change.
+      - "drivers/**"
+      - "include/**"
+      - "arch/arm64/**"
+      - "block/**"
+      - "crypto/**"
+      - "fs/**"
+      - "init/**"
+      - "ipc/**"
+      - "kernel/**"
+      - "lib/**"
+      - "mm/**"
+      - "net/**"
+      - "security/**"
+      - "virt/**"
+      - "scripts/**"
+      - "tools/**"
+      - "KernelSU/**"
+      - "Makefile"
+      - "Kconfig"
+      - ".gitmodules"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beryllium-fts-five-dtb-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: FTS kernel plus five EBBG board DTBs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      LLVM_VERSION: "23.1.8"
+      LLVM_ARCHIVE: "llvm-23.1.8-x86_64.tar.xz"
+      LLVM_URL: "https://cdn.kernel.org/pub/tools/llvm/files/llvm-23.1.8-x86_64.tar.xz"
+      LLVM_HOME: "/opt/llvm-23.1.8"
+      CCACHE_DIR: "/home/runner/.cache/ccache"
+      CCACHE_COMPILERCHECK: "content"
+      KBUILD_BUILD_USER: "SynThink-CI"
+      KBUILD_BUILD_HOST: "github-actions"
+      LOCALVERSION: "-SynThink"
+
+    steps:
+      - name: Checkout exact main revision
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bc bison build-essential ca-certificates ccache cpio curl device-tree-compiler flex libelf-dev libssl-dev libxml2 libzstd1 liblzma5 zlib1g dwarves git python3 rsync unzip zip xz-utils
+
+      - name: Cache pinned LLVM archive
+        uses: actions/cache@v5
+        with:
+          path: /home/runner/.cache/synthink-llvm/llvm-23.1.8-x86_64.tar.xz
+          key: synthink-llvm-23.1.8-${{ runner.os }}
+
+      - name: Install pinned LLVM toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE_CACHE="/home/runner/.cache/synthink-llvm/$LLVM_ARCHIVE"
+          mkdir -p "$(dirname "$ARCHIVE_CACHE")"
+          if [ ! -s "$ARCHIVE_CACHE" ]; then curl --fail --location --retry 5 --retry-all-errors "$LLVM_URL" -o "$ARCHIVE_CACHE"; fi
+          xz -t "$ARCHIVE_CACHE"
+          sudo rm -rf "$LLVM_HOME"
+          sudo mkdir -p "$LLVM_HOME"
+          sudo tar -xJf "$ARCHIVE_CACHE" --strip-components=1 -C "$LLVM_HOME"
+          for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip; do test -x "$LLVM_HOME/bin/$tool"; done
+          echo "$LLVM_HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Import pinned SynThink 5.4 FTS source and port to Linux 6.18
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="$RUNNER_TEMP/SynThink-5.4-source.zip"
+          curl --fail --location --retry 5 --retry-all-errors "https://github.com/synarwars/SynThink-5.4/releases/download/source-5.4.302/SynThink-5.4-source.zip" -o "$SOURCE"
+          echo "38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9  $SOURCE" | sha256sum -c -
+          python3 scripts/synthink/import_fts_touchscreen_54.py --source-zip "$SOURCE" --kernel-root .
+
+      - name: Verify pinned source and run source tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(clang --version | sed -n '1p' | grep -o 'clang version [0-9.]*' | awk '{print $3}')" = "$LLVM_VERSION"
+          test "$(git -C KernelSU rev-parse HEAD)" = "fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd"
+          python3 scripts/synthink/check_beryllium_config_safety.py
+          python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
+          python3 scripts/synthink/check_bakasu_faccessat_hooks.py
+          python3 scripts/synthink/check_beryllium_fts_port.py
+          python3 scripts/synthink/check_beryllium_nt36xxx_port.py
+          python3 scripts/synthink/check_beryllium_panel_port.py
+          python3 scripts/synthink/check_beryllium_display_handoff.py
+          python3 scripts/synthink/check_beryllium_board_revisions.py
+          sh -n scripts/synthink/collect_usb_runtime.sh
+          sh -n scripts/synthink/anykernel.sh
+          ccache --max-size=5G
+          ccache --zero-stats
+
+      # Build the independent FTS/EBBG configuration; FTS remains a separate ZIP.
+      - name: Configure Android 13 Beryllium kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 scripts/synthink/prepare_kgsl_in_tree.py
+          scripts/kconfig/merge_config.sh -m -O out arch/arm64/configs/defconfig arch/arm64/configs/synthink_beryllium.config arch/arm64/configs/synthink_beryllium_fts.config
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" olddefconfig
+          python3 scripts/synthink/check_beryllium_boot_config.py out/.config --panel-variant fts
+          grep -qx 'CONFIG_KSU=y' out/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
+          grep -qx 'CONFIG_SECURITY_SELINUX=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM_DPU=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI_10NM_PHY=y' out/.config
+          grep -qx 'CONFIG_FB=y' out/.config
+          grep -qx 'CONFIG_BACKLIGHT_QCOM_WLED=y' out/.config
+          grep -qx 'CONFIG_REGULATOR_QCOM_SPMI=y' out/.config
+          grep -qx 'CONFIG_MFD_SPMI_PMIC=y' out/.config
+          grep -qx 'CONFIG_NVMEM_QCOM_QFPROM=y' out/.config
+          grep -qx 'CONFIG_QCOM_KGSL=y' out/.config
+          grep -qx 'CONFIG_CORESIGHT=y' out/.config
+          grep -qx 'CONFIG_QCOM_KGSL_CORESIGHT=y' out/.config
+          grep -qx 'CONFIG_DRM_PANEL_EBBG_FT8719=y' out/.config
+          grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
+          ! grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
+          ! grep -q '^CONFIG_DRM_PANEL_EBBG_FT8719=y' out/.config
+          grep -qx 'CONFIG_SCSI_UFS_QCOM=y' out/.config
+          grep -qx 'CONFIG_PHY_QCOM_QMP_UFS=y' out/.config
+          grep -qx 'CONFIG_ANDROID_BINDER_IPC=y' out/.config
+          grep -qx 'CONFIG_PSTORE=y' out/.config
+          grep -qx 'CONFIG_PSTORE_RAM=y' out/.config
+          grep -qx 'CONFIG_PSTORE_CONSOLE=y' out/.config
+
+      - name: Build FTS kernel and five EBBG board DTBs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/security/selinux
+          cc -O2 -Wall -Werror -Isecurity/selinux/include security/selinux/genheaders.c -o out/security/selinux/genheaders
+          out/security/selinux/genheaders out/security/selinux/flask.h out/security/selinux/av_permissions.h
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" CC="ccache $LLVM_HOME/bin/clang" KCFLAGS="-I$(pwd)/out/security/selinux" Image.gz
+          test -s out/arch/arm64/boot/Image.gz
+          python3 scripts/synthink/verify_kgsl_archive.py "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm"
+          python3 scripts/synthink/verify_kgsl_link.py "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm"
+          python3 scripts/synthink/verify_builtin_gpu_param.py out/vmlinux "$LLVM_HOME/bin/llvm-nm"
+          for dtb in sdm845-xiaomi-beryllium-p0-v2-ebbg sdm845-xiaomi-beryllium-p0-v2-1-ebbg sdm845-xiaomi-beryllium-p1-v2-1-ebbg sdm845-xiaomi-beryllium-p2-v2-1-ebbg sdm845-xiaomi-beryllium-mp-v2-1-ebbg; do
+            make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" "qcom/$dtb.dtb"
+            test -s "out/arch/arm64/boot/dts/qcom/$dtb.dtb"
+          done
+          KERNELRELEASE="$(make -s O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" kernelrelease)"
+          case "$KERNELRELEASE" in 6.18.70|6.18.70-*) ;; *) echo "Unexpected kernel version: $KERNELRELEASE"; exit 1 ;; esac
+
+      - name: Validate board IDs and assemble SynThinkV1-style AnyKernel3 ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/synthink/validate_beryllium_ten_dtbs.py out/arch/arm64/boot/dts/qcom --panel fts
+          grep -qx 'CONFIG_DRM_PANEL_EBBG_FT8719=y' out/.config
+          grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
+
+          # SynThinkV1 5.4 layout: one Image.gz-dtb, anykernel.sh, kernel_name,
+          # META-INF, modules/, ramdisk/, patch/, and AnyKernel3 tools/.
+          # Five board FDTs are appended inside Image.gz-dtb only.
+          mkdir -p out/anykernel-base out/packages
+          git clone --filter=blob:none https://github.com/osm0sis/AnyKernel3.git out/anykernel-upstream
+          git -C out/anykernel-upstream checkout 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
+          test -d out/anykernel-upstream/META-INF
+          test -s out/anykernel-upstream/tools/ak3-core.sh
+          test -s out/anykernel-upstream/tools/magiskboot
+          cp -a out/anykernel-upstream/META-INF out/anykernel-base/
+          mkdir -p out/anykernel-base/tools
+          cp -a out/anykernel-upstream/tools/. out/anykernel-base/tools/
+          cp device/beryllium/anykernel/fts/anykernel.sh out/anykernel-base/anykernel.sh
+          cp scripts/synthink/collect_recovery_failure_evidence.sh out/anykernel-base/tools/collect_recovery_failure_evidence.sh
+          cp scripts/synthink/collect_runtime_evidence.sh out/anykernel-base/tools/collect_runtime_evidence.sh
+          printf '%s\n' "SynThink-6.18.70-FTS" > out/anykernel-base/kernel_name
+          mkdir -p out/anykernel-base/modules/system/lib/modules out/anykernel-base/ramdisk out/anykernel-base/patch
+          : > out/anykernel-base/modules/system/lib/modules/placeholder
+          : > out/anykernel-base/ramdisk/placeholder
+          : > out/anykernel-base/patch/placeholder
+          chmod 0755 out/anykernel-base/anykernel.sh out/anykernel-base/tools/collect_recovery_failure_evidence.sh out/anykernel-base/tools/collect_runtime_evidence.sh
+          sh -n out/anykernel-base/anykernel.sh
+          sh -n out/anykernel-base/tools/collect_recovery_failure_evidence.sh
+          sh -n out/anykernel-base/tools/collect_runtime_evidence.sh
+
+          stage="out/package-fts"
+          rm -rf "$stage"
+          mkdir -p "$stage"
+          cp -a out/anykernel-base/. "$stage/"
+          python3 scripts/synthink/build_five_dtb_image.py out/arch/arm64/boot/Image.gz out/arch/arm64/boot/dts/qcom fts "$stage/Image.gz-dtb"
+          archive="out/packages/SynThink-6.18.70-Beryllium-FTS-AnyKernel3.zip"
+          (cd "$stage" && zip -r9 "../../$archive" . -x '*.git*' '*README*' '*LICENSE*' '*.md' >/dev/null)
+
+          test "$(unzip -Z1 "$archive" | grep -c '^Image[.]gz-dtb$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^anykernel[.]sh$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^kernel_name$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/update-binary$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^META-INF/com/google/android/updater-script$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/ak3-core[.]sh$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/magiskboot$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_recovery_failure_evidence[.]sh$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^tools/collect_runtime_evidence[.]sh$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^modules/system/lib/modules/placeholder$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^ramdisk/placeholder$')" -eq 1
+          test "$(unzip -Z1 "$archive" | grep -c '^patch/placeholder$')" -eq 1
+          ! unzip -Z1 "$archive" | grep -Eq '(^|/)[^/]+[.]dtb$|(^|/)dtbs?/|(^|/)Image[.]gz$'
+          ! unzip -Z1 "$archive" | grep -Eiq 'restore|rollback|previous.boot|stock.boot|BUILD-REPORT|SHA256SUMS|^banner$'
+          unzip -p "$archive" kernel_name | grep -qx 'SynThink-6.18.70-FTS'
+          unzip -p "$archive" anykernel.sh | grep -Fq 'BLOCK=/dev/block/bootdevice/by-name/boot;'
+          unzip -p "$archive" anykernel.sh | grep -Fq 'IS_SLOT_DEVICE=0;'
+          unzip -p "$archive" anykernel.sh | grep -Fq 'PATCH_VBMETA_FLAG=auto;'
+          unzip -p "$archive" anykernel.sh | grep -Fq 'do.systemless=1'
+          unzip -p "$archive" anykernel.sh | grep -Fq 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1";'
+          unzip -t "$archive"
+          test "$(find out/packages -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+          echo "PASS: SynThinkV1-style AnyKernel3 ZIP; five FTS/EBBG DTBs appended inside one Image.gz-dtb."
+          unzip -l "$archive"
+
+      - name: Upload SynThinkV1-style Beryllium flashable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-FTS-AnyKernel3-ZIP
+          path: out/packages/*.zip
+          if-no-files-found: error
+          retention-days: 14

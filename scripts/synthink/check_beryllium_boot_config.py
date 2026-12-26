@@ -95,6 +95,7 @@ def validate(path: Path, panel_variant: str = "both") -> list[str]:
         required.pop("CONFIG_TOUCHSCREEN_EDT_FT5X06", None)
     elif panel_variant == "fts":
         required.pop("CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM", None)
+        required.pop("CONFIG_DRM_PANEL_NOVATEK_NT36672A", None)
         required["CONFIG_DRM_PANEL_EBBG_FT8719"] = "EBBG FT8719 panel driver"
         required["CONFIG_TOUCHSCREEN_FTS_MI"] = "FocalTech FT8719 touchscreen driver"
     elif panel_variant != "both":

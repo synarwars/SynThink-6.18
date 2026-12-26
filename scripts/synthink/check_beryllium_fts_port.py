@@ -70,7 +70,7 @@ def main() -> int:
 
     root_kconfig = (ROOT / "drivers/input/touchscreen/Kconfig").read_text(encoding="utf-8")
     root_makefile = (ROOT / "drivers/input/touchscreen/Makefile").read_text(encoding="utf-8")
-    production = (ROOT / "arch/arm64/configs/synthink_beryllium.config").read_text(encoding="utf-8")
+    production = (ROOT / "arch/arm64/configs/synthink_beryllium_fts.config").read_text(encoding="utf-8")
     require('source "drivers/input/touchscreen/focaltech_touch_mi/Kconfig"' in root_kconfig,
             "root touchscreen Kconfig import missing")
     require("obj-$(CONFIG_TOUCHSCREEN_FTS_MI)" in root_makefile,
