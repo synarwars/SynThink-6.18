@@ -50,6 +50,7 @@ def main() -> int:
     require("arch/arm64/configs/synthink_beryllium.config", (
         "CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM=y",
         "# CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS is not set",
+        "CONFIG_DRM_FBDEV_EMULATION=y",
         "CONFIG_DRM_MSM_DPU=y",
         "CONFIG_DRM_MSM_DSI=y",
         "CONFIG_DRM_MSM_DSI_10NM_PHY=y",

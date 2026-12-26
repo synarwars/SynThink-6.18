@@ -114,6 +114,8 @@ def main() -> int:
     panel_driver = (ROOT / "drivers/gpu/drm/panel/panel-novatek-nt36672a.c").read_text()
     config = (ROOT / "arch/arm64/configs/synthink_beryllium.config").read_text()
     wled_driver = ROOT / "drivers/video/backlight/qcom-wled.c"
+    require("CONFIG_DRM_FBDEV_EMULATION=y" in config and "CONFIG_FB=y" in config,
+            "Android legacy framebuffer compatibility must be built in alongside DRM/KMS")
     require("CONFIG_BACKLIGHT_QCOM_WLED=y" in config and "CONFIG_REGULATOR_QCOM_SPMI=y" in config and
             "CONFIG_MFD_SPMI_PMIC=y" in config,
             "PMI8998 WLED backlight and Qualcomm SPMI regulator must be built in")

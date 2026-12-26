@@ -167,3 +167,8 @@ CI investigation found two non-driver blockers:
 - Recovery build #521 stopped at the boot-config gate because it still required nonexistent `CONFIG_QCOM_KGSL_UPSTREAM`. That stale requirement was removed (commit `3772c9f809a5c52bfe5327c436067a4cc065b0bb`). The preboot gate #420 passed; recovery build #522 passed its config stage and entered kernel/DTB compilation at the time of this note. KGSL compile/link run #106 is queued/in progress after the submodule fix.
 
 This is still not physical boot proof. The current KGSL ownership design is: downstream KGSL binds Adreno 630; the installer sets the real built-in DRM MSM parameter `msm.skip_gpu=1`, while DRM MSM retains DPU/DSI display components. Runtime KGSL probe, vendor GPU HAL compatibility, DSI panel light-up, bootanimation and HOME remain unverified. The Tianma panel mode clock difference (6.18 161331 kHz vs the working 4.9 observation 147160 kHz) remains an explicit unresolved timing comparison; no speculative clock substitution has been made.
+
+
+## Android display handoff compatibility — 2026-12-26
+
+The Beryllium production and KGSL experiment fragments now explicitly enable `CONFIG_DRM_FBDEV_EMULATION=y` alongside the built-in `CONFIG_FB=y`, DPU, DSI, 10nm PHY, Tianma NT36672A panel and PMI8998 WLED. The hidden `DRM_MSM_KMS_FBDEV` Kconfig option is derived from DRM fbdev emulation when MSM KMS is selected. Boot-config and display-handoff validators now fail closed if the fbdev compatibility path is absent. This preserves a legacy framebuffer node for Android display stacks while retaining DRM/KMS for the upstream DPU/DSI path.
