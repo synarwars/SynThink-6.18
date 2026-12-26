@@ -7,8 +7,8 @@ on:
         description: "Touchscreen and DTB variant"
         required: true
         type: choice
-        options: [nvt, fts]
-        default: nvt
+        options: [universal]
+        default: universal
   push:
     branches: [arrow-6.18]
     paths:
@@ -38,15 +38,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: arrowos-beryllium-kernel-${{ github.ref }}-${{ inputs.panel_variant || 'nvt' }}
+  group: arrowos-beryllium-kernel-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   kernel-prebuild:
-    strategy:
-      fail-fast: false
-      matrix:
-        panel_variant: [nvt, fts]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
@@ -54,7 +50,6 @@ jobs:
       LLVM_ARCHIVE: "llvm-23.1.8-x86_64.tar.xz"
       LLVM_URL: "https://cdn.kernel.org/pub/tools/llvm/files/llvm-23.1.8-x86_64.tar.xz"
       LLVM_HOME: "/opt/llvm-23.1.8"
-      PANEL_VARIANT: ${{ matrix.panel_variant }}
       KBUILD_BUILD_USER: "SynThink-CI"
       KBUILD_BUILD_HOST: "arrowos-build"
 
@@ -96,11 +91,15 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C KernelSU rev-parse HEAD)" = "fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd"
-          export LLVM_HOME PANEL_VARIANT
+          export LLVM_HOME
           bash scripts/arrowos/build-kernel-prebuilt.sh
           test -s out/arrowos/Image.gz-dtb
+          test -s out/arrowos/Image.gz-dtb-nvt
+          test -s out/arrowos/Image.gz-dtb-fts
           test -s out/arrowos/.config
           test -s out/arrowos/modules.load
+          test -s out/arrowos/Image.gz-dtb-nvt
+          test -s out/arrowos/Image.gz-dtb-fts
           python3 - <<'PY'
           from pathlib import Path
           import gzip, struct, zlib
@@ -118,16 +117,34 @@ jobs:
               off += size
               count += 1
           if count != 5 or off != len(tail):
-              raise SystemExit(f"expected exactly five DTBs; got {count}")
-          print("PASS: one gzip kernel followed by exactly five validated DTBs")
+              raise SystemExit(f"expected exactly five DTBs in default NVT payload; got {count}")
+          for variant in ("nvt", "fts"):
+              data = Path(f"out/arrowos/Image.gz-dtb-{variant}").read_bytes()
+              d = zlib.decompressobj(31)
+              d.decompress(data)
+              tail = d.unused_data
+              off = count = 0
+              while off < len(tail):
+                  if tail[off:off+4] != bytes.fromhex("d00dfeed"):
+                      raise SystemExit(f"{variant}: invalid FDT magic at {off}")
+                  size = struct.unpack(">I", tail[off+4:off+8])[0]
+                  if size < 40 or off + size > len(tail):
+                      raise SystemExit(f"{variant}: invalid FDT size {size}")
+                  off += size
+                  count += 1
+              if count != 5 or off != len(tail):
+                  raise SystemExit(f"{variant}: expected five DTBs, found {count}")
+          print("PASS: same kernel has both touch drivers and emits NVT+FTS five-DTB payloads")
           PY
 
       - name: Upload ArrowOS-ready kernel and modules
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-6.18.70-Beryllium-${{ env.PANEL_VARIANT }}-ArrowOS-prebuilt
+          name: SynThink-6.18.70-Beryllium-Universal-ArrowOS-prebuilt
           path: |
             out/arrowos/Image.gz-dtb
+            out/arrowos/Image.gz-dtb-nvt
+            out/arrowos/Image.gz-dtb-fts
             out/arrowos/.config
             out/arrowos/modules.load
             out/arrowos/modules/
