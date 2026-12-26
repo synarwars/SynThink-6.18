@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     paths:
+      - ".github/workflows/beryllium-recovery-zips.yml"
+      - ".github/workflows/kgsl-sdm845-link-check.yml"
       # Rebuild the installable image for any kernel, driver, ABI, or build-system change.
       - "drivers/**"
       - "include/**"
