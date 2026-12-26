@@ -110,3 +110,14 @@ The 6.18 tree currently has upstream `drivers/gpu/drm/msm`, including Adreno, DP
 - [ ] Build, validate the single five-DTB flashable package, and obtain physical bootanimation + homescreen confirmation.
 
 No hardware boot success is claimed. The 6.18 black-screen issue remains unresolved until the complete display and early userspace handoff work on-device.
+
+
+## Display handoff audit follow-up — 2026-12-26
+
+The five Tianma revision DTS files currently listed by `arch/arm64/boot/dts/qcom/Makefile` all include the common Beryllium DTSI and explicitly set `&display_panel { compatible = "tianma,fhd-video", "novatek,nt36672a"; status = "okay"; } `. The common DTSI supplies the panel with `vddio-supply = <&vreg_l14a_1p8>`, LAB/IBB bias rails, WLED backlight, reset GPIO TLMM6 active-low, and four DSI data lanes. The common node is disabled by default but is enabled by each Tianma revision DTS; the EBBG variants select `ebbg,ft8719` instead. This means the Tianma status/compatible path is present in all five listed Tianma DTS sources, but compiled-DTB verification remains required.
+
+The current upstream NT36672A panel driver uses a 161331 kHz mode with H timings 1080/1120/1140/1184 and V timings 2246/2261/2263/2271, RGB888, four lanes, video burst, HSE and non-continuous clock. It bulk-enables vddio/vddpos/vddneg, then asserts reset for 200 ms and deasserts it for 200 ms; it sends two initialization command groups around DCS exit-sleep/display-on. This sequence is implemented, but its electrical/timing equivalence to the proven Beryllium downstream panel path has not been established.
+
+Known device observation from the user's working 4.9 environment is 1080x2246 at 60 Hz with reported pixel clock 147160 kHz. The 6.18 driver currently uses 161331 kHz. This is a material unresolved mismatch, not proof by itself that the clock is wrong: the 4.9 and 6.18 porch totals and DSI PHY/PLL calculations must be compared before changing it. Do not silently substitute the 4.9 clock while retaining different porches.
+
+Remaining display checks: compare the full downstream Tianma panel command sequence and DSI host/PHY programming with the 6.18 panel driver; verify actual compiled DTB panel node, reset polarity, regulator voltages/load, WLED backlight path, DPU topology, continuous-splash/framebuffer handoff, and DSI PLL/lane rate. No display fix or physical boot success is claimed by this audit.
