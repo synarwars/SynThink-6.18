@@ -20,6 +20,7 @@
  */
 
 #include <linux/slab.h>
+#include <linux/timer.h>
 #include <linux/dma-fence-array.h>
 
 #include "adreno_drawctxt.h"
