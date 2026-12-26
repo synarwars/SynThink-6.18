@@ -12,5 +12,3 @@ config GPU_BUDDY_KUNIT_TEST
        help
          KUnit tests for the GPU buddy allocator.
 
-# Qualcomm KGSL is enabled only in the isolated port experiment branch.
-source "drivers/gpu/kgsl/Kconfig"
