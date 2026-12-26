@@ -5,6 +5,7 @@
 
 #include <linux/iommu.h>
 #include <linux/sched/clock.h>
+#include <linux/timekeeping.h>
 
 #include "adreno.h"
 #include "adreno_a6xx.h"
@@ -1047,7 +1048,7 @@ static void add_profile_events(struct adreno_device *adreno_dev,
 	time->ktime = local_clock();
 
 	/* Get the timeofday for the wall time (for the user) */
-	getnstimeofday(&time->utime);
+	ktime_get_real_ts64(&time->utime);
 
 	local_irq_restore(flags);
 
