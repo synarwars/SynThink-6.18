@@ -45,3 +45,13 @@ No physical 6.18.70 runtime evidence currently proves a connected DSI connector 
 - Physical boot-to-HOME acceptance: `.github/workflows/beryllium-runtime-boot-to-home.yml`
 
 The package audit checks ZIP integrity, exact AnyKernel3 layout, no loose DTBs, no restore/rollback artifacts, installer target and flow, gzip kernel, exactly five appended FDTs, board/MSM IDs, and Tianma/NVT bindings. Package acceptance is not physical boot acceptance.
+
+
+## Work log — 2026-12-27 (main branch)
+
+- Target is the kernel-only SynThinkV1-style AnyKernel3 Recovery ZIP for POCO F1 / beryllium. The ROM installer archive format is unrelated and is not used here.
+- Previous full build run `51990284211` failed while compiling imported downstream KGSL: Linux 6.18 removed the legacy `from_timer()`, `del_timer()`, and `del_timer_sync()` interfaces used by `drivers/gpu/msm/kgsl_drawobj.c`.
+- Compatibility fix committed on `main` as `ec1ce6eed67e64f37053fed1bc27094d494df986`: use `timer_container_of()`, `timer_delete()`, and `timer_delete_sync()` from Linux 6.18 timer API.
+- Rebuild run `52000988012` and KGSL compile/link run `52000988035` were started for that exact commit. Their final results are pending; no kernel ZIP is declared complete until build and ZIP acceptance pass.
+- FTS is still an explicit pending item on `main`: the current production config and workflow only build NVT/Tianma, and `drivers/input/touchscreen/focaltech_touch_mi/` is not yet imported into this 6.18 tree. Do not claim FTS support until the driver is ported, compiled, and its EBBG DTBs and package variant pass checks.
+- No physical flash or boot-to-HOME result is available for this commit. A successful CI build or ZIP integrity check is not physical boot validation.
