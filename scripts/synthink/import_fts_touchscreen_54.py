@@ -220,10 +220,10 @@ def patch_driver(driver: Path) -> None:
 """
 
     if "of_get_named_gpio_flags(" in core:
-        first_include = re.search(r"(?m)^#include\s+", core)
-        if not first_include:
-            raise SystemExit("FTS core has no include block for OF-GPIO compatibility helper")
-        core = core[:first_include.start()] + gpio_compat + core[first_include.start():]
+        include_anchor = '#include "focaltech_core.h"\\n'
+        if include_anchor not in core:
+            raise SystemExit("FTS core header include missing for OF-GPIO compatibility helper")
+        core = core.replace(include_anchor, include_anchor + gpio_compat, 1)
         core = core.replace(
             'of_get_named_gpio_flags(np, "focaltech,reset-gpio", 0, &pdata->reset_gpio_flags)',
             'synthink_of_get_named_gpio_flags(np, "focaltech,reset-gpio", 0, &pdata->reset_gpio_flags)',
