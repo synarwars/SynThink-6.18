@@ -86,6 +86,15 @@ jobs:
           for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip; do test -x "$LLVM_HOME/bin/$tool"; done
           echo "$LLVM_HOME/bin" >> "$GITHUB_PATH"
 
+      - name: Import pinned SynThink 5.4 FTS source for Kconfig resolution
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="$RUNNER_TEMP/SynThink-5.4-source.zip"
+          curl --fail --location --retry 5 --retry-all-errors "https://github.com/synarwars/SynThink-5.4/releases/download/source-5.4.302/SynThink-5.4-source.zip" -o "$SOURCE"
+          echo "38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9  $SOURCE" | sha256sum -c -
+          python3 scripts/synthink/import_fts_touchscreen_54.py --source-zip "$SOURCE" --kernel-root .
+
       - name: Verify pinned source and run source tests
         shell: bash
         run: |
@@ -95,6 +104,7 @@ jobs:
           python3 scripts/synthink/check_beryllium_config_safety.py
           python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
           python3 scripts/synthink/check_bakasu_faccessat_hooks.py
+          python3 scripts/synthink/check_beryllium_fts_port.py
           python3 scripts/synthink/check_beryllium_nt36xxx_port.py
           python3 scripts/synthink/check_beryllium_panel_port.py
           python3 scripts/synthink/check_beryllium_display_handoff.py
