@@ -14,6 +14,7 @@
 #include <linux/io.h>
 #include <linux/ion.h>
 #include <linux/mman.h>
+#include <linux/mm.h>
 #include <linux/mm_types.h>
 #include <linux/msm_kgsl.h>
 #include <linux/of.h>
