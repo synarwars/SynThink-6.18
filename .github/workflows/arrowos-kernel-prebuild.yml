@@ -1,0 +1,133 @@
+name: ArrowOS Beryllium SynThink 6.18 kernel prebuild
+
+on:
+  workflow_dispatch:
+    inputs:
+      panel_variant:
+        description: "Touch/display panel build"
+        required: true
+        type: choice
+        options:
+          - nvt
+          - fts
+        default: nvt
+  push:
+    branches: [arrow-6.18]
+    paths:
+      - "arch/**"
+      - "block/**"
+      - "crypto/**"
+      - "drivers/**"
+      - "fs/**"
+      - "include/**"
+      - "init/**"
+      - "ipc/**"
+      - "kernel/**"
+      - "lib/**"
+      - "mm/**"
+      - "net/**"
+      - "security/**"
+      - "scripts/**"
+      - "tools/**"
+      - "KernelSU/**"
+      - "Makefile"
+      - "Kconfig"
+      - ".gitmodules"
+      - "scripts/arrowos/**"
+      - ".github/workflows/arrowos-kernel-prebuild.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arrowos-beryllium-kernel-${{ github.ref }}-${{ inputs.panel_variant || 'nvt' }}
+  cancel-in-progress: false
+
+jobs:
+  kernel-prebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      LLVM_VERSION: "23.1.8"
+      LLVM_ARCHIVE: "llvm-23.1.8-x86_64.tar.xz"
+      LLVM_URL: "https://cdn.kernel.org/pub/tools/llvm/files/llvm-23.1.8-x86_64.tar.xz"
+      LLVM_HOME: "/opt/llvm-23.1.8"
+      PANEL_VARIANT: ${{ inputs.panel_variant || 'nvt' }}
+      KBUILD_BUILD_USER: "SynThink-CI"
+      KBUILD_BUILD_HOST: "arrowos-build"
+
+    steps:
+      - name: Checkout exact Arrow integration revision
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Install kernel build and module tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bc bison build-essential ca-certificates ccache cpio curl device-tree-compiler flex kmod libelf-dev libssl-dev libxml2 libzstd1 liblzma5 zlib1g dwarves git python3 rsync unzip zip xz-utils
+
+      - name: Cache pinned LLVM archive
+        uses: actions/cache@v5
+        with:
+          path: /home/runner/.cache/synthink-llvm/llvm-23.1.8-x86_64.tar.xz
+          key: synthink-llvm-23.1.8-${{ runner.os }}
+
+      - name: Install pinned LLVM
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE_CACHE="/home/runner/.cache/synthink-llvm/$LLVM_ARCHIVE"
+          mkdir -p "$(dirname "$ARCHIVE_CACHE")"
+          if [ ! -s "$ARCHIVE_CACHE" ]; then curl --fail --location --retry 5 --retry-all-errors "$LLVM_URL" -o "$ARCHIVE_CACHE"; fi
+          xz -t "$ARCHIVE_CACHE"
+          sudo rm -rf "$LLVM_HOME"
+          sudo mkdir -p "$LLVM_HOME"
+          sudo tar -xJf "$ARCHIVE_CACHE" --strip-components=1 -C "$LLVM_HOME"
+          for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-readelf llvm-strip; do test -x "$LLVM_HOME/bin/$tool"; done
+
+      - name: Verify source and build the exact Android prebuilt kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C KernelSU rev-parse HEAD)" = "fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd"
+          export LLVM_HOME PANEL_VARIANT
+          bash scripts/arrowos/build-kernel-prebuilt.sh
+          test -s out/arrowos/Image.gz-dtb
+          test -s out/arrowos/.config
+          test -s out/arrowos/modules.load
+          python3 - <<'PY'
+          from pathlib import Path
+          import gzip, struct, zlib
+          image = Path("out/arrowos/Image.gz-dtb").read_bytes()
+          dec = zlib.decompressobj(31)
+          dec.decompress(image)
+          tail = dec.unused_data
+          off = count = 0
+          while off < len(tail):
+              if tail[off:off+4] != bytes.fromhex("d00dfeed"):
+                  raise SystemExit(f"bad appended FDT magic at {off}")
+              size = struct.unpack(">I", tail[off+4:off+8])[0]
+              if size < 40 or off + size > len(tail):
+                  raise SystemExit(f"bad appended FDT size {size}")
+              off += size
+              count += 1
+          if count != 5 or off != len(tail):
+              raise SystemExit(f"expected exactly five DTBs; got {count}")
+          print("PASS: one gzip kernel followed by exactly five validated DTBs")
+          PY
+
+      - name: Upload ArrowOS-ready kernel and modules
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-6.18.70-Beryllium-${{ env.PANEL_VARIANT }}-ArrowOS-prebuilt
+          path: |
+            out/arrowos/Image.gz-dtb
+            out/arrowos/.config
+            out/arrowos/modules.load
+            out/arrowos/modules/
+          if-no-files-found: error
+          retention-days: 14
