@@ -163,6 +163,20 @@ def patch_driver(driver: Path) -> None:
             raise SystemExit("FTS core has no include block for Linux 6.18 API headers")
         core = core[:first_include.start()] + "".join(missing_headers) + core[first_include.start():]
 
+    # Linux 6.18 retains the framebuffer notifier payload and registration
+    # helpers, but no longer exports the legacy FB_EVENT_BLANK numeric token.
+    # Keep the established notifier event ABI used by the imported FocalTech
+    # callback without depending on downstream DRM notifier headers.
+    if "FB_EVENT_BLANK" in core and "#define FB_EVENT_BLANK" not in core:
+        core = core.replace(
+            '#include <linux/fb.h>\n',
+            '#include <linux/fb.h>\n'
+            '#ifndef FB_EVENT_BLANK\n'
+            '#define FB_EVENT_BLANK 0x09\n'
+            '#endif\n',
+            1,
+        )
+
     core = replace_once(
         core,
         '#ifdef CONFIG_DRM_PANEL\n'
