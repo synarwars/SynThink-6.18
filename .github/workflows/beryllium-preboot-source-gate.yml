@@ -14,6 +14,8 @@ on:
       - "drivers/input/touchscreen/Kconfig"
       - "drivers/input/touchscreen/Makefile"
       - "drivers/gpu/drm/msm/**"
+      - "drivers/gpu/msm/**"
+      - "drivers/staging/android/ion/**"
       - "drivers/clk/qcom/gcc-sdm845.c"
       - "drivers/iommu/arm/arm-smmu/**"
       - "tools/collect_stock_boot_chain_evidence.sh"
@@ -72,7 +74,6 @@ jobs:
           grep -qx 'CONFIG_KSU=y' arch/arm64/configs/synthink_beryllium.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' arch/arm64/configs/synthink_beryllium.config
           grep -qx 'CONFIG_QCOM_KGSL=y' arch/arm64/configs/synthink_beryllium.config
-          grep -qx 'CONFIG_QCOM_KGSL_UPSTREAM=y' arch/arm64/configs/synthink_beryllium.config
           grep -qx 'CONFIG_NVMEM_QCOM_QFPROM=y' arch/arm64/configs/synthink_beryllium.config
           grep -q 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' scripts/synthink/anykernel.sh
           grep -q 'EXPERIMENT ONLY.*never flash' arch/arm64/configs/synthink_beryllium_kgsl_experiment.config
@@ -107,7 +108,7 @@ jobs:
               "preboot_job_status": "${{ job.status }}",
               "production_gpu_policy": {
                   "drm_msm": "enabled" if "CONFIG_DRM_MSM=y" in production else "missing",
-                  "kgsl": "built-in Qualcomm upstream KGSL; installer appends msm.skip_gpu=1 so DRM MSM skips Adreno",
+                  "kgsl": "built-in SynThinkV1-5.4 downstream KGSL + legacy ION; installer appends msm.skip_gpu=1 so DRM MSM skips Adreno",
               },
               "candidate_boot_image_present": candidate.is_file(),
               "runtime_evidence_present": evidence.is_dir(),

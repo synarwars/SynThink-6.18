@@ -9,7 +9,15 @@ on:
       - ".gitmodules"
       - "drivers/gpu/Kconfig"
       - "drivers/gpu/Makefile"
-      - "drivers/gpu/kgsl"
+      - "drivers/gpu/msm/**"
+      - "drivers/staging/android/ion/**"
+      - "include/linux/ion.h"
+      - "include/linux/msm_ion.h"
+      - "include/linux/msm_kgsl.h"
+      - "include/uapi/linux/ion.h"
+      - "include/uapi/linux/msm_ion.h"
+      - "include/uapi/linux/msm_ion_ids.h"
+      - "include/uapi/linux/msm_kgsl.h"
       - "scripts/synthink/prepare_kgsl_in_tree.py"
       - "scripts/synthink/verify_kgsl_archive.py"
       - "scripts/synthink/verify_kgsl_link.py"
@@ -96,7 +104,6 @@ jobs:
           set -euo pipefail
           test "$(clang --version | sed -n '1p' | grep -o 'clang version [0-9.]*' | awk '{print $3}')" = "$LLVM_VERSION"
           test "$(git -C KernelSU rev-parse HEAD)" = "fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd"
-          test "$(git -C drivers/gpu/kgsl rev-parse HEAD)" = "9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473"
           python3 scripts/synthink/check_beryllium_config_safety.py
           python3 -m unittest discover -s scripts/synthink -p 'test_*.py' -v
           python3 scripts/synthink/check_bakasu_faccessat_hooks.py
@@ -134,7 +141,6 @@ jobs:
           grep -qx 'CONFIG_MFD_SPMI_PMIC=y' out/.config
           grep -qx 'CONFIG_NVMEM_QCOM_QFPROM=y' out/.config
           grep -qx 'CONFIG_QCOM_KGSL=y' out/.config
-          grep -qx 'CONFIG_QCOM_KGSL_UPSTREAM=y' out/.config
           grep -qx 'CONFIG_CORESIGHT=y' out/.config
           grep -qx 'CONFIG_QCOM_KGSL_CORESIGHT=y' out/.config
           grep -qx 'CONFIG_DRM_PANEL_NOVATEK_NT36672A=y' out/.config
