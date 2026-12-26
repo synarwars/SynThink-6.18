@@ -5,7 +5,8 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[2]
-archive = root / "out/drivers/gpu/msm/built-in.a"
+out_dir = Path(sys.argv[3]) if len(sys.argv) > 3 else root / "out"
+archive = out_dir / "drivers/gpu/msm/built-in.a"
 llvm_ar = sys.argv[1] if len(sys.argv) > 1 else "llvm-ar"
 llvm_nm = sys.argv[2] if len(sys.argv) > 2 else "llvm-nm"
 if not archive.is_file() or archive.stat().st_size == 0:
