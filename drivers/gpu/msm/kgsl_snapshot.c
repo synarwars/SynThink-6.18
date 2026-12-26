@@ -7,7 +7,6 @@
 #include <linux/of.h>
 #include <linux/slab.h>
 #include <linux/utsname.h>
-#include <soc/qcom/minidump.h>
 
 #include "adreno_cp_parser.h"
 #include "kgsl_device.h"
@@ -30,25 +29,6 @@ struct snapshot_obj_itr {
 	size_t remain;  /* Bytes remaining in buffer */
 	size_t write;   /* Bytes written so far */
 };
-
-static void add_to_minidump(struct kgsl_device *device)
-{
-	struct md_region md_entry;
-	int ret;
-
-	if (!msm_minidump_enabled() || device->snapshot_memory.in_minidump)
-		return;
-
-	scnprintf(md_entry.name, sizeof(md_entry.name), "GPU_SNAPSHOT");
-	md_entry.virt_addr = (u64)(device->snapshot_memory.ptr);
-	md_entry.phys_addr = __pa(device->snapshot_memory.ptr);
-	md_entry.size = device->snapshot_memory.size;
-	ret = msm_minidump_add_region(&md_entry);
-	if (ret < 0)
-		dev_err(device->dev, "Failed to register snapshot with minidump: %d\n", ret);
-	else
-		device->snapshot_memory.in_minidump = true;
-}
 
 static void obj_itr_init(struct snapshot_obj_itr *itr, u8 *buf,
 	loff_t offset, size_t remain)
@@ -744,21 +724,6 @@ static void kgsl_device_snapshot_atomic(struct kgsl_device *device)
 	if (device->ftbl->snapshot)
 		device->ftbl->snapshot(device, snapshot, NULL);
 
-	if (msm_minidump_enabled()) {
-		struct md_region md_entry;
-		int ret;
-
-		scnprintf(md_entry.name, sizeof(md_entry.name),
-				"ATOMIC_GPU_SNAPSHOT");
-		md_entry.virt_addr = (u64)(device->snapshot_memory_atomic.ptr);
-		md_entry.phys_addr = __pa(device->snapshot_memory_atomic.ptr);
-		md_entry.size = device->snapshot_memory_atomic.size;
-		ret = msm_minidump_add_region(&md_entry);
-		if (ret < 0)
-			dev_err(device->dev,
-				"Fail to add atomic snapshot with minidump: %d\n", ret);
-	}
-
 	/* log buffer info to aid in ramdump fault tolerance */
 	pa = __pa(device->snapshot_memory_atomic.ptr);
 	dev_err(device->dev, "Atomic GPU snapshot created at pa %pa++0x%zx\n",
@@ -881,7 +846,6 @@ void kgsl_device_snapshot(struct kgsl_device *device,
 	dev_err(device->dev, "%s snapshot created at pa %pa++0x%zx\n",
 			gmu_fault ? "GMU" : "GPU", &pa, snapshot->size);
 
-	add_to_minidump(device);
 
 	if (device->skip_ib_capture)
 		BUG_ON(device->force_panic);
@@ -1274,7 +1238,6 @@ void kgsl_device_snapshot_probe(struct kgsl_device *device, u32 size)
 		return;
 	}
 
-	device->snapshot_memory.in_minidump = false;
 	device->snapshot = NULL;
 	device->snapshot_faultcount = 0;
 	device->force_panic = false;
@@ -1311,17 +1274,6 @@ void kgsl_device_snapshot_probe(struct kgsl_device *device, u32 size)
  */
 void kgsl_device_snapshot_close(struct kgsl_device *device)
 {
-	if (msm_minidump_enabled() && device->snapshot_memory.in_minidump) {
-		struct md_region md_entry;
-
-		scnprintf(md_entry.name, sizeof(md_entry.name), "GPU_SNAPSHOT");
-		md_entry.virt_addr = (u64)(device->snapshot_memory.ptr);
-		md_entry.phys_addr = __pa(device->snapshot_memory.ptr);
-		md_entry.size = device->snapshot_memory.size;
-		if (msm_minidump_remove_region(&md_entry) < 0)
-			dev_err(device->dev, "Failed to remove snapshot with minidump\n");
-	}
-
 	atomic_notifier_chain_unregister(&panic_notifier_list,
 			&device->panic_nb);
 
