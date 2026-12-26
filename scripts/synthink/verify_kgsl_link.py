@@ -5,10 +5,11 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[2]
-archive = root / "out/drivers/gpu/msm/built-in.a"
-vmlinux = root / "out/vmlinux"
-unstripped = root / "out/vmlinux.unstripped"
-system_map = root / "out/System.map"
+out_dir = Path(sys.argv[3]) if len(sys.argv) > 3 else root / "out"
+archive = out_dir / "drivers/gpu/msm/built-in.a"
+vmlinux = out_dir / "vmlinux"
+unstripped = out_dir / "vmlinux.unstripped"
+system_map = out_dir / "System.map"
 llvm_ar = sys.argv[1] if len(sys.argv) > 1 else "llvm-ar"
 llvm_nm = sys.argv[2] if len(sys.argv) > 2 else "llvm-nm"
 
