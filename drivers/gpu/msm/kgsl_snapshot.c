@@ -3,11 +3,15 @@
  * Copyright (c) 2012-2021, The Linux Foundation. All rights reserved.
  */
 
+#include <linux/kstrtox.h>
 #include <linux/notifier.h>
 #include <linux/of.h>
+#include <linux/panic_notifier.h>
 #include <linux/slab.h>
+#include <linux/string.h>
 #include <linux/timekeeping.h>
 #include <linux/utsname.h>
+#include <linux/vmalloc.h>
 
 #include "adreno_cp_parser.h"
 #include "kgsl_device.h"
@@ -108,9 +112,9 @@ static size_t snapshot_os(struct kgsl_device *device,
 	header->osid = KGSL_SNAPSHOT_OS_LINUX_V3;
 
 	/* Get the kernel build information */
-	strlcpy(header->release, init_utsname()->release,
+	strscpy(header->release, init_utsname()->release,
 			sizeof(header->release));
-	strlcpy(header->version, init_utsname()->version,
+	strscpy(header->version, init_utsname()->version,
 			sizeof(header->version));
 
 	/* Get the Unix time for the timestamp */
@@ -138,7 +142,7 @@ static size_t snapshot_os(struct kgsl_device *device,
 	if (context) {
 
 		header->pid = context->tid;
-		strlcpy(header->comm, context->proc_priv->comm,
+		strscpy(header->comm, context->proc_priv->comm,
 				sizeof(header->comm));
 		kgsl_context_put(context);
 		context = NULL;
@@ -195,9 +199,9 @@ static size_t snapshot_os_no_ctxt(struct kgsl_device *device,
 	header->osid = KGSL_SNAPSHOT_OS_LINUX_V3;
 
 	/* Get the kernel build information */
-	strlcpy(header->release, init_utsname()->release,
+	strscpy(header->release, init_utsname()->release,
 			sizeof(header->release));
-	strlcpy(header->version, init_utsname()->version,
+	strscpy(header->version, init_utsname()->version,
 			sizeof(header->version));
 
 	/* Get the Unix time for the timestamp */
@@ -926,7 +930,7 @@ static int snapshot_release(struct kgsl_device *device,
 
 /* Dump the sysfs binary data to the user */
 static ssize_t snapshot_show(struct file *filep, struct kobject *kobj,
-	struct bin_attribute *attr, char *buf, loff_t off,
+	const struct bin_attribute *attr, char *buf, loff_t off,
 	size_t count)
 {
 	struct kgsl_device *device = kobj_to_device(kobj);
@@ -1047,7 +1051,7 @@ static ssize_t force_panic_show(struct kgsl_device *device, char *buf)
 static ssize_t force_panic_store(struct kgsl_device *device, const char *buf,
 	size_t count)
 {
-	if (strtobool(buf, &device->force_panic))
+	if (kstrtobool(buf, &device->force_panic))
 		return -EINVAL;
 	return count;
 }
@@ -1064,7 +1068,7 @@ static ssize_t skip_ib_capture_store(struct kgsl_device *device,
 {
 	int ret;
 
-	ret = kstrtobool(buf, &device->skip_ib_capture);
+	ret = kkstrtobool(buf, &device->skip_ib_capture);
 	return ret ? ret : count;
 }
 
@@ -1080,7 +1084,7 @@ static ssize_t prioritize_unrecoverable_show(
 static ssize_t prioritize_unrecoverable_store(
 		struct kgsl_device *device, const char *buf, size_t count)
 {
-	if (strtobool(buf, &device->prioritize_unrecoverable))
+	if (kstrtobool(buf, &device->prioritize_unrecoverable))
 		return -EINVAL;
 
 	return count;
@@ -1097,7 +1101,7 @@ static ssize_t snapshot_crashdumper_show(struct kgsl_device *device, char *buf)
 static ssize_t snapshot_crashdumper_store(struct kgsl_device *device,
 	const char *buf, size_t count)
 {
-	if (strtobool(buf, &device->snapshot_crashdumper))
+	if (kstrtobool(buf, &device->snapshot_crashdumper))
 		return -EINVAL;
 	return count;
 }
@@ -1121,7 +1125,7 @@ static ssize_t snapshot_legacy_show(struct kgsl_device *device, char *buf)
 static ssize_t snapshot_legacy_store(struct kgsl_device *device,
 	const char *buf, size_t count)
 {
-	if (strtobool(buf, &device->snapshot_legacy))
+	if (kstrtobool(buf, &device->snapshot_legacy))
 		return -EINVAL;
 
 	return count;
