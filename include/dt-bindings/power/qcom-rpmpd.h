@@ -5,6 +5,7 @@
 #define _DT_BINDINGS_POWER_QCOM_RPMPD_H
 
 #include <dt-bindings/power/qcom,rpmhpd.h>
+#include <dt-bindings/regulator/qcom,rpmh-regulator.h>
 
 /* Generic RPM Power Domain Indexes */
 #define RPMPD_VDDCX		0
