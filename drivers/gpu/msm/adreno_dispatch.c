@@ -2615,8 +2615,7 @@ void adreno_dispatcher_queue_context(struct kgsl_device *device,
 
 static void adreno_dispatcher_fault_timer(struct timer_list *t)
 {
-	struct adreno_dispatcher *dispatcher = timer_container_of(dispatcher,
-							t, fault_timer);
+	struct adreno_dispatcher *dispatcher = timer_container_of(dispatcher, t, fault_timer);
 	struct adreno_device *adreno_dev = container_of(dispatcher,
 					struct adreno_device, dispatcher);
 
