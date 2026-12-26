@@ -265,7 +265,6 @@ struct kgsl_device {
 	struct {
 		void *ptr;
 		u32 size;
-		bool in_minidump;
 	} snapshot_memory;
 
 	struct kgsl_snapshot *snapshot;
