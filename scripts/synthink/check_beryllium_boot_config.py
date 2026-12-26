@@ -19,6 +19,7 @@ REQUIRED_BUILTIN = {
     "CONFIG_SCSI_UFSHCD": "UFS host core",
     "CONFIG_SCSI_UFSHCD_PLATFORM": "platform UFS host",
     "CONFIG_SCSI_UFS_QCOM": "Qualcomm UFS host glue",
+    "CONFIG_PHY_QCOM_QMP_UFS": "Qualcomm SDM845 UFS QMP PHY",
     "CONFIG_BLK_DEV_DM": "device mapper for Android verified/block partitions",
     "CONFIG_DM_VERITY": "Android verified block devices",
     "CONFIG_EXT4_FS": "ext4 system/vendor/userdata partitions",
