@@ -580,7 +580,7 @@ static int debug_shrink_get(void *data, u64 *val)
 	sc.gfp_mask = GFP_HIGHUSER;
 	sc.nr_to_scan = 0;
 
-	objs = heap->shrinker.count_objects(&heap->shrinker, &sc);
+	objs = heap->shrinker->count_objects(heap->shrinker, &sc);
 	*val = objs;
 	return 0;
 }
