@@ -34,3 +34,14 @@ Active repository: `synarwars/SynThink-6.18`, branch `main` only.
 ## Current conclusion
 
 The present evidence does **not** establish that SYSTEM_EXT is the cause. The strongest source-level display lead is the unresolved stock-vs-DRM pixel-clock/mode mismatch plus the fundamental transition from downstream MDSS (5.4) to upstream DPU/DSI (6.18). The 6.18 #509 build and #501 ZIP audit passing cannot clear either risk. Do not call this boot-fixed and do not claim bootanimation/HOME until device evidence confirms both.
+
+
+## DTB identity parity correction — 2026-12-26
+
+A direct comparison was made against the boot-confirmed SynThinkV1-5.4 source:
+- Its five Beryllium board DTS files set the board ID (including MP v2.1 = <69 0>) and preserve the stock root compatible list, but do not define a root qcom,msm-id property.
+- The 6.18 port had introduced qcom,msm-id values (<321 0x20000/0x20001>) on all ten NVT/FTS board DTS files. Those values were not present in the known-booting 5.4 reference and were not supported by device-captured evidence.
+- Corrective change: remove the added qcom,msm-id property from all ten 6.18 board DTS files; retain each board's known 5.4 board ID and SoC-revision-specific GCC compatible.
+- The board-revision source checker and compiled-DTB validator now explicitly reject reintroduction of this non-baseline root property and validate the board ID independently.
+
+This is a source-parity correction, not a boot-success claim. The actual bootloader-selected FDT and physical boot-to-HOME still require device evidence.

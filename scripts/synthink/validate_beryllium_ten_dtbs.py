@@ -7,11 +7,11 @@ import subprocess
 from pathlib import Path
 
 BOARDS = {
-    "p0-v2": (60, 131072),
-    "p0-v2.1": (60, 131073),
-    "p1-v2.1": (61, 131073),
-    "p2-v2.1": (62, 131073),
-    "mp-v2.1": (69, 131073),
+    "p0-v2":  60,
+    "p0-v2.1":  60,
+    "p1-v2.1":  61,
+    "p2-v2.1":  62,
+    "mp-v2.1":  69,
 }
 FILES = {
     "nvt": {
@@ -87,11 +87,12 @@ def main() -> int:
             root = prop(path, "/", "compatible", "s")
             if "xiaomi,beryllium" not in root:
                 raise SystemExit(f"{filename}: not Beryllium: {root}")
-            board, rev = BOARDS[variant]
+            board = BOARDS[variant]
             ids = prop(path, "/", "qcom,board-id")
-            msm = prop(path, "/", "qcom,msm-id")
-            if int(ids[0]) != board or int(msm[1]) != rev:
-                raise SystemExit(f"{filename}: board/MSM mismatch: {ids}/{msm}")
+            if int(ids[0]) != board:
+                raise SystemExit(f"{filename}: board ID mismatch: expected {board}, got {ids}")
+            if "qcom,msm-id" in node_properties(path, "/"):
+                raise SystemExit(f"{filename}: unexpected qcom,msm-id; SynThinkV1 5.4 Beryllium reference does not define this root property")
             nodes = walk(path)
             gcc = "qcom,gcc-sdm845-v2" if variant == "p0-v2" else "qcom,gcc-sdm845-v2.1"
             gcc_nodes = [n for n,c in nodes.items() if gcc in c and "qcom,gcc-sdm845" in c]

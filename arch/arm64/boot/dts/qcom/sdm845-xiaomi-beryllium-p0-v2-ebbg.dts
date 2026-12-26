@@ -8,8 +8,6 @@
 	compatible = "xiaomi,beryllium-ebbg", "xiaomi,beryllium", "qcom,sdm845-mtp", "qcom,sdm845", "qcom,mtp";
 	/delete-property/ qcom,board-id;
 	qcom,board-id = <60 0>;
-	/delete-property/ qcom,msm-id;
-	qcom,msm-id = <321 0x20000>;
 };
 
 &gcc {

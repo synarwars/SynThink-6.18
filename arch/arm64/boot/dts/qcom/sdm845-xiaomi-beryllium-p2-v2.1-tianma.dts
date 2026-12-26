@@ -11,8 +11,6 @@
 	/* Match the board/SoC tuple used by the Beryllium bootloader. */
 	/delete-property/ qcom,board-id;
 	qcom,board-id = <62 0>;
-	/delete-property/ qcom,msm-id;
-	qcom,msm-id = <321 0x20001>;
 };
 
 &gcc {
