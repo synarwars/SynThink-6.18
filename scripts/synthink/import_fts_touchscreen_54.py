@@ -220,7 +220,7 @@ def patch_driver(driver: Path) -> None:
 """
 
     if "of_get_named_gpio_flags(" in core:
-        first_include = re.search(r"(?m)^#include\\s+", core)
+        first_include = re.search(r"(?m)^#include\s+", core)
         if not first_include:
             raise SystemExit("FTS core has no include block for OF-GPIO compatibility helper")
         core = core[:first_include.start()] + gpio_compat + core[first_include.start():]
