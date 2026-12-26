@@ -1,0 +1,36 @@
+# Beryllium 6.18 black-screen re-audit — 2026-12-26
+
+Target: POCO F1 / Beryllium / SDM845, Android 13 Arrow-v13.1-beryllium-EXTENDED, user-confirmed SYSTEM_EXT layout.
+Active repository: `synarwars/SynThink-6.18`, branch `main` only.
+
+## Reproduced repository evidence
+
+- [x] SynThink-5.4 reference build #203, run `49801762133`, commit `b13acb2bfba06f4166d4494651bc38e3c5e12a2a`, completed successfully for both NVT and FTS matrix jobs.
+- [x] SynThink-5.4 #203 starts from the released 5.4.302 Hydra/Beryllium source archive and `vendor/hydra_defconfig`; it selects exactly one touchscreen controller per build, preserves the stock Tianma DSI panel, builds `Image.gz-dtb` plus all five Beryllium DTBs, verifies the five FDTs are appended, and packages the result as an AnyKernel3 ZIP with `KERNEL=Image.gz-dtb`.
+- [x] SynThinkV1-5.4 main build #52, run `50405622517`, commit `e55932f48699ce2d5a264a1084482bc0841d58eb`, completed successfully. Its workflow likewise builds the kernel and packages a flashable ZIP; this is independent compile/package evidence.
+- [x] SynThink-6.18 recovery ZIP build #509, run `51808844214`, commit `fad691310c5f5976b786516a76470d8bf67e1c30`, completed successfully.
+- [x] SynThink-6.18 ZIP acceptance audit #501, run `51812932525`, commit `e5808eea7810dd975f7ed6fb53beafa4d1743483`, completed successfully. It verifies one ZIP and five appended board DTBs only; it is not a device boot test.
+
+## Important difference between the known-booting 5.4 path and current 6.18
+
+- 5.4 uses the downstream Qualcomm `techpack/display` / MDSS display stack and its Beryllium vendor DTS, with the original stock Hydra defconfig as its base.
+- 6.18 uses upstream DRM MSM / DPU / DSI / 10nm PHY and a new NT36672A DRM panel driver. Static source parity is not equivalent to the 5.4 runtime display implementation.
+- Both 5.4 and 6.18 package an `Image.gz-dtb` payload for AnyKernel3. The 5.4 log explicitly confirms the five board DTBs are concatenated into that payload. The 6.18 #509 workflow builds five Tianma/NVT board DTBs and creates a single NVT ZIP with one `Image.gz-dtb`; no separate dtb folder or five ZIPs are used.
+- The 6.18 installer writes to the A-only `boot` partition, invokes `dump_boot`, patches `msm.skip_gpu=1`, verifies the argument in the split image, and then calls `write_boot`. The ZIP audit does not prove that the installed boot image boots.
+- User's SYSTEM_EXT layout is not the display driver or DSI panel path. A failure after the POCO splash points first to kernel handoff/display initialization or early Android boot; SYSTEM_EXT remains relevant to later Android mount/first-stage fstab validation, not to panel command tables.
+
+## Concrete display risk found
+
+- [x] The 6.18 source parity checker enforces 5.4 geometry and porches (1080x2246; HFP/HBP/HPW 40/44/20; VFP/VBP/VPW 15/8/2) and matches the Tianma DSI on/off command payloads against both 5.4 trees.
+- [x] The same checker explicitly leaves a pixel-clock mismatch unresolved: the user's stock ROM diagnostic reported mode clock `147160`, while the current 6.18 NT36672A DRM mode is `161331`. The checker prints REVIEW instead of failing the build. Therefore the successful #509 build/ZIP audit did not close this display risk.
+- [x] The 6.18 display-handoff checker statically verifies DPU splash scanout line-counter sampling, timing-engine stop/drain before display IOMMU attach, SDM845 DSI0 clocks/PLL/PHY, enabled WLED/backlight, and panel endpoint. This is source-order/static validation, not evidence that the panel lights on the device.
+- [ ] Reconcile the exact DRM mode clock and complete mode against the stock live mode before treating the Tianma panel path as ready. Do not simply substitute 147160 without validating porch totals, refresh rate, byte clock, lane rate, and PLL calculations.
+- [ ] Compare the complete 5.4 panel power/reset sequence, bias regulator voltages, WLED handoff, DSI lane/clock mode and panel init delays with the 6.18 DRM panel prepare/unprepare path. The downstream 5.4 MDSS implementation and upstream 6.18 DRM panel driver are not interchangeable.
+- [ ] Verify the exact board DTB selected by the bootloader/boot image. Five appended DTBs and a passing board-ID validator do not prove which FDT the device actually boots.
+- [ ] Verify runtime DPU/DSI/PHY/PLL/GDSC/backlight and splash handoff on hardware. The DPU line-counter check must not be described as a physical display test.
+- [ ] Verify the actual boot image after AnyKernel3 installation: boot header, ramdisk preservation, DTB selection, cmdline/bootconfig and vbmeta behavior. Build ZIP success is not proof of correct installed image.
+- [ ] Capture early boot evidence (pstore/ramoops, UART or recovery-side logs) for the black-screen attempt. No physical runtime log in this audit identifies the first failing driver.
+
+## Current conclusion
+
+The present evidence does **not** establish that SYSTEM_EXT is the cause. The strongest source-level display lead is the unresolved stock-vs-DRM pixel-clock/mode mismatch plus the fundamental transition from downstream MDSS (5.4) to upstream DPU/DSI (6.18). The 6.18 #509 build and #501 ZIP audit passing cannot clear either risk. Do not call this boot-fixed and do not claim bootanimation/HOME until device evidence confirms both.
