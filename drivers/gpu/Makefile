@@ -5,7 +5,6 @@
 # Similarly, buddy must come first since it is used by other drivers.
 obj-$(CONFIG_GPU_BUDDY)	+= buddy.o
 obj-y			+= host1x/ drm/ vga/ tests/
-obj-$(CONFIG_QCOM_KGSL)	+= kgsl/
 obj-$(CONFIG_IMX_IPUV3_CORE)	+= ipu-v3/
 obj-$(CONFIG_TRACE_GPU_MEM)		+= trace/
 obj-$(CONFIG_NOVA_CORE)		+= nova-core/
