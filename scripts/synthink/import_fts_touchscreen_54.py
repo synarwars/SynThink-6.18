@@ -219,7 +219,7 @@ def patch_driver(driver: Path) -> None:
 
 """
 
-    if re.search(r"\\bof_get_named_gpio_flags\\s*\\(", core):
+    if re.search(r"\bof_get_named_gpio_flags\s*\(", core):
         include_anchor = '#include "focaltech_core.h"\n'
         if include_anchor not in core:
             raise SystemExit("FTS core header include missing for OF-GPIO compatibility helper")
