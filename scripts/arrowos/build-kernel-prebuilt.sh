@@ -49,8 +49,13 @@ for dtb in "${DTBS[@]}"; do
     test -s "$DTB_OUT/$dtb.dtb"
 done
 python3 scripts/synthink/validate_beryllium_ten_dtbs.py "$DTB_OUT" --panel both
-python3 scripts/synthink/verify_kgsl_archive.py "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm"
-python3 scripts/synthink/verify_kgsl_link.py "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm"
+
+# Build the actual kernel before checking composite archives and final symbols.
+# Every Kbuild output is under OUT (out/arrowos), never the repository root.
+make -j"$(nproc)" O="$OUT" ARCH=arm64 LLVM="$LLVM" CC="$CC" Image.gz
+test -s "$OUT/arch/arm64/boot/Image.gz"
+python3 scripts/synthink/verify_kgsl_archive.py "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm" "$OUT"
+python3 scripts/synthink/verify_kgsl_link.py "$LLVM_HOME/bin/llvm-ar" "$LLVM_HOME/bin/llvm-nm" "$OUT"
 python3 scripts/synthink/verify_builtin_gpu_param.py "$OUT/vmlinux" "$LLVM_HOME/bin/llvm-nm"
 
 KERNELRELEASE="$(make -s O="$OUT" ARCH=arm64 LLVM="$LLVM" kernelrelease)"
