@@ -79,7 +79,6 @@ def main() -> int:
 
     common = "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi"
     require(common, (
-        "#include <dt-bindings/power/qcom,rpmhpd.h>",
         'interconnect-names = "gpu_icc_path";',
         "qcom,initial-pwrlevel = <5>;",
         "qcom,bus-table-ddr = <0>, <390625>, <585937>, <781250>,",
@@ -88,6 +87,12 @@ def main() -> int:
         "qcom,gpu-freq = <710000000>;",
         "qcom,level = <RPMH_REGULATOR_LEVEL_TURBO_L1>;",
         "qcom,gpu-freq = <257000000>;",
+    ))
+    require("arch/arm64/boot/dts/qcom/sdm845.dtsi", (
+        "#include <dt-bindings/power/qcom-rpmpd.h>",
+    ))
+    require("include/dt-bindings/power/qcom-rpmpd.h", (
+        "#include <dt-bindings/regulator/qcom,rpmh-regulator.h>",
     ))
     print("PASS: KGSL A630 has its required power-level, DDR bus table and gpu_icc_path bindings.")
 
