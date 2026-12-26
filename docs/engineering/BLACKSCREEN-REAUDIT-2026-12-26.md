@@ -58,3 +58,25 @@ The 6.18 common DTSI initially supplied v2.1 for every board, which made P0 v2 i
 Recovery packaging decision: use one universal Beryllium AnyKernel3 ZIP for both SYSTEM_EXT and dynamic-partition ROMs. The kernel installer writes only the A-only boot partition and does not mount or modify system, system_ext, vendor, or super. Separate ROM-layout ZIPs would add no valid distinction to this boot-only operation. The package prints this boundary during installation.
 
 This is source and packaging correction only. CI must pass, and device boot-to-bootanimation/HOME remains unverified.
+
+
+## GPU tree integrity and KGSL reference cleanup — 2026-12-26
+
+A direct repository-path audit found an inconsistent partial KGSL integration:
+- `drivers/gpu/Kconfig` sourced `drivers/gpu/kgsl/Kconfig`, but that path does not exist in the current main tree (GitHub contents API returned NOT_FOUND).
+- `drivers/gpu/Makefile` conditionally descended into `drivers/gpu/kgsl/`, but that directory also does not exist.
+- This is a dangling Kconfig/Makefile integration, not a complete KGSL implementation. Leaving it in place makes the GPU tree internally inconsistent and can break configuration/build processing depending on the config path.
+- Corrective cleanup: remove the nonexistent KGSL Kconfig source and Makefile descent. Keep the existing upstream `drivers/gpu/drm/msm/` implementation intact; do not rename it to `drivers/gpu/msm` or pretend it is a downstream KGSL replacement.
+
+## Porting boundary — known-booting 5.4 reference
+
+The known-booting SynThink 5.4 source uses the downstream Qualcomm GPU stack, while this 6.18 tree contains upstream DRM MSM (Adreno + DPU/DSI) and does not contain a `drivers/gpu/kgsl/` or `drivers/gpu/msm/` subtree. The attempted direct fetches of those paths in `synarwars/SynThink-5.4` returned NOT_FOUND, so no source-level port from that repository has been made or claimed. A safe GPU-stack replacement still requires a real, accessible reference subtree and a compatibility plan for Android KGSL userspace, firmware, GMU, memory management, IOMMU, devfreq, and device nodes. Removing the broken references above does not establish that Android GPU acceleration works.
+
+## Status
+
+- [x] Remove dangling KGSL Kconfig/Makefile references to a directory absent from main.
+- [x] Preserve upstream DRM MSM/DPU/DSI source; no speculative deletion or blind driver copy.
+- [ ] Obtain and inspect the exact boot-proven source subtree before porting any Qualcomm downstream GPU code.
+- [ ] Verify final config selects the intended SDM845 DRM MSM + DPU + DSI + 10nm PHY path.
+- [ ] Validate GPU firmware/GMU, IOMMU, power domains, OPP/devfreq, and Android userspace compatibility.
+- [ ] Build and package after the cleanup; hardware boot and GPU acceleration remain unverified.
