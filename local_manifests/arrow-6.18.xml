@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+    <!-- Android 13.1 ArrowOS framework is initialized by the upstream arrow-13.1 manifest. -->
+    <!-- Device and proprietary repositories are pinned to the Android 13 (Lineage 20) baseline. -->
+    <project name="android_device_xiaomi_beryllium"
+             path="device/xiaomi/beryllium"
+             remote="github"
+             revision="30581c3f82849ad13dac61ea0917e758eb99027b" />
+    <project name="android_device_xiaomi_sdm845-common"
+             path="device/xiaomi/sdm845-common"
+             remote="github"
+             revision="1b44daa6f589c4ada505537641c42276d733256f" />
+    <project name="proprietary_vendor_xiaomi_beryllium"
+             path="vendor/xiaomi/beryllium"
+             remote="github"
+             revision="59e1029e647d95d3624951a53609e48e9fcc454e" />
+    <project name="proprietary_vendor_xiaomi_sdm845-common"
+             path="vendor/xiaomi/sdm845-common"
+             remote="github"
+             revision="71cb379dea1ee34be2d3cf976bf31347d33046d9" />
+    <remote name="synthink" fetch="https://github.com/synarwars/" />
+    <project name="SynThink-6.18"
+             path="kernel/xiaomi/sdm845"
+             remote="synthink"
+             revision="refs/heads/arrow-6.18" />
+</manifest>
