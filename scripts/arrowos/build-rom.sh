@@ -49,7 +49,21 @@ cmp "$TMP/kernel" "$KERNEL/out/arrowos/Image.gz-dtb"
 TARGET_FILES="$(find "$PRODUCT_OUT/obj/PACKAGING" -type f -name '*target_files*.zip' -print -quit)"
 [[ -n "$TARGET_FILES" ]] || { echo "Missing target_files archive; refusing to skip partition metadata audit." >&2; exit 1; }
 unzip -p "$TARGET_FILES" META/misc_info.txt > "$TMP/misc_info.txt"
-if grep -Eq 'use_dynamic_partitions=true|dynamic_partition_list=' "$TMP/misc_info.txt"; then
+if grep -Eq '^use_dynamic_partitions=true$|^dynamic_partition_list=.+; then
+    echo "ERROR: target_files enables dynamic partitions on this non-dynamic device." >&2
+    exit 1
+fi
+AVBTOOL="$TOP/external/avb/avbtool.py"
+[[ -s "$AVBTOOL" ]] || { echo "Missing avbtool.py" >&2; exit 1; }
+python3 "$AVBTOOL" info_image --image "$PRODUCT_OUT/vbmeta.img" > "$TMP/vbmeta-info.txt"
+grep -q 'Minimum libavb version' "$TMP/vbmeta-info.txt"
+
+ROM_ZIP="$(find "$PRODUCT_OUT" -maxdepth 1 -type f -name '*.zip' ! -name '*target_files*' -print -quit)"
+[[ -n "$ROM_ZIP" ]] || { echo "No flashable ROM ZIP found in $PRODUCT_OUT" >&2; exit 1; }
+unzip -t "$ROM_ZIP"
+echo "PASS: ArrowOS ROM ZIP, partition sizes, non-dynamic metadata, AVB vbmeta, boot header v1, and embedded SynThink Image.gz-dtb verified."
+echo "ROM_ZIP=$ROM_ZIP"
+ "$TMP/misc_info.txt"; then
     echo "ERROR: target_files enables dynamic partitions on this non-dynamic device." >&2
     exit 1
 fi
