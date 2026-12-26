@@ -227,7 +227,7 @@ static void msm_ion_unmap_dma_buf(struct dma_buf_attachment *attachment,
 			      struct sg_table *table,
 			      enum dma_data_direction direction)
 {
-	int map_attrs;
+	unsigned long map_attrs;
 	struct ion_buffer *buffer = attachment->dmabuf->priv;
 	struct msm_ion_dma_buf_attachment *a = attachment->priv;
 	unsigned long ino = file_inode(attachment->dmabuf->file)->i_ino;
