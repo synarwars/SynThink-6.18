@@ -262,6 +262,23 @@ static const struct dma_buf_ops dma_buf_ops = {
 	.vmap = ion_dma_buf_vmap,
 	.vunmap = ion_dma_buf_vunmap,
 };
+ 
+int ion_get_flags(struct dma_buf *dmabuf, unsigned long *flags)
+{
+	struct ion_buffer *buffer;
+
+	if (!dmabuf || !flags || dmabuf->ops != &dma_buf_ops)
+		return -EINVAL;
+
+	buffer = dmabuf->priv;
+	if (!buffer)
+		return -EINVAL;
+
+	*flags = buffer->flags;
+	return 0;
+}
+EXPORT_SYMBOL_GPL(ion_get_flags);
+
 
 struct dma_buf *ion_dmabuf_alloc(struct ion_device *dev, size_t len,
 				 unsigned int heap_id_mask,
