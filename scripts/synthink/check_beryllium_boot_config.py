@@ -57,6 +57,8 @@ REQUIRED_BUILTIN = {
     "CONFIG_USB_MON": "usbmon packet/event capture",
     "CONFIG_SECURITY_SELINUX": "Android SELinux",
     "CONFIG_DRM": "display framework",
+    "CONFIG_DRM_FBDEV_EMULATION": "Android legacy framebuffer compatibility",
+    "CONFIG_DRM_MSM_KMS_FBDEV": "MSM DRM fbdev bridge for Android display HAL compatibility",
     "CONFIG_DRM_MSM": "MSM DPU/DSI display",
     "CONFIG_DRM_MSM_DPU": "SDM845 DPU display controller",
     "CONFIG_DRM_MSM_DSI": "SDM845 MIPI-DSI host",
