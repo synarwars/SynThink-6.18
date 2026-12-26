@@ -85,9 +85,9 @@ def main() -> int:
         "qcom,bus-table-ddr = <0>, <390625>, <585937>, <781250>,",
         "<7046875>;",
         'compatible = "qcom,gpu-pwrlevels";',
-        "qcom,gpu-freq = <600000000>;",
+        "qcom,gpu-freq = <710000000>;",
         "qcom,level = <RPMH_REGULATOR_LEVEL_TURBO_L1>;",
-        "qcom,gpu-freq = <210000000>;",
+        "qcom,gpu-freq = <257000000>;",
     ))
     print("PASS: KGSL A630 has its required power-level, DDR bus table and gpu_icc_path bindings.")
 
