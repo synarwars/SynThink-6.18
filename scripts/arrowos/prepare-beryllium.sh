@@ -41,8 +41,11 @@ if "arrow_beryllium.mk" not in p:
 cb = common_board.read_text()
 cb = re.sub(r"(?m)^TARGET_KERNEL_CONFIG\s*:=.*(?:\n|$)", "", cb)
 prebuilt = "TARGET_PREBUILT_KERNEL := $(TOP)/kernel/xiaomi/sdm845/out/arrowos/Image.gz-dtb"
+append_dtb = "TARGET_KERNEL_APPEND_DTB := false"
 if prebuilt not in cb:
     cb += "\n# SynThink 6.18 prebuilt from the pinned kernel source revision.\n" + prebuilt + "\n"
+if append_dtb not in cb:
+    cb += "# Image.gz-dtb already contains its selected five-DTB payload; do not append again.\n" + append_dtb + "\n"
 modules_dir = "$(TARGET_KERNEL_SOURCE)/out/arrowos/modules/lib/modules"
 module_vars = (
     "BOARD_VENDOR_KERNEL_MODULES := $(shell find " + modules_dir + " -type f -name '*.ko' 2>/dev/null)\n"
@@ -83,6 +86,7 @@ grep -q 'arrow_beryllium.mk' "$PRODUCTS"
 grep -q 'PRODUCT_NAME := arrow_beryllium' "$DEVICE/arrow_beryllium.mk"
 grep -q 'vendor/arrow/config/common.mk' "$DEVICE/arrow_beryllium.mk"
 grep -q 'TARGET_PREBUILT_KERNEL := $(TOP)/kernel/xiaomi/sdm845/out/arrowos/Image.gz-dtb' "$COMMON_BOARD"
+grep -q 'TARGET_KERNEL_APPEND_DTB := false' "$COMMON_BOARD"
 ! grep -Eq '^TARGET_KERNEL_CONFIG[[:space:]]*[:+]?=' "$COMMON_BOARD" "$DEVICE_BOARD"
 grep -q 'BOARD_SYSTEM_EXTIMAGE_PARTITION_SIZE := 872415232' "$COMMON_BOARD"
 grep -q 'BOARD_VENDORIMAGE_PARTITION_SIZE := 1073741824' "$COMMON_BOARD"
