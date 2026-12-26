@@ -227,3 +227,42 @@ Further audit boundaries:
 - [ ] Audit all ION heaps and the final merged production config.
 - [ ] Complete full kernel/DTB/ZIP CI and inspect logs/artifact.
 - [ ] Validate bootanimation and HOME on hardware; not proven.
+
+
+## Whole-subsystem re-audit and compatibility follow-up — 2026-12-26 15:59 WIB
+
+Scope reviewed beyond KGSL: GPU ownership, ION/DMA-BUF, DRM MSM/DPU/DSI, Tianma panel, NVT touch, Beryllium DTB list, Android first-stage config, boot/AVB handling, AnyKernel3 packaging and CI trigger coverage.
+
+### Confirmed defects and source corrections
+
+- [x] The previous KGSL/ZIP compile failure was reproduced from Actions run `51919878421` / `51919878482` at commit `80f8851e136b1666dee99e8149f752c7db04bedb`. Exact compiler blockers: `dma_buf_get_flags` is absent from upstream 6.18, and `struct dma_buf_attachment` has no `dma_map_attrs` member.
+- [x] Restore the legacy Android importer DMA-map attribute field in the local `include/linux/dma-buf.h` attachment structure. The existing ION exporter and KGSL importer both use this field to preserve `DMA_ATTR_SKIP_CPU_SYNC` semantics.
+- [x] Add `ion_get_flags()` to the ION kernel API and implementation. It returns allocation flags only for DMA-BUFs exported by this ION instance.
+- [x] Update KGSL cache-mode detection to use `ion_get_flags()`; unknown/non-ION exporters are treated as uncached.
+- [x] Fix a security fail-open in KGSL secure DMA-BUF import: CP_PIXEL authorization is now checked before attachment/mapping, and an unknown exporter or unreadable flags rejects the secure import instead of skipping the access check.
+- [x] Remove the second duplicate set of five Tianma Beryllium DTB entries from `arch/arm64/boot/dts/qcom/Makefile`. The five NVT/Tianma variants remain listed once; the EBBG variants remain separate.
+- [x] Expand the production ZIP workflow path filter to rebuild on kernel/driver/header/config/build-system source changes, including DMA-BUF core changes.
+- [x] Pin the KGSL link-check checkout to `${{ github.sha }}` instead of a moving `main` ref so the tested source is the exact triggering commit.
+
+### Current source-level subsystem status
+
+- GPU/KGSL: downstream source exists under `drivers/gpu/msm/` and is connected through `drivers/gpu/Kconfig` and `drivers/gpu/Makefile`. The old `drivers/gpu/kgsl/` path is absent by design; it is not the implementation path. The ION/KGSL compatibility edits above are awaiting a fresh full compile/link result.
+- GPU ownership: the installer’s `msm.skip_gpu=1` parameter is real. `drivers/gpu/drm/msm/adreno/adreno_device.c` defines the parameter and gates Adreno match detection/registration. This is source-level ownership separation only; it does not prove KGSL probe, A630 firmware, GMU boot, or Android GPU HAL operation.
+- ION/DMA-BUF: ION is built-in and required by KGSL. The local DMA-BUF attribute extension and ION flag accessor now preserve the relevant downstream semantics. The fresh build must still validate the ION heaps and every KGSL object after these changes.
+- DRM/display: the production configuration selects DRM MSM, DPU, DSI, 10nm PHY, NT36672A panel, WLED and SPMI regulators. The source handoff checker covers the DPU splash/scanout and DSI clock/PHY topology, but this is not a live display test.
+- Tianma panel: the unresolved mode clock remains a release blocker. Stock device evidence reports 147160 while the current DRM mode declares 161331. The checker still reports this mismatch for review. No blind clock substitution has been made; refresh, porch totals, lane rate, byte clock and PLL must be reconciled together.
+- Touch: the built-in Beryllium NT36xxx driver is selected for the NVT/Tianma artifact and the generic NVT driver is disabled. DTS names the Novatek firmware variants, but runtime firmware availability, I2C probe, IRQ and touch input remain unverified.
+- DTBs: five NVT/Tianma and five EBBG board revisions are represented in source. Board-ID/MSM-ID validators are static/compiled-DTB gates; they do not prove which FDT the bootloader selects on the actual device.
+- Android first stage: config fragment/checker covers UFS, device mapper/verity, ext4/F2FS/fscrypt, Binder, devtmpfs, SELinux, SPMI, SMMU and USB gadget. Actual mount/first-stage behavior on the user's SYSTEM_EXT ROM and on dynamic-partition ROMs is still unverified.
+- Boot/recovery: the production artifact remains one AnyKernel3 ZIP with one root `Image.gz-dtb` containing five appended FDTs, no loose DTBs/folder, and no restore/rollback utility. Installer targets the A-only `boot` partition. Stock boot/vbmeta preservation and the actual post-flash boot image have not been verified without the corresponding device images.
+- BakaSU: the last KGSL build log reports `__flush_dcache_area not found` during its compatibility-symbol scan while finding the other listed symbols. It did not stop the build at that point, but the manual-hook/cache-flush compatibility still needs a focused review before calling BakaSU fully validated.
+
+### Latest CI state at time of this entry
+
+- Previous source revision `80f8851...`: KGSL compile/link and recovery ZIP build failed at the two DMA-BUF API errors above.
+- New source commits: `e3f3cab` (DMA-BUF attachment attribute), `d4c1e74` (ION flags API), `29df74c` (ION implementation), `80fc1b9` (KGSL use + fail-closed secure check), `4d4f91d` (DTB list cleanup), `ab92c01` (DMA-BUF trigger coverage), `837c0b3` (broad source rebuild trigger), `7598b35` (exact SHA KGSL checkout), `692476a` (recovery workflow self-trigger).
+- Fresh runs are queued/in progress: recovery ZIP run `51925499812`, five-DTB compile audit `51925499918`, and KGSL link check `51925476510`. These are not passes yet; their final results must be checked before producing a flashable artifact.
+
+### Release gate
+
+Do not label the kernel boot-fixed, do not claim bootanimation/HOME, and do not recommend flashing until the fresh full kernel + five-DTB build, KGSL archive/link checks, ZIP acceptance audit, boot-image/AVB checks and a real Beryllium boot-to-HOME test have passed. The panel-clock mismatch and BakaSU compatibility-symbol question remain open.
