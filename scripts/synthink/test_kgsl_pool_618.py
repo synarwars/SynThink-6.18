@@ -3,13 +3,22 @@
 """Guard the Linux 6.18 page-pool PFN iteration compatibility port."""
 
 from pathlib import Path
+import importlib.util
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "drivers/gpu/msm/kgsl_pool.c"
+_spec = importlib.util.spec_from_file_location(
+    "prepare_kgsl_in_tree", ROOT / "scripts/synthink/prepare_kgsl_in_tree.py"
+)
+_prepare = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_prepare)
 
 
 class KgslPoolLinux618Tests(unittest.TestCase):
+    def test_no_removed_linux_618_apis_remain_anywhere_in_kgsl(self):
+        self.assertEqual(_prepare.find_legacy_api_uses(), [])
+
     def test_compound_page_iteration_uses_pfn_helpers(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertNotIn("nth_page(", source)

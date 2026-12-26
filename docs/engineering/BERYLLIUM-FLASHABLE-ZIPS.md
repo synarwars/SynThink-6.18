@@ -91,3 +91,11 @@ The package audit checks ZIP integrity, exact AnyKernel3 layout, no loose DTBs, 
 - The previous FTS installer did not satisfy its own workflow contract: it used do.systemless=0, omitted boot-partition and Image.gz-dtb guards, did not apply/verify the KGSL single-owner cmdline, and did not copy the recovery/runtime diagnostic collectors. These are now corrected in device/beryllium/anykernel/fts/anykernel.sh.
 - The FTS port checker now enforces the installer safety contract, and the FTS workflow runs sh -n on that installer. Its push trigger now includes device/**, so installer changes cannot silently skip the FTS build.
 - This source-side correction is not a successful kernel build or ZIP acceptance. The FTS workflow must pass after this commit; device flash, bootanimation completion, sys.boot_completed=1, and launcher/HOME remain separate unverified acceptance requirements.
+
+
+## KGSL DTB probe blocker — 2026-12-27
+
+- The Adreno 630 KGSL probe requires the child node qcom,gpu-pwrlevels, the qcom,bus-table-ddr array, and an interconnect path named gpu_icc_path. Before this repair, the Beryllium overlay only enabled &gpu and set its chip ID; the upstream node had no legacy power-level or DDR table and named its path gfx-mem. KGSL could therefore fail before GPU runtime initialization even when the kernel compiled.
+- The common Beryllium DTS now carries the SDM845 A630 bus table and eight power-level entries from the boot-proven SynThinkV1-5.4/Akedore DTS, explicitly includes RPMh power-level bindings, and exposes the interconnect under the name expected by KGSL. All ten NVT/FTS DTBs inherit this common overlay.
+- The source gate and compiled-DTB validator now assert the exact bus table, ICC name, initial power level, and all eight GPU power-level tuples. The dedicated KGSL workflow also runs the validator against its compiled NVT DTBs and executes the whole-tree removed-API regression test.
+- This repairs a verified DTB/probe integration omission, not a completed GPU runtime test. KGSL probe, GMU HFI/DCVS, IOMMU attachment, SurfaceFlinger acceleration, and boot-to-HOME still require successful CI and device evidence.

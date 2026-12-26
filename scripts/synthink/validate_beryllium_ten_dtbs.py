@@ -113,6 +113,39 @@ def main() -> int:
                 raise SystemExit(f"{filename}: GPU reg-names mismatch")
             for key in ("iommus","operating-points-v2","qcom,gmu"):
                 prop(path,gpu,key)
+            if prop(path,gpu,"interconnect-names","s") != ["gpu_icc_path"]:
+                raise SystemExit(f"{filename}: KGSL requires gpu_icc_path interconnect")
+            if int(prop(path,gpu,"qcom,initial-pwrlevel")[0]) != 5:
+                raise SystemExit(f"{filename}: KGSL initial power level mismatch")
+            expected_bus = [0,390625,585937,781250,1171875,1609375,2136718,2660156,3000000,3972656,5062500,6074218,7046875]
+            actual_bus = [int(value) for value in prop(path,gpu,"qcom,bus-table-ddr")]
+            if actual_bus != expected_bus:
+                raise SystemExit(f"{filename}: KGSL DDR bus table mismatch: {actual_bus}")
+            pwr_node = gpu + "/qcom,gpu-pwrlevels"
+            if prop(path,pwr_node,"compatible","s") != ["qcom,gpu-pwrlevels"]:
+                raise SystemExit(f"{filename}: KGSL legacy power-level node is missing")
+            expected_levels = {
+                0: (600000000, 416, 12, 11, 12),
+                1: (548000000, 384, 12, 10, 12),
+                2: (487000000, 320, 10, 9, 11),
+                3: (425000000, 256, 9, 8, 10),
+                4: (338000000, 192, 8, 7, 9),
+                5: (280000000, 128, 5, 5, 7),
+                6: (210000000, 64, 4, 3, 5),
+                7: (0, 0, 0, 0, 0),
+            }
+            pwr_children = children(path,pwr_node)
+            if len(pwr_children) != len(expected_levels):
+                raise SystemExit(f"{filename}: expected eight KGSL power levels, found {len(pwr_children)}")
+            for child in pwr_children:
+                child_path = pwr_node + "/" + child
+                index = int(prop(path,child_path,"reg")[0])
+                actual = tuple(int(prop(path,child_path,key)[0]) for key in
+                               ("qcom,gpu-freq","qcom,level","qcom,bus-freq","qcom,bus-min","qcom,bus-max"))
+                if expected_levels.get(index) != actual:
+                    raise SystemExit(f"{filename}: KGSL power level {index} mismatch: {actual}")
+
+
             gmu_nodes = [n for n,c in nodes.items() if "qcom,adreno-gmu-630.2" in c]
             if len(gmu_nodes) != 1:
                 raise SystemExit(f"{filename}: expected one Adreno GMU")

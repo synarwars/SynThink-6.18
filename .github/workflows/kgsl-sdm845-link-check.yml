@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           test -d drivers/gpu/msm
           test ! -e drivers/gpu/kgsl
-          python3 -m unittest scripts.synthink.test_gpu_display_split scripts.synthink.test_beryllium_config_safety -v
+          python3 -m unittest scripts.synthink.test_gpu_display_split scripts.synthink.test_beryllium_config_safety scripts.synthink.test_kgsl_pool_618 -v
           python3 scripts/synthink/check_beryllium_config_safety.py
           python3 scripts/synthink/prepare_kgsl_in_tree.py
 
@@ -117,6 +117,7 @@ jobs:
             make -j"$(nproc)" O=out ARCH=arm64 LLVM="$LLVM_HOME/bin/" "qcom/$dtb.dtb"
             test -s "out/arch/arm64/boot/dts/qcom/$dtb.dtb"
           done
+          python3 scripts/synthink/validate_beryllium_ten_dtbs.py out/arch/arm64/boot/dts/qcom --panel nvt
 
       - name: Verify KGSL archive, vmlinux and built-in GPU skip parameter
         shell: bash

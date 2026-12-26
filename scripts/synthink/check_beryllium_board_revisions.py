@@ -77,6 +77,20 @@ def main() -> int:
             raise SystemExit(f"{variant} incorrectly inherited the P0 v2-only SMMU workaround")
         print(f"PASS: {variant}: board {board_id}, {soc_include}, {gcc_compat}; NVT + FTS roots preserve stock SDM845 MTP compatibles and match the exact 5.4 MSM ID tuple")
 
+    common = "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi"
+    require(common, (
+        "#include <dt-bindings/power/qcom,rpmhpd.h>",
+        'interconnect-names = "gpu_icc_path";',
+        "qcom,initial-pwrlevel = <5>;",
+        "qcom,bus-table-ddr = <0>, <390625>, <585937>, <781250>,",
+        "<7046875>;",
+        'compatible = "qcom,gpu-pwrlevels";',
+        "qcom,gpu-freq = <600000000>;",
+        "qcom,level = <RPMH_REGULATOR_LEVEL_TURBO_L1>;",
+        "qcom,gpu-freq = <210000000>;",
+    ))
+    print("PASS: KGSL A630 has its required power-level, DDR bus table and gpu_icc_path bindings.")
+
     print("PASS: Linux 6.18 GCC driver binds both vendor SDM845 v2/v2.1 compatible strings.")
     print("PASS: PDC ranges match the vendor v2 SoC include.")
     print("LIMIT: clock/pinctrl electrical behavior still requires device runtime evidence.")
