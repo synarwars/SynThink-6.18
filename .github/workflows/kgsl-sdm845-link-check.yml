@@ -25,6 +25,7 @@ on:
       - "scripts/synthink/validate_beryllium_ten_dtbs.py"
       - "scripts/synthink/check_beryllium_panel_port.py"
       - "scripts/synthink/prepare_kgsl_in_tree.py"
+      - "scripts/synthink/import_fts_touchscreen_54.py"
       - "scripts/synthink/verify_kgsl_archive.py"
       - "scripts/synthink/verify_kgsl_link.py"
       - "scripts/synthink/verify_builtin_gpu_param.py"
