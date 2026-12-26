@@ -61,10 +61,10 @@ def verify(production: Path, experiment: Path) -> dict:
             raise ValueError(f"KGSL reference config must preserve {key}=y")
     if prod.get("CONFIG_TOUCHSCREEN_NT36XXX_BERYLLIUM", "n") != "y":
         raise ValueError("production build must use the Beryllium NVT/NT36xxx driver at hardware I2C 0x62")
-    if prod.get("CONFIG_TOUCHSCREEN_FTS_MI", "n") == "y":
-        raise ValueError("production NVT/Tianma package must not compile the unvalidated FTS notifier driver")
-    if prod.get("CONFIG_DRM_PANEL_EBBG_FT8719", "n") == "y":
-        raise ValueError("production package is NVT/Tianma only; EBBG/FTS panel is not validated for this artifact")
+    for key in ("CONFIG_TOUCHSCREEN_FTS_MI", "CONFIG_DRM_PANEL_EBBG_FT8719",
+                "CONFIG_DRM_PANEL_NOVATEK_NT36672A"):
+        if prod.get(key, "n") != "y":
+            raise ValueError(f"universal production kernel must build both NVT and FTS hardware support: {key}=y")
     installer = Path(__file__).with_name("anykernel.sh").read_text(encoding="utf-8")
     if 'patch_cmdline "msm.skip_gpu" "msm.skip_gpu=1"' not in installer:
         raise ValueError("recovery installer must set msm.skip_gpu=1 so KGSL owns the shared Adreno node")
@@ -103,7 +103,7 @@ def verify(production: Path, experiment: Path) -> dict:
         "experiment": str(experiment),
         "experiment_kgsl": "enabled for compile/link CI only",
         "bakasu_manual_hook": prod["CONFIG_KSU_MANUAL_HOOK"],
-        "release_decision": "NVT/Tianma-only test ZIP; verify GMU/ZAP/SQE firmware, KGSL probe, GPU HAL, bootanimation and HOME on device; FTS is not built into this artifact; no restore helper or boot snapshot is packaged",
+        "release_decision": "universal NVT+FTS kernel compile target; not flash-ready until one-ROM panel selection, ROM package audit, KGSL/display/touch runtime and homescreen tests pass; no restore helper or boot snapshot is packaged",
     }
 
 
