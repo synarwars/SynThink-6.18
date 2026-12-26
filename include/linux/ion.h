@@ -161,6 +161,9 @@ struct ion_dma_buf_attachment {
 
 #ifdef CONFIG_ION
 
+/* Return the allocation flags for a DMA-BUF exported by ION. */
+int ion_get_flags(struct dma_buf *dmabuf, unsigned long *flags);
+
 /**
  * __ion_device_add_heap - adds a heap to the ion device
  *
