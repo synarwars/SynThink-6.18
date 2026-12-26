@@ -1,0 +1,47 @@
+{
+  "rom": {
+    "name": "ArrowOS",
+    "version": "13.1",
+    "android_base": "Android 13.0.0_r75",
+    "manifest_repository": "https://github.com/ArrowOS/android_manifest",
+    "manifest_branch": "arrow-13.1",
+    "manifest_commit": "df3205b97248c9b95e5c98d02655873e978d2679",
+    "vendor_repository": "https://github.com/ArrowOS/android_vendor_arrow",
+    "vendor_branch": "arrow-13.1",
+    "vendor_commit": "8623df9497f3dab1869c4f1e56e055d30756dce4",
+    "flavor": "Vanilla (no GApps)"
+  },
+  "device": {
+    "codename": "beryllium",
+    "device_repository": "https://github.com/LineageOS/android_device_xiaomi_beryllium",
+    "device_branch": "lineage-20",
+    "device_commit": "30581c3f82849ad13dac61ea0917e758eb99027b",
+    "common_repository": "https://github.com/LineageOS/android_device_xiaomi_sdm845-common",
+    "common_branch": "lineage-20",
+    "common_commit": "1b44daa6f589c4ada505537641c42276d733256f"
+  },
+  "vendor": {
+    "device_repository": "https://github.com/TheMuppets/proprietary_vendor_xiaomi_beryllium",
+    "device_branch": "lineage-20",
+    "device_commit": "59e1029e647d95d3624951a53609e48e9fcc454e",
+    "common_repository": "https://github.com/TheMuppets/proprietary_vendor_xiaomi_sdm845-common",
+    "common_branch": "lineage-20",
+    "common_commit": "71cb379dea1ee34be2d3cf976bf31347d33046d9"
+  },
+  "kernel": {
+    "repository": "https://github.com/synarwars/SynThink-6.18",
+    "branch": "arrow-6.18",
+    "device_config": "arch/arm64/configs/synthink_beryllium.config",
+    "output": "Image.gz-dtb",
+    "dtb_set": "five Beryllium board revisions, NVT/Tianma default"
+  },
+  "recovery": {
+    "name": "twrp-beryllium-v3.7.0-A12-V2.img",
+    "partition_layout": "non-dynamic",
+    "system": "system",
+    "system_ext": "cust",
+    "vendor": "vendor",
+    "boot_header_version": 1,
+    "page_size": 4096
+  }
+}
