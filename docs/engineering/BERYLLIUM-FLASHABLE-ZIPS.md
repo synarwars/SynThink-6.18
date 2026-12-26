@@ -101,3 +101,5 @@ The package audit checks ZIP integrity, exact AnyKernel3 layout, no loose DTBs, 
 - This repairs a verified DTB/probe integration omission, not a completed GPU runtime test. KGSL probe, GMU HFI/DCVS, IOMMU attachment, SurfaceFlinger acceleration, and boot-to-HOME still require successful CI and device evidence.
 
 - Follow-up alignment: the seven non-zero KGSL power-level frequencies now match the seven existing SDM845 6.18 GPU OPP entries (710/675/596/520/414/342/257 MHz). The bus-index ranges and RPMh voltage levels retain the proven A630 mapping. This avoids a mismatch because the KGSL OPP builder deliberately keeps a pre-populated DT OPP table.
+
+- RPMh level constants are supplied through the existing include chain: sdm845.dtsi includes qcom-rpmpd.h, which includes qcom,rpmhpd.h. The source checker verifies that chain rather than requiring a duplicate direct include in the Beryllium common overlay.
