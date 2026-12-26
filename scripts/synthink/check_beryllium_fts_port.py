@@ -45,6 +45,10 @@ def main() -> int:
             "screen blank notifier must use the mainline FB notifier API")
     require("#include <linux/pinctrl/consumer.h>" in core and "#include <linux/of_gpio.h>" in core,
             "mainline pinctrl and OF-GPIO declarations must be included explicitly")
+    require("synthink_of_get_named_gpio_flags(" in core and
+            "of_parse_phandle_with_args(" in core and
+            "of_get_named_gpio_flags(np," not in core,
+            "removed downstream OF-GPIO flags helper must be ported using mainline OF phandle parsing")
     require("struct fb_event" in core and "event == FB_EVENT_BLANK" in core,
             "screen blank callback must use the mainline FB notifier payload/action")
     require("FB_BLANK_UNBLANK" in core and "FB_BLANK_POWERDOWN" in core,
