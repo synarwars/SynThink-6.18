@@ -382,13 +382,13 @@ static void kgsl_destroy_anon(struct kgsl_memdesc *memdesc)
 			 * were writable by the GPU.
 			 */
 			if (!(memdesc->flags & KGSL_MEMFLAGS_GPUREADONLY))
-				set_page_dirty_lock(nth_page(page, j));
+				set_page_dirty_lock(pfn_to_page(page_to_pfn(page) + j));
 
 			/*
 			 * Release the page pin acquired using pin_user_pages
 			 * during memdesc_sg_virt.
 			 */
-			unpin_user_page(nth_page(page, j));
+			unpin_user_page(pfn_to_page(page_to_pfn(page) + j));
 		}
 	}
 
@@ -4084,7 +4084,7 @@ static unsigned long set_svm_area(struct file *file,
 	 * Do additoinal constraints checking on the address. Passing MAP_FIXED
 	 * ensures that the address we want gets checked
 	 */
-	ret = current->mm->get_unmapped_area(file, addr, len, 0,
+	ret = get_unmapped_area(file, addr, len, 0,
 		flags & MAP_FIXED);
 
 	/* If it passes, attempt to set the region in the SVM */
@@ -4185,7 +4185,7 @@ kgsl_get_unmapped_area(struct file *file, unsigned long addr,
 	}
 
 	if (!kgsl_memdesc_use_cpu_map(&entry->memdesc)) {
-		val = current->mm->get_unmapped_area(file, addr, len, 0, flags);
+		val = get_unmapped_area(file, addr, len, 0, flags);
 		if (IS_ERR_VALUE(val))
 			dev_err_ratelimited(device->dev,
 					       "get_unmapped_area: pid %d addr %lx pgoff %lx len %ld failed error %d\n",
@@ -4437,7 +4437,7 @@ static int _register_device(struct kgsl_device *device)
 
 	dma_set_max_seg_size(device->dev, DMA_BIT_MASK(32));
 
-	set_dma_ops(device->dev, NULL);
+	/* Keep the architecture DMA ops inherited by this virtual device. */
 
 	if (kobject_init_and_add(&device->gpu_sysfs_kobj, &kgsl_gpu_sysfs_ktype,
 		kernel_kobj, "gpu"))
@@ -4468,7 +4468,8 @@ int kgsl_of_property_read_ddrtype(struct device_node *node, const char *base,
 		u32 *ptr)
 {
 	char str[32];
-	int ddr = of_fdt_get_ddrtype();
+	/* The upstream 6.18 FDT API has no Qualcomm DDR-type helper. */
+	int ddr = -ENODEV;
 
 	/* of_fdt_get_ddrtype returns error if the DDR type isn't determined */
 	if (ddr >= 0) {
@@ -4643,7 +4644,6 @@ int __init kgsl_core_init(void)
 	int result = 0;
 	struct sched_param param = { .sched_priority = 2 };
 
-	place_marker("M - DRIVER KGSL Init");
 
 	/* alloc major and minor device numbers */
 	result = alloc_chrdev_region(&kgsl_driver.major, 0,
@@ -4667,7 +4667,7 @@ int __init kgsl_core_init(void)
 		goto err;
 	}
 
-	kgsl_driver.class = class_create(THIS_MODULE, "kgsl");
+	kgsl_driver.class = class_create("kgsl");
 
 	if (IS_ERR(kgsl_driver.class)) {
 		result = PTR_ERR(kgsl_driver.class);
