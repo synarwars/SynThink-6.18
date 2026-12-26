@@ -7,11 +7,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 VARIANTS = {
-    "p0-v2": ("qcom,gcc-sdm845-v2", "sdm845-v2.dtsi", 60),
-    "p0-v2.1": ("qcom,gcc-sdm845-v2.1", "sdm845-v2.1.dtsi", 60),
-    "p1-v2.1": ("qcom,gcc-sdm845-v2.1", "sdm845-v2.1.dtsi", 61),
-    "p2-v2.1": ("qcom,gcc-sdm845-v2.1", "sdm845-v2.1.dtsi", 62),
-    "mp-v2.1": ("qcom,gcc-sdm845-v2.1", "sdm845-v2.1.dtsi", 69),
+    "p0-v2": ("qcom,gcc-sdm845-v2", "sdm845-v2.dtsi", 60, "0x20000"),
+    "p0-v2.1": ("qcom,gcc-sdm845-v2.1", "sdm845-v2.1.dtsi", 60, "0x20001"),
+    "p1-v2.1": ("qcom,gcc-sdm845-v2.1", "sdm845-v2.1.dtsi", 61, "0x20001"),
+    "p2-v2.1": ("qcom,gcc-sdm845-v2.1", "sdm845-v2.1.dtsi", 62, "0x20001"),
+    "mp-v2.1": ("qcom,gcc-sdm845-v2.1", "sdm845-v2.1.dtsi", 69, "0x20001"),
 }
 
 ROOT_COMPAT = {
@@ -53,7 +53,7 @@ def main() -> int:
         "smmu->no_asid_retention",
     ))
 
-    for variant, (gcc_compat, soc_include, board_id) in VARIANTS.items():
+    for variant, (gcc_compat, soc_include, board_id, msm_rev) in VARIANTS.items():
         nvt_name = f"sdm845-xiaomi-beryllium-{variant}-tianma.dts"
         fts_variant = variant.replace(".", "-")
         fts_name = f"sdm845-xiaomi-beryllium-{fts_variant}-ebbg.dts"
@@ -65,6 +65,7 @@ def main() -> int:
             require(path, (
                 f'compatible = "{gcc_compat}", "qcom,gcc-sdm845";',
                 f"qcom,board-id = <{board_id} 0>;",
+                f"qcom,msm-id = <321 {msm_rev}>;",
                 f"compatible = {ROOT_COMPAT[panel]}",
                 f'compatible = "{panel_compat}"',
             ))
@@ -74,7 +75,7 @@ def main() -> int:
             raise SystemExit("P0 v2 is missing its SDM845 v2 SMMU ASID-retention workaround")
         if variant != "p0-v2" and "qcom,no-asid-retention;" in source:
             raise SystemExit(f"{variant} incorrectly inherited the P0 v2-only SMMU workaround")
-        print(f"PASS: {variant}: board {board_id}, {soc_include}, {gcc_compat}; NVT + FTS roots preserve stock SDM845 MTP compatibles and omit the non-baseline qcom,msm-id property")
+        print(f"PASS: {variant}: board {board_id}, {soc_include}, {gcc_compat}; NVT + FTS roots preserve stock SDM845 MTP compatibles and match the exact 5.4 MSM ID tuple")
 
     print("PASS: Linux 6.18 GCC driver binds both vendor SDM845 v2/v2.1 compatible strings.")
     print("PASS: PDC ranges match the vendor v2 SoC include.")

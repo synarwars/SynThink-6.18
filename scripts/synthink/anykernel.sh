@@ -28,6 +28,8 @@ PATCH_VBMETA_FLAG=auto;
 . tools/ak3-core.sh;
 
 ui_print "Installing SynThink 6.18.70 for POCO F1 (beryllium)";
+ui_print "Universal recovery installer: SYSTEM_EXT and dynamic-partition ROMs.";
+ui_print "This package writes only the A-only boot partition; it does not modify super, system, vendor, or system_ext.";
 [ -e "$BLOCK" ] || abort "Boot partition not found: $BLOCK";
 [ -s "$AKHOME/Image.gz-dtb" ] || abort "Single root Image.gz-dtb payload is missing.";
 

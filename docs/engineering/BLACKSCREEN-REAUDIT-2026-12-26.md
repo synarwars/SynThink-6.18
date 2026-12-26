@@ -45,3 +45,16 @@ A direct comparison was made against the boot-confirmed SynThinkV1-5.4 source:
 - The board-revision source checker and compiled-DTB validator now explicitly reject reintroduction of this non-baseline root property and validate the board ID independently.
 
 This is a source-parity correction, not a boot-success claim. The actual bootloader-selected FDT and physical boot-to-HOME still require device evidence.
+
+
+## MSM-ID correction and universal recovery target — 2026-12-26
+
+The failed CI logs exposed an incorrect earlier assumption: the boot-confirmed SynThinkV1-5.4 Beryllium board DTS files inherit qcom,msm-id from the SDM845 SoC revision include. The exact known-good tuples are:
+- P0 v2: <321 0x20000>
+- P0 v2.1, P1 v2.1, P2 v2.1, MP v2.1: <321 0x20001>
+
+The 6.18 common DTSI initially supplied v2.1 for every board, which made P0 v2 incorrect. The board DTS files now explicitly override the inherited MSM ID to the exact per-revision 5.4 value. The compiled-DTB validator checks both board ID and the two-cell MSM ID; the source checker checks those exact values in all NVT and FTS board DTS files.
+
+Recovery packaging decision: use one universal Beryllium AnyKernel3 ZIP for both SYSTEM_EXT and dynamic-partition ROMs. The kernel installer writes only the A-only boot partition and does not mount or modify system, system_ext, vendor, or super. Separate ROM-layout ZIPs would add no valid distinction to this boot-only operation. The package prints this boundary during installation.
+
+This is source and packaging correction only. CI must pass, and device boot-to-bootanimation/HOME remains unverified.

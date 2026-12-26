@@ -7,11 +7,11 @@ import subprocess
 from pathlib import Path
 
 BOARDS = {
-    "p0-v2":  60,
-    "p0-v2.1":  60,
-    "p1-v2.1":  61,
-    "p2-v2.1":  62,
-    "mp-v2.1":  69,
+    "p0-v2":  (60, 0x20000),
+    "p0-v2.1":  (60, 0x20001),
+    "p1-v2.1":  (61, 0x20001),
+    "p2-v2.1":  (62, 0x20001),
+    "mp-v2.1":  (69, 0x20001),
 }
 FILES = {
     "nvt": {
@@ -87,12 +87,13 @@ def main() -> int:
             root = prop(path, "/", "compatible", "s")
             if "xiaomi,beryllium" not in root:
                 raise SystemExit(f"{filename}: not Beryllium: {root}")
-            board = BOARDS[variant]
+            board, msm_rev = BOARDS[variant]
             ids = prop(path, "/", "qcom,board-id")
+            msm = prop(path, "/", "qcom,msm-id")
             if int(ids[0]) != board:
                 raise SystemExit(f"{filename}: board ID mismatch: expected {board}, got {ids}")
-            if "qcom,msm-id" in node_properties(path, "/"):
-                raise SystemExit(f"{filename}: unexpected qcom,msm-id; SynThinkV1 5.4 Beryllium reference does not define this root property")
+            if (int(msm[0]), int(msm[1])) != (321, msm_rev):
+                raise SystemExit(f"{filename}: MSM ID mismatch: expected <321 {msm_rev}>, got {msm}")
             nodes = walk(path)
             gcc = "qcom,gcc-sdm845-v2" if variant == "p0-v2" else "qcom,gcc-sdm845-v2.1"
             gcc_nodes = [n for n,c in nodes.items() if gcc in c and "qcom,gcc-sdm845" in c]
@@ -171,7 +172,7 @@ def main() -> int:
                     raise SystemExit(f"{filename}: SynThink 5.4 FocalTech pinctrl state mismatch")
                 if "focaltech,cutoff-power" not in node_properties(path,t):
                     raise SystemExit(f"{filename}: FocalTech cutoff-power policy missing")
-            print(f"PASS {panel.upper()} {variant}: board={board}, msm_revision={rev}, display/touch/GPU bindings valid")
+            print(f"PASS {panel.upper()} {variant}: board={board}, msm_id=321/{msm_rev:#x}, display/touch/GPU bindings valid")
     count = sum(len(v) for v in selected.values())
     print(f"PASS: exactly {count} board DTBs validated for {args.panel.upper()}")
     return 0
