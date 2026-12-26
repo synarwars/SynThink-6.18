@@ -224,11 +224,12 @@ def patch_driver(driver: Path) -> None:
         if include_anchor not in core:
             raise SystemExit("FTS core header include missing for OF-GPIO compatibility helper")
         core = core.replace(include_anchor, include_anchor + gpio_compat, 1)
-        core = core.replace(
-            'of_get_named_gpio_flags(np, "focaltech,reset-gpio", 0, &pdata->reset_gpio_flags)',
-            'synthink_of_get_named_gpio_with_flags(np, "focaltech,reset-gpio", 0, &pdata->reset_gpio_flags)',
+        core, replacements = re.subn(
+            r"\\bof_get_named_gpio_flags\\s*\\(",
+            "synthink_of_get_named_gpio_with_flags(",
+            core,
         )
-        if "of_get_named_gpio_flags(" in core.replace("static int synthink_of_get_named_gpio_with_flags(", ""):
+        if replacements < 1 or re.search(r"\\bof_get_named_gpio_flags\\s*\\(", core):
             raise SystemExit("FTS core still calls removed of_get_named_gpio_flags API")
     core = core.replace("drm_register_client(", "fb_register_client(")
     core = core.replace("drm_unregister_client(", "fb_unregister_client(")
