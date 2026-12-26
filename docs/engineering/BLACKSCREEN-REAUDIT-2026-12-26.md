@@ -352,3 +352,16 @@ Validation boundary:
 - KGSL compile/link job on `3742b1ba` passed source/configuration setup and was still in its build/configure stage when inspected.
 - Latest commit `897619ad` has new preboot, NVT and FTS workflow runs queued. Do not treat cancelled intermediate runs as passes.
 - No completed candidate ZIP, no physical device boot, and no bootanimation-to-HOME runtime evidence are confirmed yet. Display/DRM-to-panel handoff, FTS notifier semantics on a DRM-only Android display, KGSL firmware/GMU/ZAP, and actual bootloader DTB selection remain open acceptance items.
+
+
+## CI failure audit — 2026-12-27 (latest failed build)
+
+Runs `52025318082` (NVT) and `52025318041` (FTS), commit `897619ad`, both failed before kernel compilation. The exact importer error was:
+
+`FTS core still calls removed of_get_named_gpio_flags API`
+
+Root cause: the imported FTS source was already rewritten to call a compatibility helper, but the helper's own symbol name contained the legacy substring `of_get_named_gpio_flags(`. The importer's residual-API guard therefore rejected its own compatibility helper. Fixed by renaming it to `synthink_of_get_named_gpio_with_flags` and aligning the FTS source regression checker (`7100a18d`, `fe47f507`).
+
+A separate KGSL compile/link run at `3742b1ba` exposed more Linux 6.18 API issues in `kgsl_snapshot.c`: missing vmalloc/kstrtox/panic notifier/string declarations, old `strlcpy`/`strtobool`, and a mutable `bin_attribute *` callback parameter. Fixed with explicit headers, `strscpy`, `kstrtobool`, and the const bin-attribute callback signature in `9245db2f`. This is a source-level correction only; KGSL must be rebuilt before it is considered validated.
+
+Do not treat intermediate runs on `7100a18d` or `fe47f507` as final acceptance. New NVT/FTS/preboot runs are triggered by `fe47f507`; the KGSL change at `9245db2f` also needs its dedicated compile/link workflow to finish. No ZIP or device boot is certified by this report.
