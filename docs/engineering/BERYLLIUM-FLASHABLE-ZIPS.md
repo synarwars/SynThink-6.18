@@ -3,8 +3,8 @@
 ## Active target
 
 - Device: POCO F1 / beryllium / SDM845.
-- Panel/touch target: Tianma NT36672A + Novatek NVT/NT36xxx, matching the device-reported panel `dsi_tianma_fhd_nt36672a_video_display` and input device `NVTCapacitiveTouchScreen`.
-- Production package: one NVT/Tianma flashable ZIP. FTS/EBBG is not included in this production build because its imported legacy driver has not passed Linux 6.18 compile validation.
+- Panel/touch targets are separate hardware variants: NVT/Tianma NT36672A + NT36xxx, and FTS/EBBG FT8719 + FocalTech. The user's reported runtime panel/input identify the NVT variant; the FTS variant remains a separate compatibility build.
+- Required deliverables: one NVT/Tianma flashable ZIP and one FTS/EBBG flashable ZIP. Each ZIP contains its own kernel image plus exactly five matching board DTBs; neither ZIP is a ROM package.
 - Board DTBs: P0 v2 (60/131072), P0 v2.1 (60/131073), P1 v2.1 (61/131073), P2 v2.1 (62/131073), MP v2.1 (69/131073).
 
 ## Package layout — matches SynThinkV1 5.4
@@ -71,3 +71,14 @@ The package audit checks ZIP integrity, exact AnyKernel3 layout, no loose DTBs, 
 - **Not yet complete:** the FTS installer is a source-side script only; it is not yet packaged or tested. Both NVT and FTS five-DTB variants remain unbuilt.
 - No device flash, bootanimation, `sys.boot_completed=1`, or HOME evidence exists. Do not mark the ZIP flash-approved or claim boot-to-HOME.
 - CI intentionally has not been triggered during this repair batch; run it only after the remaining source/workflow integration audit and cohesive changes are finished.
+
+
+## Dual-panel integration update — 2026-12-27
+
+- Added root touchscreen Kconfig/Makefile wiring for `TOUCHSCREEN_FTS_MI`.
+- Added `arch/arm64/configs/synthink_beryllium_fts.config` as a separate overlay: FTS/EBBG enabled, NVT/Tianma panel and touch disabled. The NVT base config remains the default.
+- Added a separate FTS recovery build workflow. It downloads the pinned SynThink-5.4 source release, checks the expected SHA-256, imports/ports the driver, runs `check_beryllium_fts_port.py`, builds the FTS image and five EBBG DTBs, and validates the ZIP layout.
+- Updated the FTS installer to match the NVT boot-partition, systemless, vbmeta, diagnostic-tool, and KGSL ownership policy.
+- Corrected the FTS branch in `check_beryllium_boot_config.py` so it requires EBBG/FTS and rejects NVT panel/touch options.
+- Source edits are committed, but the new FTS workflow and the latest KGSL build are still pending CI. Do not treat either package as build-verified until the corresponding workflow succeeds.
+- No physical test evidence is available for either 6.18 variant; bootanimation/HOME remains unverified.
